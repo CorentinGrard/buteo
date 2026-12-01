@@ -98,7 +98,6 @@ fun FlightScreen(
     /** A waypoint's page, from the map. */
     onOpenWaypoint: (waypointId: Int) -> Unit = {},
     fieldCard: FieldCardStyle = FieldCardStyle.ROWS,
-    onFieldCard: (FieldCardStyle) -> Unit = {},
     onOpenFlightSetup: () -> Unit = {},
     onOpenFlights: () -> Unit = {},
     onOpenTask: () -> Unit = {},
@@ -118,11 +117,10 @@ fun FlightScreen(
     onOpenSound: () -> Unit = {},
     onOpenTracking: () -> Unit = {},
     onOpenProfiles: () -> Unit = {},
-    theme: ThemeChoice = ThemeChoice.SYSTEM,
-    onTheme: (ThemeChoice) -> Unit = {},
+    /** the tiles' and the theme's page ([DisplayScreen]) */
+    onOpenDisplay: () -> Unit = {},
     /** rows of three tiles ([TILE_ROWS]) */
     tileRows: Int = TILE_ROWS.first,
-    onTileRows: (Int) -> Unit = {},
     /** where the map's region files are (XCSoarData/maps) */
     vectorMapDir: File? = null,
     /** changes with the region files: the vector map opens them again */
@@ -155,7 +153,6 @@ fun FlightScreen(
     val vario = viewModel.vario.collectAsStateWithLifecycle()
     val lastEvent by viewModel.lastEvent.collectAsStateWithLifecycle()
     val circling by viewModel.showCircling.collectAsStateWithLifecycle()
-    val tileLayout by viewModel.tileLayout.collectAsStateWithLifecycle()
     val mapOrientation by viewModel.mapOrientation.collectAsStateWithLifecycle()
     val mapItems by viewModel.mapItems.collectAsStateWithLifecycle()
     val warnings by viewModel.airspaceWarnings.collectAsStateWithLifecycle()
@@ -226,19 +223,12 @@ fun FlightScreen(
             onOpenSound = onOpenSound,
             onOpenTracking = onOpenTracking,
             onOpenProfiles = onOpenProfiles,
+            onOpenDisplay = onOpenDisplay,
             airspaceAlerts = airspaceAlerts,
-            tileLayout = tileLayout,
-            onTileLayout = viewModel::selectFlightMode,
-            tileRows = tileRows,
-            onTileRows = onTileRows,
             orientation = mapOrientation,
             onOrientation = viewModel::setMapOrientation,
             varioSound = varioSound,
             onVarioSound = viewModel::setVarioSound,
-            theme = theme,
-            onTheme = onTheme,
-            fieldCard = fieldCard,
-            onFieldCard = onFieldCard,
             mapCoverage = vectorState.coverage,
             state = state,
         ),
@@ -1036,19 +1026,12 @@ fun flightMenu(
     onOpenSound: () -> Unit = {},
     onOpenTracking: () -> Unit = {},
     onOpenProfiles: () -> Unit = {},
+    onOpenDisplay: () -> Unit = {},
     airspaceAlerts: AirspaceAlerts = AirspaceAlerts(),
-    tileLayout: Boolean? = null,
-    onTileLayout: (circling: Boolean?) -> Unit = {},
-    tileRows: Int = TILE_ROWS.first,
-    onTileRows: (Int) -> Unit = {},
     orientation: MapOrientation? = null,
     onOrientation: (MapOrientation) -> Unit = {},
     varioSound: Boolean? = null,
     onVarioSound: (Boolean) -> Unit = {},
-    theme: ThemeChoice = ThemeChoice.SYSTEM,
-    onTheme: (ThemeChoice) -> Unit = {},
-    fieldCard: FieldCardStyle = FieldCardStyle.ROWS,
-    onFieldCard: (FieldCardStyle) -> Unit = {},
     mapCoverage: MapCoverage? = null,
     state: FlightState? = null,
 ): FlightMenu {
@@ -1091,6 +1074,8 @@ fun flightMenu(
                            R.drawable.ic_menu_safety, onOpenSafety),
                 menuAction(R.string.menu_sound, R.string.menu_sound_detail,
                            R.drawable.ic_menu_sound, onOpenSound),
+                menuAction(R.string.menu_display, R.string.menu_display_detail,
+                           R.drawable.ic_menu_display, onOpenDisplay),
                 onOpenMapSettings?.let {
                     menuAction(R.string.menu_map_units, R.string.menu_map_units_detail,
                                R.drawable.ic_menu_map, it)
@@ -1107,18 +1092,10 @@ fun flightMenu(
                            R.drawable.ic_menu_status, onOpenStatus),
             )),
         ),
-        tileLayout = tileLayout,
-        onTileLayout = onTileLayout,
-        tileRows = tileRows,
-        onTileRows = onTileRows,
         orientation = orientation,
         onOrientation = onOrientation,
         varioSound = varioSound,
         onVarioSound = onVarioSound,
-        fieldCard = fieldCard,
-        onFieldCard = onFieldCard,
-        theme = theme,
-        onTheme = onTheme,
         mapCoverage = mapCoverage,
     )
 }

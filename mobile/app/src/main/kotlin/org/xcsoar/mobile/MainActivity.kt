@@ -74,6 +74,7 @@ import org.xcsoar.mobile.ui.crew.PilotViewModel
 import org.xcsoar.mobile.ui.crew.PlaneEditScreen
 import org.xcsoar.mobile.ui.crew.PlaneEditViewModel
 import org.xcsoar.mobile.ui.analysis.AnalysisViewModel
+import org.xcsoar.mobile.ui.flight.DisplayScreen
 import org.xcsoar.mobile.ui.flight.FlightScreen
 import org.xcsoar.mobile.ui.flight.StaticVectorMap
 import org.xcsoar.mobile.ui.tiles.AirspaceDetailsScreen
@@ -145,7 +146,7 @@ import java.io.File
 
 private enum class Screen { FLIGHT, PREFLIGHT, DATA_FILES, DOWNLOAD, MAP_SETTINGS, WAYPOINTS, FLIGHT_SETUP, FLIGHTS,
                             TASK, TASK_FILES, TASK_ADD_POINT, TASK_ADD_START, TASK_RULES,
-                            UNITS, ANALYSIS,
+                            UNITS, DISPLAY, ANALYSIS,
                             CREW, PLANE_EDIT, PILOT, TILE_PICKER,
                             AIRSPACE_ALERTS, SAFETY, WIND, STATUS, SOUND, TRACKING, WEATHER,
                             NOTAMS, FLIGHT_LOG, PROFILES, TEAM_CODE, TEAM_REFERENCE, RADIO,
@@ -530,10 +531,6 @@ class MainActivity : ComponentActivity() {
                             screen = Screen.WAYPOINT_DETAILS
                         },
                         fieldCard = fieldCard,
-                        onFieldCard = {
-                            fieldCard = it
-                            app.fieldCard = it
-                        },
                         onOpenFlightSetup = { screen = Screen.FLIGHT_SETUP },
                         onOpenFlights = { screen = Screen.FLIGHTS },
                         onOpenTask = { screen = Screen.TASK },
@@ -602,10 +599,7 @@ class MainActivity : ComponentActivity() {
                             screen = Screen.TILE_PICKER
                         },
                         tileRows = tileRows,
-                        onTileRows = {
-                            tileRows = it
-                            app.tileRows = it
-                        },
+                        onOpenDisplay = { screen = Screen.DISPLAY },
                         vectorMapDir = app.flightData.regionDir,
                         vectorMapVersion = flightDataState.regionsVersion,
                         vectorMapZooms = app.vectorMapZooms,
@@ -613,11 +607,6 @@ class MainActivity : ComponentActivity() {
                         vectorMapPlace = app.vectorMapPlace,
                         onVectorMapPlace = { latitude, longitude ->
                             app.vectorMapPlace = latitude to longitude
-                        },
-                        theme = theme,
-                        onTheme = {
-                            theme = it
-                            app.theme = it
                         },
                         menuOpen = menuOpen,
                         onMenuOpen = { menuOpen = it },
@@ -735,6 +724,25 @@ class MainActivity : ComponentActivity() {
                                 onSampleCallout = {
                                     Callouts.climb(Thermal(2.1, 450.0, 300.0))
                                         ?.let(app.voice::speak)
+                                },
+                                onBack = { screen = Screen.FLIGHT })
+                            Screen.DISPLAY -> DisplayScreen(
+                                fieldCard = fieldCard,
+                                onFieldCard = {
+                                    fieldCard = it
+                                    app.fieldCard = it
+                                },
+                                tileLayout = flightViewModel.tileLayout.collectAsState().value,
+                                onTileLayout = flightViewModel::selectFlightMode,
+                                tileRows = tileRows,
+                                onTileRows = {
+                                    tileRows = it
+                                    app.tileRows = it
+                                },
+                                theme = theme,
+                                onTheme = {
+                                    theme = it
+                                    app.theme = it
                                 },
                                 onBack = { screen = Screen.FLIGHT })
                             Screen.SAFETY -> SafetyScreen(

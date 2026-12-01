@@ -96,6 +96,9 @@
     <string name="menu_rows">Rows</string>
     <string name="menu_map_up">Map up</string>
     <string name="menu_theme">Theme</string>
+    <!-- the menu's row for the flight screen's layout, and its page's title -->
+    <string name="menu_display">Display</string>
+    <string name="menu_display_detail">Tiles, rows, field, theme</string>
     <!-- the vector map's credit, at the end of the menu (no "i" on the map) -->
     <string name="menu_map_credit">Map data © OpenStreetMap contributors, Protomaps</string>
     <string name="menu_map_glider_outside">The glider is beyond the stored map</string>

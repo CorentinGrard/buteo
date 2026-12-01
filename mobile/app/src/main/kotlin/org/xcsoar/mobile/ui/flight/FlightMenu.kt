@@ -67,7 +67,6 @@ import org.xcsoar.mobile.core.MapCoverage
 import org.xcsoar.mobile.core.MapOrientation
 import org.xcsoar.mobile.ui.Chevron
 import org.xcsoar.mobile.ui.SettingsGroup
-import org.xcsoar.mobile.ui.theme.ThemeChoice
 import org.xcsoar.mobile.ui.theme.XcsTheme
 
 /** How long the menu takes to slide in or out. */
@@ -99,33 +98,20 @@ class MenuSection(val title: String, val actions: List<MenuAction>)
  * are a section of it, not a page of their own.
  *
  * @param inFlight large buttons for what the pilot does in the air
- * @param sections lists for the ground and the settings
- * @param tileLayout the pilot's choice of tiles: null follows the
- * flight mode, else circling (true) or cruise (false) until the next
- * mode change
- * @param tileRows how many rows of tiles the flight screen shows
+ * @param sections lists for the ground and the settings (the screen's
+ * layout, its tiles and theme, is one of them: [DisplayScreen])
  * @param orientation which way the map is up; null hides the choice
  * (no map, or the core has not answered yet)
  * @param varioSound the vario sound is on; null hides the switch (no
  * vario sound on this device)
- * @param theme white, dark or the phone's
  */
 class FlightMenu(
     val inFlight: List<MenuAction> = emptyList(),
     val sections: List<MenuSection> = emptyList(),
-    val tileLayout: Boolean? = null,
-    val onTileLayout: (circling: Boolean?) -> Unit = {},
-    val tileRows: Int = TILE_ROWS.first,
-    val onTileRows: (Int) -> Unit = {},
     val orientation: MapOrientation? = null,
     val onOrientation: (MapOrientation) -> Unit = {},
     val varioSound: Boolean? = null,
     val onVarioSound: (Boolean) -> Unit = {},
-    val theme: ThemeChoice = ThemeChoice.SYSTEM,
-    val onTheme: (ThemeChoice) -> Unit = {},
-    /** the best field beside the next point (an experiment) */
-    val fieldCard: FieldCardStyle = FieldCardStyle.ROWS,
-    val onFieldCard: (FieldCardStyle) -> Unit = {},
     /** what the phone has of the map for this flight; null hides it */
     val mapCoverage: MapCoverage? = null,
 )
@@ -136,11 +122,11 @@ private val ORIENTATIONS = listOf(MapOrientation.NORTH_UP to R.string.north,
                                   MapOrientation.TARGET_UP to R.string.target)
 
 /**
- * The menu as a sheet over the flight screen (D34).  The in-flight
- * buttons stay at its bottom, under the thumb that opened it, whatever
- * the lists above them: the screen's own settings (map up, tiles,
- * theme, vario sound), then what is done before and after the flight
- * and the settings, which scroll.  Every entry has an icon.
+ * The menu as a sheet over the flight screen (D34).  Its list scrolls
+ * as one, under the title: the in-flight buttons first, then the two
+ * settings used in the air (map up, vario sound), then what is done
+ * before and after the flight and the settings.  Every entry has an
+ * icon.
  * It slides up over the dimmed map when [visible]; a tap on the map
  * closes it.
  */
@@ -185,8 +171,8 @@ fun FlightMenuSheet(visible: Boolean, menu: FlightMenu, onClose: () -> Unit,
                     CloseButton(onClose)
                 }
 
-                // what is not needed in the air scrolls above the in-flight
-                // buttons; a fade says when there is more below
+                // the in-flight buttons first, then the rest, all of it
+                // scrolling; a fade says when there is more below
                 val scroll = rememberScrollState()
                 Box(Modifier.weight(1f, fill = false)) {
                     Column(
@@ -194,6 +180,7 @@ fun FlightMenuSheet(visible: Boolean, menu: FlightMenu, onClose: () -> Unit,
                             .verticalScroll(scroll)
                             .padding(horizontal = 12.dp),
                     ) {
+                        InFlightActions(menu.inFlight, onClose, wide)
                         QuickSettings(menu)
                         menu.sections.forEach { section ->
                             Caption(section.title,
@@ -223,8 +210,6 @@ fun FlightMenuSheet(visible: Boolean, menu: FlightMenu, onClose: () -> Unit,
                                 .background(Brush.verticalGradient(
                                     listOf(colors.sheet.copy(alpha = 0f), colors.sheet))))
                 }
-
-                InFlightActions(menu.inFlight, onClose, wide)
             }
         }
     }
@@ -232,16 +217,14 @@ fun FlightMenuSheet(visible: Boolean, menu: FlightMenu, onClose: () -> Unit,
 
 /**
  * The in-flight buttons, two by two (four in a row on a wide sheet),
- * on a band of their own at the bottom of the menu.
+ * at the top of the menu's list.
  */
 @Composable
 private fun InFlightActions(actions: List<MenuAction>, onClose: () -> Unit, wide: Boolean) {
-    val colors = XcsTheme.colors
-    HorizontalDivider(color = colors.panelBorder)
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 12.dp),
+            .padding(top = 2.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Caption(stringResource(R.string.menu_in_flight), Modifier.padding(start = 4.dp))
@@ -257,9 +240,10 @@ private fun InFlightActions(actions: List<MenuAction>, onClose: () -> Unit, wide
     }
 }
 
-/** What the flight screen shows and sounds: map up, vario sound, tiles, rows, theme. */
+/** What is set in the air: map up and the vario sound (the rest is [DisplayScreen]). */
 @Composable
 private fun QuickSettings(menu: FlightMenu) {
+    if (menu.orientation == null && menu.varioSound == null) return
     Caption(stringResource(R.string.menu_quick_settings),
             Modifier.padding(start = 4.dp, top = 4.dp, bottom = 8.dp))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,7 +254,6 @@ private fun QuickSettings(menu: FlightMenu) {
                               selected = ORIENTATIONS.indexOfFirst { it.first == orientation },
                               onSelect = { menu.onOrientation(ORIENTATIONS[it].first) })
         }
-        // the two used in the air first, then the screen's layout
         menu.varioSound?.let { on ->
             LabelledSegmented(stringResource(R.string.sound_tone_vario),
                               listOf(stringResource(R.string.on),
@@ -279,28 +262,6 @@ private fun QuickSettings(menu: FlightMenu) {
                               onSelect = { menu.onVarioSound(it == 0) },
                               description = stringResource(R.string.menu_vario_sound))
         }
-        LabelledSegmented(stringResource(R.string.field_card),
-                          FieldCardStyle.entries.map { stringResource(it.label) },
-                          selected = menu.fieldCard.ordinal,
-                          onSelect = { menu.onFieldCard(FieldCardStyle.entries[it]) })
-        LabelledSegmented(stringResource(R.string.menu_tiles),
-                          listOf(stringResource(R.string.auto),
-                                 stringResource(R.string.cruise),
-                                 stringResource(R.string.circling)),
-                          selected = when (menu.tileLayout) {
-                              null -> 0
-                              false -> 1
-                              true -> 2
-                          },
-                          onSelect = { menu.onTileLayout(if (it == 0) null else it == 2) })
-        LabelledSegmented(stringResource(R.string.menu_rows),
-                          TILE_ROWS.map { it.toString() },
-                          selected = menu.tileRows - TILE_ROWS.first,
-                          onSelect = { menu.onTileRows(TILE_ROWS.first + it) })
-        LabelledSegmented(stringResource(R.string.menu_theme),
-                          ThemeChoice.entries.map { stringResource(it.label) },
-                          selected = menu.theme.ordinal,
-                          onSelect = { menu.onTheme(ThemeChoice.entries[it]) })
     }
 }
 
@@ -331,7 +292,7 @@ private fun CloseButton(onClose: () -> Unit) {
  * [description] names it for TalkBack when [label] is short.
  */
 @Composable
-private fun LabelledSegmented(label: String, options: List<String>, selected: Int,
+internal fun LabelledSegmented(label: String, options: List<String>, selected: Int,
                               onSelect: (Int) -> Unit, description: String? = null) {
     val colors = XcsTheme.colors
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,

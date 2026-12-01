@@ -221,6 +221,10 @@ msgstr ""
 msgid "Theme"
 msgstr ""
 
+#. menu_display_detail
+msgid "Tiles, rows, field, theme"
+msgstr ""
+
 #. menu_map_credit
 msgid "Map data © OpenStreetMap contributors, Protomaps"
 msgstr ""
