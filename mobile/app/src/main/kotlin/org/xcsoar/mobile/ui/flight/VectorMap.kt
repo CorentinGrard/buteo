@@ -659,6 +659,10 @@ class VectorMapState(
             ?.let { CameraPosition.Builder(it).zoom(it.zoom.coerceAtMost(MAX_FRAME_ZOOM)).build() }
             // nothing to frame yet: north up where the map is
             ?: CameraPosition.Builder(map.cameraPosition).bearing(0.0).build()
+        // the camera of the bounds may bring padding of its own: the flight's
+        // is set again on the way out
+        paddedTop = Double.NaN
+        paddedBottom = Double.NaN
         boost(500)
         ownMove { map.animateCamera(CameraUpdateFactory.newCameraPosition(position), 500) }
     }
