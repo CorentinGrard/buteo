@@ -722,12 +722,14 @@ bottom left of the map, but the sheet it opened was taller than the
 screen and began with the in-flight buttons: they sat in the top half,
 far from the thumb that opened it, and everything was text.
 
-- The in-flight buttons (Go to, Route, Flight setup, Analysis) are a
-  band at the bottom of the sheet that does not scroll, right above
-  where the menu button was; four in a row on a wide sheet (landscape,
-  tablets).  What is not needed in the air scrolls above them, from the
-  top: Quick settings, Before and after the flight, Settings.  A fade
-  at the bottom of that part says when there is more below.
+- The in-flight buttons (Go to, Route, Flight setup, Analysis) are the
+  first part of the sheet's list, under its title; four in a row on a
+  wide sheet (landscape, tablets).  The list scrolls as one, from the
+  top: In flight, Quick settings, Before and after the flight,
+  Settings.  A fade at the bottom says when there is more below.
+  (Amended 2026-12-01, the pilot: "I'm unsure of the in-flight buttons
+  to be at the bottom", then "can the flight menu scroll with the rest
+  of the menu?": they were a band at the bottom that did not scroll.)
 - Every entry has an icon (Buteo's own line icons, `ic_menu_*`), above
   the name on the large buttons (the name keeps the button's width: no
   word broken, "Configuration vol"), left of it in the lists, which are
@@ -736,8 +738,9 @@ far from the thumb that opened it, and everything was text.
   QNH 1013", the ballast while there is some) instead of what the page
   holds.
 - Quick settings: Map up, then the vario sound as one more row of
-  segments (On / Muted), the two used in the air, then Tiles, Rows and
-  Theme.
+  segments (On / Muted): the two used in the air.  Tiles, Rows, Field
+  and Theme are the Display page, one row of the Settings list (the
+  pilot, 2026-12-01: "too many quick settings").
 - The vector map's coverage is no longer a row of its own: when it has
   something to see to (no map stored, the glider beyond it, a hole on
   the route) Pre-flight check's row says it in orange; the map's credit
@@ -867,7 +870,7 @@ Experiment and get my opinion."
   page says.  It comes with every snapshot (alternate_*, struct_size
   528): name, distance, bearing, the height left above the arrival
   height (green in reach, orange out of it).
-- Three ways, switched in the menu's quick settings (Field: Rows,
+- Three ways, switched on the Display page (Field: Rows,
   Pages, Chip), kept on the phone: a second, smaller row in the NEXT
   card; the card swiping between NEXT and FIELD; a chip beside the
   wind.  A tap on the field opens its page (D37: Go to, VAC, weather).
@@ -875,3 +878,24 @@ Experiment and get my opinion."
   the alternate's margin (XCSoar's straight glide) can differ by some
   tens of metres.
 - Once chosen, the others and the menu row go.
+
+## D39 — The flight log's map under the track
+**Status:** Proposed (2026-12-01), the pilot to confirm
+
+The pilot (2026-12-01): "on the replay detail view, display the map
+under the track".  A recorded flight's page drew its track and contest
+route on a flat projection over the relief's faded image only.
+
+- On that page (FlightFacts, from Menu → Flights) the vector map is the
+  chart's background: a still picture (`StaticVectorMap`, no gestures,
+  the page scrolls over it) of the box the chart fits to the track, with
+  the region files and the relief the flight screen's map has set up
+  (`MapNetwork`).  The Analysis page and the summary after a landing keep
+  the faded relief: only the flight log provides `LocalMapBackdrop`.
+- It is a MapLibre texture view: a surface view inside the page's
+  rounded, scrolling chart showed only the style's background.
+- The map is light in both themes, so the flown path is drawn dark on
+  it (and 3 px).
+- Known: the chart is a flat projection and the map Web Mercator; over
+  a long flight they differ by the map's scale across it.  Outside the
+  stored regions it is the style's plain background.
