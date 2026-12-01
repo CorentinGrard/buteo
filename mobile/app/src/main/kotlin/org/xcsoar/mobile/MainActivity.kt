@@ -56,6 +56,7 @@ import kotlinx.coroutines.CancellationException
 import org.xcsoar.AppPermissionManager
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.REPOSITORY_URI
+import org.xcsoar.mobile.ui.analysis.LocalMapBackdrop
 import org.xcsoar.mobile.ui.analysis.LocalTerrain
 import org.xcsoar.mobile.ui.analysis.TerrainLoader
 import org.xcsoar.mobile.ui.data.DataFilesScreen
@@ -74,6 +75,7 @@ import org.xcsoar.mobile.ui.crew.PlaneEditScreen
 import org.xcsoar.mobile.ui.crew.PlaneEditViewModel
 import org.xcsoar.mobile.ui.analysis.AnalysisViewModel
 import org.xcsoar.mobile.ui.flight.FlightScreen
+import org.xcsoar.mobile.ui.flight.StaticVectorMap
 import org.xcsoar.mobile.ui.tiles.AirspaceDetailsScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.xcsoar.mobile.ui.waypoints.FieldChart
@@ -858,7 +860,11 @@ class MainActivity : ComponentActivity() {
                                     screen = Screen.FLIGHT_LOG
                                 },
                                 onBack = { screen = Screen.FLIGHT })
-                            Screen.FLIGHT_LOG -> FlightLogScreen(
+                            Screen.FLIGHT_LOG -> CompositionLocalProvider(
+                                // the map under the flight's track
+                                LocalMapBackdrop provides { n, w, s, e ->
+                                    StaticVectorMap(n, w, s, e, Modifier.fillMaxSize())
+                                }) { FlightLogScreen(
                                 flightsViewModel,
                                 // replays and deletions are not for the air
                                 onGround = flightViewModel.flightState
@@ -872,7 +878,7 @@ class MainActivity : ComponentActivity() {
                                     screen = Screen.FLIGHT
                                 },
                                 onShare = ::share, onOpenUrl = ::openUrl,
-                                onBack = { screen = Screen.FLIGHTS })
+                                onBack = { screen = Screen.FLIGHTS }) }
                             Screen.PROFILES -> ProfilesScreen(
                                 profilesViewModel,
                                 flying = flightViewModel.flightState

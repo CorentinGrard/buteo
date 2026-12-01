@@ -306,6 +306,7 @@ internal fun ContestMap(contest: ContestInfo, modifier: Modifier = Modifier.aspe
     val best = contest.results.filter { it.isDefined }.maxByOrNull { it.score }?.points.orEmpty()
     val all = trace + best
     val description = stringResource(R.string.ana_contest_description)
+    val onMap = LocalMapBackdrop.current != null
 
     var size by remember { mutableStateOf(IntSize.Zero) }
     val inset = with(LocalDensity.current) { 16.dp.toPx() }
@@ -325,8 +326,10 @@ internal fun ContestMap(contest: ContestInfo, modifier: Modifier = Modifier.aspe
         TerrainBehind(map, size.width, size.height)
         Canvas(Modifier.matchParentSize()) {
             val at = (map ?: FlatMap(all, this.size.width, this.size.height, inset))::at
+            // the vector map is light in both themes: the flown path is dark on it
             if (trace.size >= 2)
-                drawPath(path(trace, at), colors.textSecondary, style = Stroke(2f))
+                drawPath(path(trace, at), if (onMap) MAP_TRACE else colors.textSecondary,
+                         style = Stroke(if (onMap) 3f else 2f))
             if (best.size >= 2) {
                 drawPath(path(best, at), colors.route, style = Stroke(5f))
                 for (p in best)
@@ -335,3 +338,6 @@ internal fun ContestMap(contest: ContestInfo, modifier: Modifier = Modifier.aspe
         }
     }
 }
+
+/** The flown path on the vector map behind it (light in both themes). */
+private val MAP_TRACE = Color(0xFF2B3440)

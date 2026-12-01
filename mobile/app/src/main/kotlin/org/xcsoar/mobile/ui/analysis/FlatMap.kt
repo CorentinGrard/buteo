@@ -61,12 +61,27 @@ typealias TerrainLoader = suspend (north: Double, west: Double, south: Double, e
 val LocalTerrain = staticCompositionLocalOf<TerrainLoader?> { null }
 
 /**
+ * Draws the vector map for a box (north, west, south, east, in degrees)
+ * to fill its parent; provided on a recorded flight's page, which shows
+ * it instead of the faded terrain.
+ */
+typealias MapBackdrop = @Composable (north: Double, west: Double,
+                                     south: Double, east: Double) -> Unit
+
+val LocalMapBackdrop = staticCompositionLocalOf<MapBackdrop?> { null }
+
+/**
  * The map's terrain under a chart of [map], [width] x [height] pixels,
  * faded so the flight and the task stay in front, as upstream's
  * analysis maps (FlightStatisticsRenderer).
  */
 @Composable
 internal fun TerrainBehind(map: FlatMap?, width: Int, height: Int) {
+    val backdrop = LocalMapBackdrop.current
+    if (backdrop != null && map != null) {
+        backdrop(map.north, map.west, map.south, map.east)
+        return
+    }
     val terrain = LocalTerrain.current ?: return
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(map?.north, map?.west, map?.south, map?.east, width, height) {
