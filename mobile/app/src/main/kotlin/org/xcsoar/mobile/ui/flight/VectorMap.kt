@@ -219,8 +219,18 @@ class VectorMapState(
     /** Where the thermal's core was drawn when [fix] came. */
     private var thermalFrom: LatLng? = null
     private var fixTrack: Double? = null
+    /**
+     * When the glider's position last changed, and how long the fixes are
+     * apart ([period], smoothed): the time that the glider, the core and
+     * the bearing take to glide to their latest value.  A snapshot with
+     * only a new core or track comes between two fixes and starts no new
+     * glide of the glider.
+     */
     private var fixTime = 0L
-    private var fixInterval = 0L
+    private var period = 0L
+    private val gliderGlide = Glide()
+    private val coreGlide = Glide()
+    private val bearingGlide = Glide()
     private var bearingFrom = 0.0
     private var bearingTo = 0.0
     /** Where the map turns to: north, the track or the target. */
@@ -298,21 +308,37 @@ class VectorMapState(
         val map = map ?: return
         val at = LatLng(latitude, longitude)
         val previous = fix
-        if (at == previous && track == fixTrack && core == thermal) return
+        val moved = at != previous
+        val turned = track != fixTrack
+        val lifted = core != thermal
+        if (!moved && !turned && !lifted) return
         val now = SystemClock.uptimeMillis()
-        // the glider turns from where it is drawn now, the short way
-        val start = gliderBearing(now)
-        bearingFrom = start
-        bearingTo = track?.let { start + shortest(start, it) } ?: start
-        val interval = if (previous == null) 0L else (now - fixTime).coerceIn(100L, 2000L)
-        fixFrom = previous?.let { gliderAt(now) }
-        // the core glides too, from where it is drawn, unless it is new
-        thermalFrom = if (core != null) thermalAt(now) else null
-        thermal = core
-        fix = at
+        if (moved) {
+            // the glider glides to the fix in the time that the next one is
+            // expected in
+            period = if (previous == null) 0L else {
+                val apart = (now - fixTime).coerceIn(MIN_PERIOD, MAX_PERIOD)
+                if (period == 0L) apart else (period + apart) / 2
+            }
+            fixFrom = previous?.let { gliderAt(now) }
+            fix = at
+            fixTime = now
+            gliderGlide.restart(now, period)
+        }
+        if (moved || turned) {
+            // the glider turns from where it is drawn now, the short way
+            val start = gliderBearing(now)
+            bearingFrom = start
+            bearingTo = track?.let { start + shortest(start, it) } ?: start
+            bearingGlide.restart(now, period)
+        }
+        if (lifted) {
+            // the core glides too, from where it is drawn, unless it is new
+            thermalFrom = if (core != null) thermalAt(now) else null
+            thermal = core
+            coreGlide.restart(now, period)
+        }
         fixTrack = track
-        fixTime = now
-        fixInterval = interval
         // where to start next time, now and then
         if (now - placeSaved > 60_000) {
             placeSaved = now
@@ -331,10 +357,13 @@ class VectorMapState(
             placeCore(core)
             return
         }
-        if (previous == null || interval == 0L || previous.distanceTo(at) > JUMP_METRES) {
+        if (previous == null || (moved && previous.distanceTo(at) > JUMP_METRES)) {
             // the first fix, or a replay's start: there at once
             Log.i(TAG, "glider at $latitude $longitude")
-            fixInterval = 0
+            period = 0
+            gliderGlide.restart(now, 0)
+            coreGlide.restart(now, 0)
+            bearingGlide.restart(now, 0)
             fixFrom = null
             thermalFrom = null
             ownMove { map.moveCamera(CameraUpdateFactory.newCameraPosition(camera(map, at))) }
@@ -344,10 +373,20 @@ class VectorMapState(
         }
         // the camera glides to the fix (circling, the thermal) until the
         // next one comes
+        easeToFix(map, at, now)
+    }
+
+    /**
+     * The camera eases to the glider at [at], in as long as the glider
+     * has to its fix: what is left of it when a new core or track comes
+     * alone.
+     */
+    private fun easeToFix(map: MapLibreMap, at: LatLng, now: Long) {
         val camera = camera(map, at)
-        adaptFps(map, previous, at, camera.bearing, interval)
+        val left = (fixTime + period - now).coerceAtLeast(MIN_EASE)
+        adaptFps(map, camera, now, left)
         ownMove {
-            map.easeCamera(CameraUpdateFactory.newCameraPosition(camera), interval.toInt(), false)
+            map.easeCamera(CameraUpdateFactory.newCameraPosition(camera), left.toInt(), false)
         }
     }
 
@@ -405,15 +444,17 @@ class VectorMapState(
     }
 
     /** The glider at [now], gliding evenly from [fixFrom] to [fix]. */
-    private fun gliderAt(now: Long): LatLng = between(fixFrom, fix ?: return LatLng(), now)
+    private fun gliderAt(now: Long): LatLng =
+        between(fixFrom, fix ?: return LatLng(), gliderGlide, now)
 
     /** The thermal's core at [now], as the camera eases to it. */
-    private fun thermalAt(now: Long): LatLng? = thermal?.let { between(thermalFrom, it, now) }
+    private fun thermalAt(now: Long): LatLng? =
+        thermal?.let { between(thermalFrom, it, coreGlide, now) }
 
-    /** [from] to [to] evenly from the last fix to the next. */
-    private fun between(from: LatLng?, to: LatLng, now: Long): LatLng {
-        if (from == null || fixInterval <= 0) return to
-        val t = ((now - fixTime).toDouble() / fixInterval).coerceIn(0.0, 1.0)
+    /** [from] to [to] evenly, as [glide] has got. */
+    private fun between(from: LatLng?, to: LatLng, glide: Glide, now: Long): LatLng {
+        if (from == null) return to
+        val t = glide.progress(now)
         return LatLng(from.latitude + (to.latitude - from.latitude) * t,
                       from.longitude + (to.longitude - from.longitude) * t)
     }
@@ -474,27 +515,27 @@ class VectorMapState(
     }
 
     /** The glider's bearing at [now], turning evenly from one fix's track to the next. */
-    private fun gliderBearing(now: Long): Double {
-        if (fixInterval <= 0) return bearingTo
-        val t = ((now - fixTime).toDouble() / fixInterval).coerceIn(0.0, 1.0)
-        return bearingFrom + (bearingTo - bearingFrom) * t
-    }
+    private fun gliderBearing(now: Long): Double =
+        bearingFrom + (bearingTo - bearingFrom) * bearingGlide.progress(now)
 
     /**
      * About one frame for each pixel that the map or the glider's wing
      * tips move until the next fix.
      */
-    private fun adaptFps(map: MapLibreMap, from: LatLng, to: LatLng, bearing: Double,
-                         interval: Long) {
+    private fun adaptFps(map: MapLibreMap, camera: CameraPosition, now: Long, left: Long) {
         val projection = map.projection
-        val a = projection.toScreenLocation(from)
-        val b = projection.toScreenLocation(to)
-        val moved = hypot((b.x - a.x).toDouble(), (b.y - a.y).toDouble())
+        val drawn = projection.toScreenLocation(gliderAt(now))
+        val goal = projection.toScreenLocation(fix ?: return)
+        val gliderMoves = hypot((goal.x - drawn.x).toDouble(), (goal.y - drawn.y).toDouble())
+        val here = projection.toScreenLocation(map.cameraPosition.target ?: return)
+        val there = projection.toScreenLocation(camera.target ?: return)
+        val cameraMoves = hypot((there.x - here.x).toDouble(), (there.y - here.y).toDouble())
         // turning track up, the map's corners move the most
-        val turned = abs(shortest(map.cameraPosition.bearing, bearing)) * PI / 180 * height / 2
+        val turning = abs(shortest(map.cameraPosition.bearing, camera.bearing))
+        val turned = turning * PI / 180 * height / 2
         // the glider's wing tips as it turns (circling, 15-20 degrees a second)
-        val tips = abs(bearingTo - bearingFrom) * PI / 180 * gliderRadius
-        val perSecond = (moved + turned + tips) * 1000 / interval
+        val tips = abs(bearingTo - gliderBearing(now)) * PI / 180 * gliderRadius
+        val perSecond = (maxOf(gliderMoves, cameraMoves) + turned + tips) * 1000 / left
         followFps = (perSecond / PIXELS_PER_FRAME).roundToInt()
             .coerceIn(FOLLOW_MIN_FPS, FOLLOW_MAX_FPS)
         applyFps()
@@ -554,6 +595,8 @@ class VectorMapState(
         coreLayer = null
         coreAt = null
         shownAt = null
+        paddedTop = Double.NaN
+        paddedBottom = Double.NaN
     }
 
     /**
@@ -651,8 +694,41 @@ class VectorMapState(
         }
         val top = (2 * focusY - height).coerceAtLeast(0).toDouble()
         val bottom = (height - 2 * focusY).coerceAtLeast(0).toDouble()
+        // a move of the camera ends the ease that it is in: not for the
+        // same padding again
+        if (top == paddedTop && bottom == paddedBottom) return
+        paddedTop = top
+        paddedBottom = bottom
         ownMove { map.moveCamera(CameraUpdateFactory.paddingTo(0.0, top, 0.0, bottom)) }
+        // the ease went: the camera on its way to the fix again
+        val at = fix
+        if (at != null && following && gestures == 0)
+            easeToFix(map, at, SystemClock.uptimeMillis())
     }
+
+    /** The padding that the map has (NaN: none set yet). */
+    private var paddedTop = Double.NaN
+    private var paddedBottom = Double.NaN
+}
+
+/** How long the fixes may be apart, and the shortest ease of the camera, ms. */
+private const val MIN_PERIOD = 100L
+private const val MAX_PERIOD = 2000L
+private const val MIN_EASE = 100L
+
+/** A glide that began at [start] and takes [duration] ms: how far it has got. */
+private class Glide {
+    private var start = 0L
+    private var duration = 0L
+
+    fun restart(now: Long, millis: Long) {
+        start = now
+        duration = millis
+    }
+
+    /** 0 to 1; 1 without a duration. */
+    fun progress(now: Long): Double =
+        if (duration <= 0) 1.0 else ((now - start).toDouble() / duration).coerceIn(0.0, 1.0)
 }
 
 /** From [from] to [to] degrees the short way: -180 to 180. */
