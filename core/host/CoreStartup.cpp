@@ -136,6 +136,8 @@ CoreStartup(OperationEnvironment &operation, bool open_devices)
   CommonInterface::SetUISettings().SetDefaults();
   CommonInterface::SetSystemSettings().SetDefaults();
   CommonInterface::SetComputerSettings().SetDefaults();
+  /* a route is the one the pilot chose: a take-off makes none (D42) */
+  CommonInterface::SetComputerSettings().task.takeoff_goto = false;
   CommonInterface::SetUIState().Clear();
 
   const auto &computer_settings = CommonInterface::GetComputerSettings();

@@ -1993,6 +1993,13 @@ TestTakeoffField(xcs_core *core)
       WaitForHome(core, "Test Far Field"));
   ok1(ReplayPastTakeoff(core));
   ok1(WaitForHome(core, "Test Corowa Field"));
+  /* XCSoar's goto to the take-off is not made: the pilot chose no route */
+  {
+    xcs_flight_snapshot s{};
+    s.struct_size = sizeof(s);
+    ok1(xcs_get_snapshot(core, &s) == XCS_OK &&
+        (s.valid & XCS_VALID_NEXT_NAME) == 0);
+  }
   /* the replay takes its local field with it */
   ok1(xcs_replay_stop(core) == XCS_OK);
   ok1(WaitForHome(core, "Test Far Field"));
@@ -2229,7 +2236,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 9);
+  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 10);
 
   Recorder recorder;
   TestCreateArguments(recorder);

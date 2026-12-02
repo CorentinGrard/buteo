@@ -1086,6 +1086,13 @@ needed."
 - XCSoar's "(takeoff)" point, added where no field is near, is not a
   field: it has no origin (a file's waypoints have), and its number would
   not outlive the waypoint files.
+- A take-off makes no route.  XCSoar's own take-off goto
+  (`TaskManager::TakeoffAutotask()`, a goto to the nearest field or to the
+  "(takeoff)" point when there is no task) showed on the top card as a
+  circuit the pilot never chose (the pilot, 2026-12-02: "no circuit should
+  be created on takeoff if not set previously").  The core turns it off
+  (`TaskBehaviour::takeoff_goto`, on in XCSoar): a route chosen before the
+  take-off is untouched, as before; the "(takeoff)" waypoint is still added.
 - A take-off detected in the air (the app killed and started again in
   flight) must not replace the pilot's field with whatever is below: the
   field's elevation must be within 300 m of the altitude of the take-off
