@@ -1232,3 +1232,5 @@ in the core module, tested; `FlightData.fillHoles`).
   opened ones, the source loses its bounds, and "no tile" is asked again
   after a minute.
 - A replay counts as a flight, but only on an unmetered network.
+- "Never" on mobile data (D44) holds in flight too: the switch is off and
+  cannot be changed (the pilot, 2026-12-02).  It comes back as it was.

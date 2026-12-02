@@ -427,6 +427,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val state = app.anyCore.flightState.value ?: return
         // a replay is on the ground: not at the cost of mobile data
         if (state.replay && !unmetered) return
+        // "Never" on mobile data holds in flight too
+        if (mapFetch == MapFetch.NEEDS_WIFI) return
         val network = capabilities
         val phone = HoleFill.Phone(
             SystemClock.elapsedRealtime(),

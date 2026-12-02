@@ -154,7 +154,9 @@ fun MapSettingsContent(
 
         SettingsGroup {
             SwitchRow(stringResource(R.string.map_fill_holes),
-                      stringResource(R.string.map_fill_holes_detail), fillHoles,
+                      stringResource(R.string.map_fill_holes_detail),
+                      fillHoles && mobileData != MapMobileData.NEVER,
+                      enabled = mobileData != MapMobileData.NEVER,
                       onChange = onFillHoles)
         }
 
