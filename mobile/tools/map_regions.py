@@ -605,26 +605,18 @@ def geofabrik(index_path, under, out):
     os.makedirs(out, exist_ok=True)
     titles = {}
     in_countries = {}
-    groups = {}
     for i, x in sorted(features.items()):
         if i not in leaves or i in composite or under not in path(i):
             continue
         name = '-'.join(p.split('/')[-1] for p in path(i)[1:]) or i
         titles[name] = x['properties']['name']
         in_countries[name] = countries(i)
-        # the extract's country as Geofabrik groups them ("france", "us"),
-        # the unit of the terrain files (terrain_regions.py)
-        group = path(i)[1] if len(path(i)) > 1 else i
-        groups[name] = {'group': group.split('/')[-1],
-                        'title': features[group]['properties']['name']}
         with open(os.path.join(out, name + '.geojson'), 'w') as f:
             json.dump(x['geometry'], f)
     with open(os.path.join(out, 'titles.json'), 'w') as f:
         json.dump(titles, f, ensure_ascii=False, indent=0)
     with open(os.path.join(out, 'countries.json'), 'w') as f:
         json.dump(in_countries, f, indent=0)
-    with open(os.path.join(out, 'groups.json'), 'w') as f:
-        json.dump(groups, f, ensure_ascii=False, indent=0)
     return titles
 
 

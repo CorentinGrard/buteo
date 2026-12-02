@@ -2,14 +2,13 @@
 // Copyright The XCSoar Project
 
 /**
- * The terrain files Buteo makes from the Copernicus DEM
- * (mobile/tools/terrain_regions.py): the core opens one like XCSoar's
- * own maps and finds every height where the file's world file says.
+ * A terrain file made from the Copernicus DEM with OpenJPEG: the core
+ * opens it like XCSoar's own maps and finds every height where the
+ * file's world file says.
  *
  * test/data/terrain-gradient.xcm is a degree of terrain (6..7 E,
  * 46..47 N) whose height in metres is
- * 1000 + 800 * (longitude - 6) + 400 * (latitude - 46), made by
- * `terrain_regions.py fixture test/data/terrain-gradient.xcm`.
+ * 1000 + 800 * (longitude - 6) + 400 * (latitude - 46).
  */
 
 #include "Terrain/RasterTerrain.hpp"

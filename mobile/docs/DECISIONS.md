@@ -971,7 +971,8 @@ doesn't enable this, create it."
   the row.
 
 ## D41 — The terrain from Buteo's server, per country; airspace and waypoints stay on XCSoar's
-**Status:** Proposed (2026-12-02), the pilot to confirm
+**Status:** Replaced: the terrain by D44's tiles (the files, `terrain_regions.py` and its workflow
+are gone, 2026-12-02), the airspace and waypoints by D47
 
 The pilot (2026-12-02): is it not possible to stop depending on XCSoar for
 the terrain, and have "just a map for the altitude"?  The first start

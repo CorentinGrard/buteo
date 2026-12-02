@@ -17,7 +17,8 @@ tile is the sea, at 0 m.  Outside the blocks nothing is known.
 
      terrain_tiles.py plan -11 35 20 56
 
-2. Each block, from the Copernicus DEM (--cache, as terrain_regions.py):
+2. Each block, from the Copernicus DEM's 90 m tiles (downloaded into
+   --cache, 1 degree each, 3-5 MB):
 
      terrain_tiles.py build 13-3 out --cache dem
 
@@ -27,11 +28,23 @@ tile is the sea, at 0 m.  Outside the blocks nothing is known.
 
    Several indexes become one with "merge".
 
-It needs what terrain_regions.py needs, and the licence's notice is the same.
+It needs Pillow (12.3 is the one tried), and
+opj_compress and opj_decompress of OpenJPEG (Debian: libopenjp2-tools):
+Pillow's own JPEG2000 writer corrupts a 16 bit image as soon as it is
+tiled (Pillow 12.3 with OpenJPEG 2.5.4 reads back the tiles after the
+first column wrong), and the core needs it tiled.  Each file is decoded
+again and compared with the heights it was made from.
+
+Contains Copernicus data: "Produced using Copernicus WorldDEM-90
+(c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018
+provided under COPERNICUS by the European Union and ESA; all rights
+reserved" (the licence asks for this notice with data that was adapted,
+as it is here; Buteo shows it in its menu, under the map's credit).
 """
 import argparse
 import concurrent.futures
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -40,14 +53,29 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 import zipfile
 
-from PIL import Image
+from PIL import Image, ImageMath
 
 import map_regions
-import terrain_regions
-from terrain_regions import CODE_BLOCK, FINEST, LEVELS, TILE
 
+Image.MAX_IMAGE_PIXELS = None
+
+# the Copernicus DEM GLO-90 on AWS' open data: 3 arc second tiles of one
+# degree, named by their south-west corner
+TILE_URL = ('https://copernicus-dem-90m.s3.amazonaws.com/'
+            'Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM/'
+            'Copernicus_DSM_COG_30_{ns}{lat:02d}_00_{ew}{lon:03d}_00_DEM.tif')
+# samples to a degree at the finest step: 3 arc seconds
+FINEST = 1200
+# JPEG2000 as XCSoar's own maps: 256 pixel tiles, 6 resolutions (5 levels),
+# 64 pixel code blocks, lossless
+TILE = 256
+LEVELS = 6
+CODE_BLOCK = 64
 # tiles a side of a block: a file of 100 MB at most
 BLOCK = 64
 # the grid's columns and rows; its last column goes over 180 E
@@ -67,6 +95,66 @@ QCD = bytes.fromhex('ff5c00134080888890888890888890888890888890')
 VOID = bytes.fromhex('ff90000a0000000000140001ff93808080808080')
 # a tile of 0 m
 SEA = bytes.fromhex('ff90000a00000000001c0001ff93dff89028115054a3718080808080')
+
+
+# --- the Copernicus DEM --------------------------------------------------------
+
+def tile_path(cache, lat, lon):
+    ns, ew = ('N' if lat >= 0 else 'S'), ('E' if lon >= 0 else 'W')
+    return os.path.join(cache, f'{ns}{abs(lat):02d}{ew}{abs(lon):03d}.tif')
+
+
+def fetch_tile(cache, lat, lon):
+    """The tile of [lat], [lon] (its south-west corner) in [cache]; None
+    where the DEM has none (open sea)."""
+    path = tile_path(cache, lat, lon)
+    if os.path.exists(path):
+        return path
+    url = TILE_URL.format(ns='N' if lat >= 0 else 'S', lat=abs(lat),
+                          ew='E' if lon >= 0 else 'W', lon=abs(lon))
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(url, timeout=120) as r:
+                data = r.read()
+            with open(path + '.part', 'wb') as f:
+                f.write(data)
+            os.replace(path + '.part', path)
+            return path
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                return None
+            err = e
+        except OSError as e:
+            err = e
+        time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f'{url}: {err}')
+
+
+def tile_heights(path, size):
+    """The tile as unsigned 16 bit metres (below sea level is 0, as XCSoar's
+    maps), [size] samples a side, averaged from the DEM's."""
+    tile = Image.open(path)
+    tile.load()
+    if tile.size != (size, size):
+        # also the DEM's tiles north of 50 degrees, which have fewer columns
+        tile = tile.resize((size, size), Image.BILINEAR)
+    metres = ImageMath.lambda_eval(
+        lambda a: a['convert'](a['max'](a['tile'], 0.0) + 0.5, 'I'), tile=tile)
+    return metres.convert('I;16')
+
+
+def world_file(box, per_degree):
+    """XCSoar's world file: the size of a pixel, the north-west corner."""
+    scale = f'{1 / per_degree:.12f}'
+    return '\n'.join([scale, '0', '0', '-' + scale, f'{box[0]:.12f}', f'{box[3]:.12f}']) + '\n'
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            h.update(block)
+    return h.hexdigest()
 
 
 # --- JPEG2000 ------------------------------------------------------------------
@@ -173,7 +261,7 @@ def strip_heights(x, y, width, height, paths):
     for lat, lon in degrees_of(x, y, width, height):
         path = paths.get((lat, lon))
         if path is not None:
-            image.paste(terrain_regions.tile_heights(path, FINEST),
+            image.paste(tile_heights(path, FINEST),
                         ((lon + 180) * FINEST - left, (89 - lat) * FINEST - top))
     return image
 
@@ -198,7 +286,7 @@ def build(name, out, cache, jobs=8):
     os.makedirs(out, exist_ok=True)
     cells = degrees_of(x, y, width, height)
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        paths = dict(zip(cells, pool.map(lambda c: terrain_regions.fetch_tile(cache, *c), cells)))
+        paths = dict(zip(cells, pool.map(lambda c: fetch_tile(cache, *c), cells)))
     tiles = []
     for row in range(0, height, STRIP):
         rows = min(STRIP, height - row)
@@ -227,7 +315,7 @@ def index(folder):
         x, y, width, height = columns(tuple(int(n) for n in name.split('-')[2:]))
         path = os.path.join(folder, file)
         blocks.append({'name': name, 'url': file, 'size': os.path.getsize(path),
-                       'sha256': terrain_regions.sha256(path), 'date': DATA_DATE,
+                       'sha256': sha256(path), 'date': DATA_DATE,
                        'x': x, 'y': y, 'width': width, 'height': height})
     return {'blocks': blocks}
 
@@ -261,7 +349,7 @@ def fixture(path):
             # the same file at each run
             z.writestr(zipfile.ZipInfo(name), data)
         put('terrain.jp2', join(tiles, width, height))
-        put('terrain.j2w', terrain_regions.world_file([west, 0, 0, north], FINEST))
+        put('terrain.j2w', world_file([west, 0, 0, north], FINEST))
         for (x, y), part in sorted(tiles.items()):
             put(f'part/{x0 + x}-{y0 + y}', part)
 
