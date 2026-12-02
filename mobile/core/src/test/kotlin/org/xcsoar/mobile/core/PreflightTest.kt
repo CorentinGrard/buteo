@@ -45,7 +45,8 @@ class PreflightTest {
                                                             null, 40, 120, 25),
                      status: DataStatus = this.status, fileDates: Map<String, String> = dates,
                      regions: StoredRegions? = null, index: List<MapRegion>? = null) =
-        PreflightData(status, coverage, repository, fileDates, regions, index)
+        PreflightData(status, coverage, repository, fileDates, regions, index,
+                      today = java.time.LocalDate.parse("2026-11-25"))
 
     @Test
     fun coverageAsTheCoreWritesIt() {
@@ -201,6 +202,81 @@ class PreflightTest {
         assertEquals(listOf("FR-ASP-National-OpenAIP.txt"), check.automatic.map { it.name })
         // a file the phone has not dated (not in the repository's names): left alone
         assertTrue(PreflightCheck.of(area, data(fileDates = emptyMap())).automatic.isEmpty())
+    }
+
+    @Test
+    fun oldAirspaceIsToldWithoutANetwork() {
+        // 46 days old on 2026-11-25, and the repository could not be read
+        val old = dates + ("FR-ASP-National-OpenAIP.txt" to "2026-10-10")
+        val check = PreflightCheck.of(area, data(fileDates = old).copy(repository = null))
+        val airspace = check.checks[1]
+        assertTrue(airspace.outdated)
+        assertEquals(46L, airspace.ageDays)
+        assertFalse(airspace.ok)
+        assertFalse(check.ok)
+        // the phone's day, not the repository's: there is none
+        assertEquals("2026-10-10", airspace.date)
+        assertTrue(airspace.updates.isEmpty())
+        // the age of the waypoints is not checked, nor the terrain's
+        assertTrue(check.checks.filter { it.kind != DataKind.AIRSPACE }.none { it.outdated })
+
+        // an AIRAC cycle old is good, a day more is not
+        fun airspace(day: String) = PreflightCheck.of(area, data(fileDates = dates + (
+            "FR-ASP-National-OpenAIP.txt" to day))).checks[1]
+        assertFalse(airspace("2026-10-28").outdated)
+        assertEquals(28L, airspace("2026-10-28").ageDays)
+        assertTrue(airspace("2026-10-28").ok)
+        assertTrue(airspace("2026-10-27").outdated)
+
+        // the oldest of several files; an airspace in the map file alone has no day
+        val two = status.copy(airspace = FileStatus(listOf(
+            "/x/XCSoarData/airspace/FR-ASP-National-OpenAIP.txt", "/x/XCSoarData/airspace/ch.txt"), 900))
+        assertTrue(PreflightCheck.of(area, data(status = two, fileDates = dates + (
+            "ch.txt" to "2026-09-01"))).checks[1].outdated)
+        val none = status.copy(airspace = FileStatus(emptyList(), 30))
+        assertNull(PreflightCheck.of(area, data(status = none)).checks[1].ageDays)
+    }
+
+    @Test
+    fun withoutAPositionTheMapOfThePhonesCountry() {
+        val france = index.map { it.copy(countries = listOf("fr")) } +
+            region("valais", "2026-11-24", 6.8, 45.8, 8.5, 46.6).copy(countries = listOf("ch"))
+        val stored = StoredRegions(mapOf("ra-nord" to "2026-11-24"), gap = null)
+        fun regionsFor(hints: List<String>, index: List<MapRegion>, area: FlightArea? = null) =
+            PreflightCheck.of(area, data(regions = stored, index = index).copy(regionHints = hints))
+                .checks.single { it.kind == DataKind.VECTOR_MAP }.updates.map { it.name }
+
+        // no route and no position: France's regions, but not the one on the phone, nor Switzerland's
+        assertEquals(listOf("ra-sud.pmtiles", "bourgogne.pmtiles", "bretagne.pmtiles"),
+                     regionsFor(listOf("fr"), france))
+        // the best hint only, in any case
+        assertEquals(listOf("valais.pmtiles"), regionsFor(listOf("CH", "fr"), france))
+        // no hint, or an index that names no country (before this was added): none
+        assertTrue(regionsFor(emptyList(), france).isEmpty())
+        assertTrue(regionsFor(listOf("fr"), index).isEmpty())
+        // a country of many regions (200 MB each, over the limit): the position decides
+        assertTrue(regionsFor(listOf("fr"), france.map { it.copy(size = 200_000_000) }).isEmpty())
+        // with a route the hint does nothing: the task's regions
+        assertEquals(listOf("ra-sud.pmtiles", "bourgogne.pmtiles"),
+                     regionsFor(listOf("ch"), france, area))
+
+        val parsed = MapRegion.parseIndex(
+            """{"regions":[{"name":"valais","url":"valais.pmtiles","date":"2026-11-24",""" +
+                """"bbox":[6.8,45.8,8.5,46.6],"countries":["ch"]},""" +
+                """{"name":"old","url":"old.pmtiles","date":"2026-11-24","bbox":[0,0,1,1]}]}""",
+            "https://maps.example.org/regions.json")
+        assertEquals(listOf("ch"), parsed[0].countries)
+        assertTrue(parsed[1].countries.isEmpty())
+    }
+
+    @Test
+    fun aFileTakesTheDayOfItsData() {
+        val millis = dataDayMillis("2026-11-20")!!
+        for (zone in listOf("Pacific/Honolulu", "Europe/Paris", "Asia/Tokyo"))
+            assertEquals("2026-11-20", java.time.Instant.ofEpochMilli(millis)
+                .atZone(java.time.ZoneId.of(zone)).toLocalDate().toString())
+        assertNull(dataDayMillis(null))
+        assertNull(dataDayMillis("last week"))
     }
 
     private fun region(name: String, date: String, vararg bbox: Double) =

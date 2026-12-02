@@ -309,6 +309,10 @@ msgstr ""
 msgid "Data of %1$s"
 msgstr ""
 
+#. preflight_data_old
+msgid "Data of %1$s, %2$d days old: airspace is revised every %3$d days. Update the file before flying."
+msgstr ""
+
 #. preflight_no_airspace
 msgid "No airspace"
 msgstr ""

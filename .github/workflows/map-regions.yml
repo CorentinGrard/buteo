@@ -115,7 +115,7 @@ jobs:
       - name: The area's index
         run: |
           python3 mobile/tools/map_regions.py index out --titles work/titles.json \
-            > "index-${{ matrix.area }}.json"
+            --countries work/countries.json > "index-${{ matrix.area }}.json"
           du -sh out >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish the regions

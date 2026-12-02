@@ -310,6 +310,10 @@ msgstr "Aucune sur le téléphone pour l'instant : se télécharge en Wi-Fi"
 msgid "Data of %1$s"
 msgstr "Données du %1$s"
 
+#. preflight_data_old
+msgid "Data of %1$s, %2$d days old: airspace is revised every %3$d days. Update the file before flying."
+msgstr "Données du %1$s, vieilles de %2$d jours : l'espace aérien est révisé tous les %3$d jours. Mettez le fichier à jour avant de voler."
+
 #. preflight_no_airspace
 msgid "No airspace"
 msgstr "Aucun espace aérien"

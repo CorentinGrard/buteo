@@ -10,6 +10,17 @@ import kotlinx.serialization.json.Json
 /** XCSoar's file catalogue, the index the core parses. */
 const val REPOSITORY_URI = "https://download.xcsoar.org/repository"
 
+/**
+ * The time to give a file downloaded from the repository, so that its
+ * age is the data's, not the day it was fetched: noon UTC of [day]
+ * ("2026-11-20"), the same day from UTC-11 to UTC+11.  Null if [day] is not one.
+ */
+fun dataDayMillis(day: String?): Long? = try {
+    day?.let { java.time.LocalDate.parse(it).atTime(12, 0).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+} catch (_: java.time.format.DateTimeParseException) {
+    null
+}
+
 /** One downloadable file (`xcs_repository_list`, core/api/xcsoar_core.h). */
 @Serializable
 data class RepositoryFile(

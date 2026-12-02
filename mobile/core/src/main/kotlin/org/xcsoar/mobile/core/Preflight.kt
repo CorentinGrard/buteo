@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URI
+import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -107,6 +108,8 @@ data class MapRegion(
     val bbox: List<Double>,
     /** The region's outer rings (islands too), [[[lon, lat], ...], ...]; else its [bbox]. */
     val outlines: List<List<List<Double>>>? = null,
+    /** The countries it is in, lower case ("fr"); empty in an index that does not say. */
+    val countries: List<String> = emptyList(),
 ) {
     val fileName get() = "$name.pmtiles"
 
@@ -251,6 +254,10 @@ data class DataCheck(
     val updates: List<DataDownload> = emptyList(),
     /** Another file that would cover the flight, for the pilot to choose. */
     val suggestion: DataDownload? = null,
+    /** Days since the day of the data on the phone; null where age is not checked or unknown. */
+    val ageDays: Long? = null,
+    /** Older than the data lasts ([PreflightCheck.AIRSPACE_MAX_AGE_DAYS]): the pilot is told. */
+    val outdated: Boolean = false,
 )
 
 /** The vector map's region files on the phone and what they leave out. */
@@ -278,6 +285,10 @@ data class PreflightData(
     val charts: Set<String>? = null,
     /** The AIRAC cycle of the charts to have. */
     val chartCycle: java.time.LocalDate = Vac.currentCycle(),
+    /** The day the data's age is counted to (UTC). */
+    val today: java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC),
+    /** The phone's country codes, best first ("fr"): the map's regions without a position. */
+    val regionHints: List<String> = emptyList(),
 )
 
 /**
@@ -296,6 +307,13 @@ data class PreflightCheck(
     val automatic: List<DataDownload> get() = checks.flatMap { it.updates }.distinctBy { it.name }
 
     companion object {
+        /**
+         * How long airspace data is good for: an AIRAC cycle, the 28 days
+         * after which published airspace changes.  Counted from the
+         * day of the data on the phone, so it needs no network.
+         */
+        const val AIRSPACE_MAX_AGE_DAYS = 28L
+
         fun of(area: FlightArea?, data: PreflightData): PreflightCheck {
             val status = data.status
             val coverage = data.coverage.takeIf { area != null }
@@ -328,11 +346,23 @@ data class PreflightCheck(
             val airspaceFiles = status.airspace.files
             val hasAirspace = airspaceFiles.isNotEmpty() || status.airspace.count > 0
             val airspaceNear = coverage?.airspace
+            // the oldest of the files in use, by the day on the phone
+            // (the repository's day for a file downloaded from it)
+            val airspaceDay = airspaceFiles.mapNotNull { data.fileDates[fileName(it)] }.minOrNull()
+            val airspaceAge = airspaceDay?.let {
+                try {
+                    ChronoUnit.DAYS.between(java.time.LocalDate.parse(it), data.today)
+                } catch (_: java.time.format.DateTimeParseException) {
+                    null
+                }
+            }
+            val airspaceOutdated = airspaceAge != null && airspaceAge > AIRSPACE_MAX_AGE_DAYS
             checks += DataCheck(
                 DataKind.AIRSPACE, airspaceFiles.map(::fileName),
-                ok = hasAirspace && airspaceNear != 0,
+                ok = hasAirspace && airspaceNear != 0 && !airspaceOutdated,
                 count = airspaceNear,
-                date = airspaceFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
+                date = airspaceDay ?: airspaceFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
+                ageDays = airspaceAge, outdated = airspaceOutdated,
                 updates = airspaceFiles.mapNotNull { data.update(it, DataFile.AIRSPACE) },
                 suggestion = if (hasAirspace && airspaceNear != 0) null
                              else data.suggest(area, airspaceFiles, "airspace",
@@ -415,13 +445,15 @@ data class PreflightCheck(
          * surroundings), missing on the phone or older there.
          */
         private fun PreflightData.neededRegions(area: FlightArea?): List<DataDownload> {
-            val samples = area?.samples ?: return emptyList()
             val stored = regions?.dates ?: return emptyList()
-            return regionIndex.orEmpty()
-                .filter { r ->
+            val wanted = if (area == null) hintedRegions() else {
+                val samples = area.samples
+                regionIndex.orEmpty().filter { r ->
                     samples.any { r.near(it, area.margin) } ||
                         area.here?.let { r.near(it, FlightArea.AROUND_MARGIN) } == true
                 }
+            }
+            return wanted
                 // an undated file (no Planetiler metadata) stays: it would come again and again
                 .filter { r -> r.name !in stored || stored[r.name]?.let { it < r.date } == true }
                 .map { r ->
@@ -429,5 +461,22 @@ data class PreflightCheck(
                                  use = null, date = r.date)
                 }
         }
+
+        /**
+         * With neither a route nor a position (no location permission,
+         * or no fix yet): the regions of the phone's country, so that
+         * the map is not blank.  Not for a country whose regions weigh
+         * more than [HINT_MAX_BYTES] (the United States): there the
+         * route and the glider's position choose.
+         */
+        private fun PreflightData.hintedRegions(): List<MapRegion> {
+            val country = regionHints.firstOrNull()?.lowercase() ?: return emptyList()
+            val inCountry = regionIndex.orEmpty().filter { country in it.countries }
+            return if (inCountry.sumOf { it.size ?: 0L } <= HINT_MAX_BYTES) inCountry
+                   else emptyList()
+        }
+
+        /** The most the phone's country may weigh to download without a position. */
+        const val HINT_MAX_BYTES = 500_000_000L
     }
 }

@@ -127,6 +127,7 @@
     <string name="preflight_no_regions">None on the phone yet: downloads on Wi-Fi</string>
     <!-- %1$s: a date -->
     <string name="preflight_data_of">Data of %1$s</string>
+    <string name="preflight_data_old">Data of %1$s, %2$d days old: airspace is revised every %3$d days. Update the file before flying.</string>
     <string name="preflight_no_airspace">No airspace</string>
     <string name="preflight_no_waypoints">No waypoints</string>
     <string name="preflight_airspace_near_task">Airspaces near the route: %1$d</string>

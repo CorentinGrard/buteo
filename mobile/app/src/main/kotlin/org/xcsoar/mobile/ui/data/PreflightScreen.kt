@@ -146,8 +146,14 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean,
         Text(statusText(check, area), color = if (check.ok) colors.safe else colors.caution,
              fontSize = 15.sp)
         check.date?.let {
-            Text(stringResource(R.string.preflight_data_of, Format.day(it)),
-                 color = colors.textSecondary, fontSize = 15.sp)
+            // too old: said in the caution colour, offline too
+            if (check.outdated && check.ageDays != null)
+                Text(stringResource(R.string.preflight_data_old, Format.day(it), check.ageDays!!,
+                                    PreflightCheck.AIRSPACE_MAX_AGE_DAYS),
+                     color = colors.caution, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            else
+                Text(stringResource(R.string.preflight_data_of, Format.day(it)),
+                     color = colors.textSecondary, fontSize = 15.sp)
         }
 
         if (check.updates.isNotEmpty()) {

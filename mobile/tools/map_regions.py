@@ -58,6 +58,11 @@ LANDUSE_KINDS = {
     'bare_rock', 'scrub', 'sand', 'beach', 'wetland', 'aerodrome', 'runway',
     'taxiway', 'military', 'nature_reserve', 'national_park', 'protected_area',
 }
+# Geofabrik extracts with no ISO code on them or their parents
+COUNTRY_OF = {
+    'azores': 'pt', 'canary-islands': 'es', 'isle-of-man': 'im', 'comores': 'km',
+    'great-britain': 'gb', 'guernsey-jersey': 'gg',
+}
 # ranges of a remote file read as one when closer than this
 RANGE_GAP = 256 * 1024
 RANGE_MAX = 16 * 1024 * 1024
@@ -530,17 +535,35 @@ def geofabrik(index_path, under, out):
         p = features[i]['properties'].get('parent')
         return (path(p) + [i]) if p else [i]
 
+    def countries(i):
+        """The ISO 3166-1 codes of the extract's country, lower case: the
+        first of the extract and its parents that names one."""
+        while i in features:
+            p = features[i]['properties']
+            if p.get('iso3166-1:alpha2'):
+                return [c.lower() for c in p['iso3166-1:alpha2']]
+            if p.get('iso3166-2'):
+                return sorted({c.split('-')[0].lower() for c in p['iso3166-2']})
+            if i in COUNTRY_OF:
+                return [COUNTRY_OF[i]]
+            i = p.get('parent')
+        return []
+
     os.makedirs(out, exist_ok=True)
     titles = {}
+    in_countries = {}
     for i, x in sorted(features.items()):
         if i not in leaves or i in composite or under not in path(i):
             continue
         name = '-'.join(p.split('/')[-1] for p in path(i)[1:]) or i
         titles[name] = x['properties']['name']
+        in_countries[name] = countries(i)
         with open(os.path.join(out, name + '.geojson'), 'w') as f:
             json.dump(x['geometry'], f)
     with open(os.path.join(out, 'titles.json'), 'w') as f:
         json.dump(titles, f, ensure_ascii=False, indent=0)
+    with open(os.path.join(out, 'countries.json'), 'w') as f:
+        json.dump(in_countries, f, indent=0)
     return titles
 
 
@@ -602,7 +625,7 @@ def sha256(path):
     return h.hexdigest()
 
 
-def index(folder, titles):
+def index(folder, titles, countries=None):
     regions = []
     for name in sorted(os.listdir(folder)):
         if not name.endswith('.pmtiles'):
@@ -621,6 +644,8 @@ def index(folder, titles):
             'date': date,
             'bbox': bbox,
         }
+        if countries and countries.get(region):
+            entry['countries'] = countries[region]
         for ext in ('.poly', '.geojson'):
             outline = os.path.join(folder, region + ext)
             if os.path.exists(outline):
@@ -645,6 +670,8 @@ def main():
     p = sub.add_parser('index', help='write regions.json for a folder of regions')
     p.add_argument('folder')
     p.add_argument('--titles', help='JSON file: region name -> title')
+    p.add_argument('--countries', help='JSON file: region name -> country codes '
+                   '(countries.json, written beside titles.json)')
     p = sub.add_parser('merge', help='several regions.json as one')
     p.add_argument('indexes', nargs='+')
     p.add_argument('--previous', help="the published index: its regions the new ones "
@@ -676,7 +703,11 @@ def main():
         if args.titles:
             with open(args.titles) as f:
                 titles = json.load(f)
-        result = index(args.folder, titles)
+        countries = {}
+        if args.countries:
+            with open(args.countries) as f:
+                countries = json.load(f)
+        result = index(args.folder, titles, countries)
     json.dump(result, sys.stdout, ensure_ascii=False, separators=(',', ':'))
     sys.stdout.write('\n')
 

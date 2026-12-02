@@ -29,6 +29,7 @@ import org.xcsoar.mobile.core.PreflightData
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.StoredRegions
 import org.xcsoar.mobile.core.TaskOutline
+import org.xcsoar.mobile.core.dataDayMillis
 import org.xcsoar.mobile.ui.UiText
 import org.xcsoar.mobile.ui.toText
 import java.io.File
@@ -167,7 +168,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         }
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
-                                                     regions, regionIndex, charts))
+                                                     regions, regionIndex, charts,
+                                                     regionHints = app.regionHints()))
     }
 
     /**
@@ -199,6 +201,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             app.downloader.download(file.url, target, file.sha256) { p ->
                 stateFlow.update { it.copy(downloading = Progress(file.title, p)) }
             }
+            // dated by its data (the age check counts from it)
+            dataDayMillis(file.date)?.let { target.setLastModified(it) }
             val use = file.use
             if (use == null) {
                 stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
