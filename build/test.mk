@@ -91,6 +91,7 @@ TEST_NAMES = \
 	TestUnits TestHorizonReadout TestEarth TestSunEphemeris \
 	TestValidity TestUTM TestSwitchState \
 	TestWaypointReachability TestWaypointElevation TestBackupPaths \
+	TestTerrainFile \
 	TestTarArchive \
 	TestAllocatedGrid \
 	TestRadixTree TestGeoBounds TestGeoClip \
@@ -1444,6 +1445,14 @@ TEST_WAYPOINT_ELEVATION_SOURCES = \
 	$(TEST_SRC_DIR)/TestWaypointElevation.cpp
 TEST_WAYPOINT_ELEVATION_DEPENDS = TERRAIN WAYPOINT GLIDE PROFILE OPERATION IO OS ZZIP GEO MATH UTIL
 $(eval $(call link-program,TestWaypointElevation,TEST_WAYPOINT_ELEVATION))
+
+TEST_TERRAIN_FILE_SOURCES = \
+	$(TEST_SRC_DIR)/FakeLocalPath.cpp \
+	$(TEST_SRC_DIR)/FakeLogFile.cpp \
+	$(TEST_SRC_DIR)/tap.c \
+	$(TEST_SRC_DIR)/TestTerrainFile.cpp
+TEST_TERRAIN_FILE_DEPENDS = TERRAIN PROFILE OPERATION IO OS ZZIP GEO MATH UTIL
+$(eval $(call link-program,TestTerrainFile,TEST_TERRAIN_FILE))
 
 TEST_VARIO_SYNTHESISER_SOURCES = \
 	$(SRC)/Audio/ToneSynthesiser.cpp \
