@@ -1156,3 +1156,35 @@ the whole world shows.
   two runs each); the Australian replay, blank before, has coast, forest
   and roads.  Not measured: frame rate, memory.  Known: the overview's sea
   lies under the relief and can be a shade off the regions' sea.
+
+## D44 — The terrain as tiles, joined on the phone, one distance for map and terrain
+**Status:** Accepted in principle (2026-12-02), the joining proved; not built. Replaces D41's country files
+
+The pilot (2026-12-02): a tile system for the terrain like the map's, a
+setting of the distance to fetch, and a confirmation with the size, "that
+way the app is not as much country dependent".  D41's choice by the
+smallest box gives Grenoble the Swiss file, 22 km from its edge.
+
+- One world grid of 256 sample tiles at 3 arc seconds, from 180 W, 90 N
+  (tiles 0.2133 degrees).  The server encodes them in blocks; the phone
+  joins the tiles it wants into one JPEG2000 without encoding: main header
+  (SIZ with the new size, COD and QCD as encoded), each tile part with its
+  tile number in SOT changed, EOC.  In between, a "no terrain" tile (20
+  bytes, all 32768): a tile part must be there for each tile, as the core
+  would read one that is missing as 0 or as memory never written.  32768
+  becomes `TerrainHeight::Invalid()`.  The file is under RTC's 4096 tiles.
+- Proved on the computer (2026-12-02): 12 degrees of the Alps encoded by
+  OpenJPEG 2.5.4 as two images; COD and QCD the same in both and in the no
+  terrain tile; a circle of 69 tiles of both, in 154, joined.  OpenJPEG
+  decodes it byte for byte; the core (`RasterTerrain`, UNIX build) reads all
+  4,521,984 heights exactly, and no height in any of the 85 tiles without
+  terrain, from the overview before tiles load and from the tiles after.
+  38 kB a tile there: about 7.5 MB for 150 km in the Alps.
+- Not proved: the phone (it keeps 128 tiles loaded, not 512), the glide
+  range and the relief beside "no terrain", the joining in Kotlin, the
+  heights in a file across the antimeridian.
+- "Download around you": one distance for map and terrain (150 km by
+  default).  With a route, the route and 50 km.  A confirmation with the
+  size: on mobile data under Ask, on Wi-Fi only above 50 MB.
+- The coverage check (`xcs_data_coverage`) tests the file's box: it must
+  look at the tiles instead.
