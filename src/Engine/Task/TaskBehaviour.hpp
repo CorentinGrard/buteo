@@ -91,6 +91,11 @@ struct TaskBehaviour {
   bool calc_glide_required;
   /** Option to enable Goto tasks for non-landable waypoints */
   bool goto_nonlandable;
+  /**
+   * Option to make a goto task to where the glider took off, when there
+   * is no task (TaskManager::TakeoffAutotask())
+   */
+  bool takeoff_goto;
 
   /** Compensation factor for risk at low altitude */
   double risk_gamma;

@@ -571,7 +571,8 @@ TaskManager::TakeoffAutotask(const GeoPoint &loc, const double terrain_alt,
   waypoints.AddTempPoint(loc, terrain_alt, "(takeoff)");
 
   // create a goto task on takeoff
-  if (!active_task && goto_task->TakeoffAutotask(loc, terrain_alt))
+  if (task_behaviour.takeoff_goto && !active_task &&
+      goto_task->TakeoffAutotask(loc, terrain_alt))
     SetMode(TaskType::GOTO);
 }
 

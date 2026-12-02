@@ -35,6 +35,7 @@ TaskBehaviour::SetDefaults()
   calc_effective_mc = true;
   calc_glide_required = true;
   goto_nonlandable = true;
+  takeoff_goto = true;
   risk_gamma = 0;
   task_mc = TASK_MC_DEFAULT;
   safety_mc = SAFETY_MC_DEFAULT;

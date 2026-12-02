@@ -130,6 +130,28 @@ test_clear_goto()
   return task_manager.GetMode() == TaskType::GOTO;
 }
 
+/* without takeoff_goto a takeoff makes no goto task, but still the
+   "(takeoff)" waypoint */
+static bool
+test_no_takeoff_goto()
+{
+  Waypoints waypoints;
+  SetupWaypoints(waypoints);
+
+  TaskBehaviour task_behaviour;
+  task_behaviour.SetDefaults();
+  task_behaviour.takeoff_goto = false;
+
+  TaskManager task_manager(task_behaviour, waypoints);
+  /* far from the waypoints, where there is no field to go to */
+  const GeoPoint takeoff{Angle::Degrees(100), Angle::Degrees(-40)};
+
+  task_manager.TakeoffAutotask(takeoff, 0, waypoints);
+  return task_manager.GetMode() == TaskType::NONE &&
+    task_manager.GetActiveTask() == nullptr &&
+    waypoints.LookupName("(takeoff)") != nullptr;
+}
+
 int
 main(int argc, char** argv)
 {
@@ -139,13 +161,14 @@ main(int argc, char** argv)
   if (!ParseArgs(argc, argv))
     return 0;
 
-  plan_tests(5);
+  plan_tests(6);
 
   ok(test_abort(0), "abort", 0);
   ok(test_goto(0, 5, false), "goto", 0);
   ok(test_goto(0, 5, true), "goto with auto mc", 0);
   ok(test_null(), "null", 0);
   ok(test_clear_goto(), "clear goto", 0);
+  ok(test_no_takeoff_goto(), "no takeoff goto", 0);
 
   return exit_status();
 }
