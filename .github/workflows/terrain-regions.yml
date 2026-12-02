@@ -159,11 +159,14 @@ jobs:
           pattern: index-*
           merge-multiple: true
 
+      # the tool needs it to start, though not to merge
+      - run: python3 -m venv .venv && .venv/bin/pip install pillow
+
       - name: Publish the index
         run: |
           gh release download maps --repo "$GITHUB_REPOSITORY" --pattern terrain.json \
             --output previous.json || true
-          python3 -I mobile/tools/terrain_regions.py merge index-*.json --previous previous.json \
+          .venv/bin/python -I mobile/tools/terrain_regions.py merge index-*.json --previous previous.json \
             > terrain.json
           python3 -I -c 'import json; r = json.load(open("terrain.json"))["terrain"]; print(len(r), "terrain files,", round(sum(x["size"] for x in r) / 1e9, 1), "GB")' \
             >> "$GITHUB_STEP_SUMMARY"
