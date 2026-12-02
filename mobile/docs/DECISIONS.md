@@ -1196,8 +1196,9 @@ smallest box gives Grenoble the Swiss file, 22 km from its edge.
 - On the OnePlus 6: 150 km is 4.9 MB at Montpellier; 400 km, 26 MB more.
 - Beside "no terrain": the glide range takes the terrain's end as a file's
   (read in `Intersection.cpp`, not flown); the relief is at sea level, and
-  shows a line there.  A glider over "no terrain" within the file's box is
-  not over its edge: `FirstIntersection` takes it as blocked at once.
+  shows a line there.  A glider over "no terrain" within the file's box
+  counts as clear, as beyond its edge: `FirstIntersection` took it as
+  blocked at once, so that every field looked out of reach.
 - Not served: a flight across 180 E.  Without a position nothing comes
   (D41 took the country's file).
 - "Download around you": one distance for map and terrain (150 km by

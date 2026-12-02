@@ -56,7 +56,7 @@ TestTiles()
                                operation);
   ok1(terrain != nullptr);
   if (terrain == nullptr) {
-    skip(9, 0, "no terrain");
+    skip(11, 0, "no terrain");
     return;
   }
 
@@ -87,11 +87,24 @@ TestTiles()
   ok1(height(0.5, 0.5).IsInvalid());
   ok1(height(5.5, 0.5).IsInvalid());
   ok1(height(0.5, 4.5).IsInvalid());
+
+  /* a glider over no terrain within the file is not blocked by it, as
+     it is not beyond the file's edge; over terrain, the rise east is
+     in the way */
+  const auto place = [&](double x, double y) {
+    return GeoPoint(Angle::Degrees(west + x * tile),
+                    Angle::Degrees(north - y * tile));
+  };
+  const RasterTerrain::Lease map{*terrain};
+  ok1(!map->FirstIntersection(place(0.5, 0.5), 1500, place(0.5, 1.5), 500,
+                              1000, 10000, 100).location.IsValid());
+  ok1(map->FirstIntersection(place(1.5, 2.5), 1000, place(4.5, 2.5), 500,
+                             500, 10000, 100).location.IsValid());
 }
 
 int main()
 {
-  plan_tests(19);
+  plan_tests(21);
 
   NullOperationEnvironment operation;
   const auto terrain =

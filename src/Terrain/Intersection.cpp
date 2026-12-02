@@ -27,9 +27,9 @@ RasterTileCache::FirstIntersection(const SignedRasterLocation origin,
     return std::nullopt;
 
   const TerrainHeight h_origin2 = GetFieldDirect(location).first;
-  if (h_origin2.IsInvalid()) {
-    return {{location, h_origin}};
-  }
+  if (h_origin2.IsInvalid())
+    // no terrain there: the same as outside the bounds
+    return std::nullopt;
 
   if (!h_origin2.IsSpecial())
     h_origin = std::max(h_origin, (int)h_origin2.GetValue());
