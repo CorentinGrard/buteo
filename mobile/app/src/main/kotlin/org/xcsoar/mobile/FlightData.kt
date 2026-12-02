@@ -58,7 +58,11 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val error: UiText? = null,
         /** When the automatic downloads last looked, ms since the epoch. */
         val lastCheck: Long? = null,
-        /** Counts changes of the vector map's region files: the map opens them again. */
+        /**
+         * Counts changes of the vector map's region files, and of the terrain
+         * file: the map opens them again (its relief's tiles asked before
+         * there was terrain are empty).
+         */
         val regionsVersion: Int = 0,
     )
 
@@ -219,6 +223,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
                 stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
             } else if (use(use, target)) {
                 app.anyCore.setDataFile(use, target.path)
+                if (use == DataFile.MAP)
+                    stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
                 // Buteo's earlier terrain file: the new one covers the flight instead
                 for (old in file.supersedes)
                     File(target.parentFile, old).takeIf { it != target }?.delete()

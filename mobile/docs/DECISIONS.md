@@ -999,6 +999,14 @@ several hundred for nothing the pilot sees.
   is Buteo's own, and the one it replaces is deleted.  A map the pilot
   chose (XCSoar's, imported) stays: it may hold waypoints (`waypoints.xcw`
   in the archive is loaded), so Buteo's file is offered, not swapped.
+  A Buteo file in use whose index box holds the flight is never swapped
+  for another, whatever the core says (no terrain: it did not load; a
+  gap: the file is not what the index says): another would be swapped
+  back and forth, a download each time, and the check stays not ok.  One
+  gone from the disk comes again, as it was.  A terrain file put in use
+  from the flight screen makes the map open again (`regionsVersion`): the
+  relief's tiles, asked before there was terrain, were answered 404 and
+  would stay empty until a restart.
   Without a route or a position, the phone's country's `main` file.  A
   newer day in the index than the file's: it comes again.  An index that
   cannot be read (not published, no network): the check is what it was,
@@ -1016,7 +1024,13 @@ several hundred for nothing the pilot sees.
 - What it costs in accuracy: a 90 m surface model (trees and buildings
   included) lowers sharp summits, as the core reads them: the Matterhorn
   4263 m for 4478, the Jungfrau 4082 for 4158, the Bernina 3931 for 4049;
-  the Mont Blanc and the plains are within 15 m.  At 6" it is more.  The
+  the Mont Blanc and the plains are within 15 m.  At 6" it is more: the core reads the
+  real France file (6", 43 by 29 tiles, 27 MB) 41 m low at the Puy de
+  Dôme, 33 at the Ventoux, 49 at the Mont Blanc, 83 at the Pic du Midi,
+  119 at the Monte Cinto.  The same 350 points of the Alps read from the
+  France and the Swiss files: 4 m apart (median), 69 m (99%), 96 m at
+  most, 0 m on average; the last partial column and row of the France
+  file right (Lille 27 m, 480 m south of Madrid).  The
   glide computer's reach over a summit is a little optimistic by that
   much; not for obstacle clearance.  GLO-30 would be nine times the
   samples.

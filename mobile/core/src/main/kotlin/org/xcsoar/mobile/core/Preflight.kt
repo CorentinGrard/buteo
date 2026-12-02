@@ -394,7 +394,15 @@ data class PreflightCheck(
             }
             val mayReplace = mapFiles.none { fileName(it) in data.fileDates } ||
                 (mapFiles.isNotEmpty() && ownFiles.size == mapFiles.size)
-            val covering = if (terrainOk) null else data.terrainFor(area, mapFiles)
+            // A Buteo file on the phone that its index says holds the flight, yet
+            // the core has no terrain or a gap: the file is at fault (it did not
+            // load, or is not what the index says), and another would be swapped
+            // for it back and forth, a download each time.  The check stays not ok.
+            val ownCovers = data.terrainIndex.orEmpty().any { f ->
+                f.fileName in ownFiles && f.fileName in data.fileDates &&
+                    (area == null || area.samples.all { f.holds(it, area.margin) })
+            }
+            val covering = if (terrainOk || ownCovers) null else data.terrainFor(area, mapFiles)
             // the file to switch to by itself, and the Buteo file it takes the place of
             val switchTo = covering?.takeIf { mayReplace }
             checks += DataCheck(
@@ -533,7 +541,8 @@ data class PreflightCheck(
          * it; without an area, the phone's country's own file.
          */
         private fun PreflightData.terrainFor(area: FlightArea?, inUse: List<String>): TerrainRegion? {
-            val used = inUse.map(::fileName).toSet()
+            // one that is gone from the disk is not in use: it may come again
+            val used = inUse.map(::fileName).filter { it in fileDates }.toSet()
             val files = terrainIndex.orEmpty().filter { it.fileName !in used }
             if (area == null) {
                 val country = regionHints.firstOrNull()?.lowercase() ?: return null

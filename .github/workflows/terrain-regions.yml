@@ -13,6 +13,8 @@
 #
 # Actions -> terrain-regions -> Run workflow, with areas: "europe" (the
 # default), or one to try.  The published index keeps the other files.
+# The release's notes carry the credits of both data sets (the licence
+# asks for Copernicus' where the files are distributed).
 # The boxes of the countries of the other continents are bigger than a
 # runner's disk holds the tiles of: those are cut by region, or left out
 # (terrain_regions.py MAX_TILES).
@@ -61,12 +63,21 @@ jobs:
           name: geofabrik
           path: index-v1.json
 
-      - name: The release
+      # the notes carry both data sets' credits: the release may be there already
+      # (made by map-regions with the OpenStreetMap one only), so they are set each time
+      - name: The release and its credits
         run: |
+          cat > notes.md <<'EOF'
+          The data files of Buteo's map.
+
+          The vector map's regions (map-regions workflow, mobile/docs/DECISIONS.md D31): map data © OpenStreetMap contributors, ODbL, https://www.openstreetmap.org/copyright
+
+          The terrain (terrain-regions workflow, D41): produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+          EOF
           gh release view maps --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
             gh release create maps --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
-              --title "Map data" \
-              --notes "The data files of Buteo's map: the vector map's regions (map-regions workflow, mobile/docs/DECISIONS.md D31; map data © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright) and the terrain (terrain-regions workflow, D41; produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved)."
+              --title "Map data" --notes-file notes.md
+          gh release edit maps --repo "$GITHUB_REPOSITORY" --notes-file notes.md
 
   terrain:
     needs: prepare

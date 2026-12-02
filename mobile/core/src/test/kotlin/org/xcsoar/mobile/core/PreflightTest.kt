@@ -444,6 +444,41 @@ class PreflightTest {
     }
 
     @Test
+    fun aButeoFileThatFailsIsNotSwappedForAnother() {
+        val own = DataStatus(MapStatus(listOf("/x/XCSoarData/maps/terrain-switzerland.xcm"), false),
+                             status.airspace, status.waypoints)
+        val dates = dates + ("terrain-switzerland.xcm" to "2026-12-02")
+        // Italy holds the Alps too, and is the next smallest
+        val italy = terrain("terrain-italy", 5.0, 40.0, 14.0, 48.0, countries = listOf("it"))
+        val index = listOf(italy, switzerland, france)
+        val alps = FlightArea.of(TaskOutline(emptyList(), emptyList()), GeoPosition(45.5, 6.5))!!
+        assertTrue(switzerland.holds(GeoPosition(45.5, 6.5), alps.margin))
+
+        // no terrain from a file the index says holds the flight (it did not load): the
+        // file is at fault, not its place; nothing to download, nothing to delete, again
+        val failed = terrainCheck(data(DataCoverage(null), status = own, fileDates = dates)
+                                      .copy(terrainIndex = index), alps)
+        assertFalse(failed.ok)
+        assertTrue(failed.updates.isEmpty())
+        // the core's gap, the same
+        val gap = DataCoverage(listOf(5.0, 45.0, 11.0, 49.0), GeoPosition(45.0, 6.5), 40, 120, 25)
+        val gapped = terrainCheck(data(gap, status = own, fileDates = dates)
+                                      .copy(terrainIndex = index), alps)
+        assertFalse(gapped.ok)
+        assertTrue(gapped.updates.isEmpty())
+        // without a position or a task, the same
+        assertTrue(terrainCheck(data(DataCoverage(null), status = own, fileDates = dates)
+                                    .copy(terrainIndex = index, regionHints = listOf("it")),
+                                area = null).updates.isEmpty())
+
+        // gone from the disk: it comes again, as it was, with nothing to delete
+        val gone = terrainCheck(data(DataCoverage(null), status = own)
+                                    .copy(terrainIndex = index), alps)
+        assertEquals(listOf("terrain-switzerland.xcm"), gone.updates.map { it.name })
+        assertTrue(gone.updates.single().supersedes.isEmpty())
+    }
+
+    @Test
     fun aFileMustHoldTheMarginAroundTheTask() {
         // holds the points of the task, not 10 km around Montélimar: the core would show a gap
         val tight = terrain("terrain-tight", 4.7, 44.5, 5.0, 46.7)
