@@ -1158,7 +1158,7 @@ the whole world shows.
   lies under the relief and can be a shade off the regions' sea.
 
 ## D44 — The terrain as tiles, joined on the phone, one distance for map and terrain
-**Status:** Accepted, built (2026-12-02); the tiles not published yet. Replaces D41's country files
+**Status:** Accepted, built (2026-12-02), Europe's tiles published. Replaces D41's country files
 
 The pilot (2026-12-02): a tile system for the terrain like the map's, a
 setting of the distance to fetch, and a confirmation with the size, "that
@@ -1185,7 +1185,7 @@ smallest box gives Grenoble the Swiss file, 22 km from its edge.
   (`MapPlan`, `TileStore`).  In a block, a tile not in the file is the sea
   (0 m); outside the blocks nothing is known.  Block 13-3 (49.1 to 35.4 N,
   2.5 W to 11.2 E): 80 MB, one minute.  Europe is 24 blocks
-  (`.github/workflows/terrain-tiles.yml`, not run yet).
+  (`.github/workflows/terrain-tiles.yml`).
 - Phone: `TerrainTiles.kt`.  The tiles are in `XCSoarData/terrain-tiles`,
   apart from the map's; the file made of them is `maps/terrain-tiles-*.xcm`,
   a new name at each change (the core reads the one in use), the earlier

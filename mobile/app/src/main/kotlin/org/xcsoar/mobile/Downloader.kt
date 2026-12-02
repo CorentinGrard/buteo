@@ -69,8 +69,11 @@ class Downloader(private val cacheDir: File) {
         try {
             val answer = connection.getHeaderField("Content-Range").orEmpty()
             if (!answer.startsWith("bytes $offset-${offset + length - 1}/") ||
-                (total != null && !answer.endsWith("/$total")))
+                (total != null && !answer.endsWith("/$total"))) {
+                // the file is newer than its index: both are read again
+                for (name in TILE_INDEXES) File(cacheDir, name).setLastModified(0)
                 throw IOException("$uri: asked $range of $total, got $answer")
+            }
             val bytes = ByteArray(length)
             connection.inputStream.use { input ->
                 var done = 0
@@ -172,6 +175,8 @@ class Downloader(private val cacheDir: File) {
         const val DAY_MS = 24 * 3600 * 1000L
         const val MAX_REDIRECTS = 5
         const val RESOLVED_MS = 4 * 60_000L
+        /** The local copies of the indexes whose files [range] reads. */
+        val TILE_INDEXES = listOf("map-regions.json", "terrain-tiles.json")
 
         fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
     }
