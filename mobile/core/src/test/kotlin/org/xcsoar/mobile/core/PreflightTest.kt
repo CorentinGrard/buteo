@@ -152,10 +152,8 @@ class PreflightTest {
         val terrain = PreflightCheck.of(area, data(coverage)).checks.first()
         assertFalse(terrain.ok)
         assertEquals("Sagy", terrain.gapNear)
-        // the smallest map covering the whole task, not the one in use
-        assertEquals("ALPS.xcm", terrain.suggestion?.name)
-        assertEquals(DataFile.MAP, terrain.suggestion?.use)
-        assertEquals("maps", terrain.suggestion?.folder)
+        // no country's map: Buteo's tiles come, when the server has them
+        assertNull(terrain.suggestion)
         assertTrue(terrain.updates.isEmpty())
     }
 
@@ -176,8 +174,7 @@ class PreflightTest {
                                FileStatus(emptyList(), 0))
         val check = PreflightCheck.of(area, data(DataCoverage(null), status = empty))
         assertFalse(check.ok)
-        // the smallest map covering the task: the French Alps' reaches Sagy
-        assertEquals(listOf("FRA_ALPS.xcm", "FR-ASP-National-OpenAIP.txt",
+        assertEquals(listOf(null, "FR-ASP-National-OpenAIP.txt",
                             "FR-WPT-National-XCSoar.cup"),
                      check.checks.map { it.suggestion?.name })
         assertEquals(DataFile.WAYPOINTS, check.checks[2].suggestion?.use)
@@ -238,34 +235,15 @@ class PreflightTest {
     }
 
     @Test
-    fun withoutAPositionTheMapOfThePhonesCountry() {
-        val france = index.map { it.copy(countries = listOf("fr")) } +
-            region("valais", "2026-11-24", 6.8, 45.8, 8.5, 46.6).copy(countries = listOf("ch"))
-        val stored = StoredRegions(mapOf("ra-nord" to "2026-11-24"), gap = null)
-        fun regionsFor(hints: List<String>, index: List<MapRegion>, area: FlightArea? = null) =
-            PreflightCheck.of(area, data(regions = stored, index = index).copy(regionHints = hints))
-                .checks.single { it.kind == DataKind.VECTOR_MAP }.updates.map { it.name }
-
-        // no route and no position: France's regions, but not the one on the phone, nor Switzerland's
-        assertEquals(listOf("ra-sud.pmtiles", "bourgogne.pmtiles", "bretagne.pmtiles"),
-                     regionsFor(listOf("fr"), france))
-        // the best hint only, in any case
-        assertEquals(listOf("valais.pmtiles"), regionsFor(listOf("CH", "fr"), france))
-        // no hint, or an index that names no country (before this was added): none
-        assertTrue(regionsFor(emptyList(), france).isEmpty())
-        assertTrue(regionsFor(listOf("fr"), index).isEmpty())
-        // a country of many regions (200 MB each, over the limit): the position decides
-        assertTrue(regionsFor(listOf("fr"), france.map { it.copy(size = 200_000_000) }).isEmpty())
-        // with a route the hint does nothing
-        assertTrue(regionsFor(listOf("fr"), france, area).isEmpty())
-
-        val parsed = MapRegion.parseIndex(
+    fun withoutARouteOrAPositionNoMapComes() {
+        val check = PreflightCheck.of(null, data(regions = StoredRegions(emptyMap(), gap = null),
+                                                 index = index))
+        assertTrue(check.automatic.isEmpty())
+        // an index of before has more than is read
+        assertEquals("valais", MapRegion.parseIndex(
             """{"regions":[{"name":"valais","url":"valais.pmtiles","date":"2026-11-24",""" +
-                """"bbox":[6.8,45.8,8.5,46.6],"countries":["ch"]},""" +
-                """{"name":"old","url":"old.pmtiles","date":"2026-11-24","bbox":[0,0,1,1]}]}""",
-            "https://maps.example.org/regions.json")
-        assertEquals(listOf("ch"), parsed[0].countries)
-        assertTrue(parsed[1].countries.isEmpty())
+                """"bbox":[6.8,45.8,8.5,46.6],"countries":["ch"]}]}""",
+            "https://maps.example.org/regions.json").single().name)
     }
 
     @Test
@@ -345,11 +323,11 @@ class PreflightTest {
     }
 
     @Test
-    fun withoutButeosTilesTheRepositorysMaps() {
+    fun withoutButeosTilesNoCountrysMap() {
         val check = terrainCheck(data(DataCoverage(null), status = noMap)
                                      .copy(terrain = StoredTerrain(emptySet(), null, null)))
         assertTrue(check.updates.isEmpty())
-        assertEquals("FRA_ALPS.xcm", check.suggestion?.name)
+        assertNull(check.suggestion)
     }
 
     @Test

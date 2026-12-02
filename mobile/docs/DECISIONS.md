@@ -652,7 +652,8 @@ pilot (Grenoble: 38 MB instead of 324 MB of regions).  They are kept in
 `fetched-<day>.pmtiles` in XCSoarData/maps, one file for each day of the
 map's data, 500 MB in all (the oldest go first, never the newest).  What
 is fetched and what is checked are the same tiles (`FlightTiles`).
-Without a position, the phone's country's regions come as before.
+Without a position, the phone's country's regions come as before (since
+D46: nothing comes).
 Setting "Map on mobile data" (any metered network): Ask (default: the
 pre-flight page shows the size, the pilot downloads), Always, Never; older
 tiles are only refreshed on an unmetered network.  Under Ask the size
@@ -1234,3 +1235,16 @@ in the core module, tested; `FlightData.fillHoles`).
 - A replay counts as a flight, but only on an unmetered network.
 - "Never" on mobile data (D44) holds in flight too: the switch is off and
   cannot be changed (the pilot, 2026-12-02).  It comes back as it was.
+
+## D46 — No country for the map and the terrain
+**Status:** Accepted, built (2026-12-02)
+
+The pilot: "completely get rid of the country selection".
+
+- Without a route or a position nothing of the map comes: the world
+  overview shows until the first fix.  The phone's country's regions
+  (D33) are no longer read; the published index never named a region's
+  country, so they never came from it.
+- XCSoar's repository maps, one a country or so, are no longer offered
+  for the terrain: Buteo's tiles come, or nothing does.  A map file the
+  pilot chose stays theirs, and is asked about as before (D44).

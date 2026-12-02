@@ -371,7 +371,6 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
                                                      regions, regionIndex, charts,
-                                                     regionHints = app.regionHints(),
                                                      terrain = terrain))
     }
 

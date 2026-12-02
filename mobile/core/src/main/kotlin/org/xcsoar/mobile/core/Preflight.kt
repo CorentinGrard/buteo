@@ -108,8 +108,6 @@ data class MapRegion(
     val bbox: List<Double>,
     /** The region's outer rings (islands too), [[[lon, lat], ...], ...]; else its [bbox]. */
     val outlines: List<List<List<Double>>>? = null,
-    /** The countries it is in, lower case ("fr"); empty in an index that does not say. */
-    val countries: List<String> = emptyList(),
 ) {
     val fileName get() = "$name.pmtiles"
 
@@ -344,8 +342,6 @@ data class PreflightData(
     val chartCycle: java.time.LocalDate = Vac.currentCycle(),
     /** The day the data's age is counted to (UTC). */
     val today: java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC),
-    /** The phone's country codes, best first ("fr"): the map's regions without a position. */
-    val regionHints: List<String> = emptyList(),
     /** Null in tests that leave Buteo's terrain out. */
     val terrain: StoredTerrain? = null,
 )
@@ -406,10 +402,8 @@ data class PreflightCheck(
                     listOfNotNull(terrainPlan.takeIf { mayReplace }),
                 suggestion = when {
                     terrainOk -> null
-                    terrainPlan != null -> terrainPlan.takeIf { !mayReplace }
                     // Buteo's comes when it can
-                    own.isNotEmpty() && mayReplace -> null
-                    else -> data.suggest(area, mapFiles, "map")
+                    else -> terrainPlan?.takeIf { !mayReplace }
                 })
 
             data.regions?.let { stored ->
@@ -422,8 +416,7 @@ data class PreflightCheck(
                     ok = stored.dates.isNotEmpty() && gap == null,
                     gap = gap != null, gapNear = gap?.let { area?.nearest(it) },
                     date = stored.date,
-                    updates = if (area == null) data.hintedRegions()
-                              else listOfNotNull(stored.plan?.let(::mapDownload)))
+                    updates = listOfNotNull(stored.plan?.let(::mapDownload)))
             }
 
             val airspaceFiles = status.airspace.files
@@ -531,29 +524,5 @@ data class PreflightCheck(
         private fun mapDownload(plan: MapPlan) = DataDownload(
             "map", "map", url = "", sha256 = null, size = plan.size, folder = "maps",
             use = null, date = plan.date, map = plan)
-
-        /**
-         * With neither a route nor a position (no location permission,
-         * or no fix yet): the regions of the phone's country, so that
-         * the map is not blank.  Not for a country whose regions weigh
-         * more than [HINT_MAX_BYTES] (the United States): there the
-         * route and the glider's position choose.
-         */
-        private fun PreflightData.hintedRegions(): List<DataDownload> {
-            val stored = regions?.dates ?: return emptyList()
-            val country = regionHints.firstOrNull()?.lowercase() ?: return emptyList()
-            val inCountry = regionIndex.orEmpty().filter { country in it.countries }
-            if (inCountry.sumOf { it.size ?: 0L } > HINT_MAX_BYTES) return emptyList()
-            return inCountry
-                // an undated file (no Planetiler metadata) stays: it would come again and again
-                .filter { r -> r.name !in stored || stored[r.name]?.let { it < r.date } == true }
-                .map { r ->
-                    DataDownload(r.fileName, r.title, r.url, r.sha256, r.size, "maps",
-                                 use = null, date = r.date)
-                }
-        }
-
-        /** The most the phone's country may weigh to download without a position. */
-        const val HINT_MAX_BYTES = 500_000_000L
     }
 }
