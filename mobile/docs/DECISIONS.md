@@ -924,6 +924,10 @@ doesn't enable this, create it."
   waypoints to pick from ("Set"); a field's page has "Set as local
   field".  A tap on the row itself opens the field's page.  With no local
   field yet the row asks for one.
+- A tap on the circuit row opens the Route page (switch, edit, stop; with a
+  Go to it says "Route paused" and offers Resume), not the waypoint list
+  (the pilot, 2026-12-02: tapping the circuit "doesn't open the circuit
+  menu but something else").  Go to stays in the menu.
 - The core: `xcs_home_set(id)` (a landable waypoint only), and the snapshot
   fields `home_*` (struct_size 624; `XCS_VALID_HOME`).  The id is read from
   the snapshot each time: waypoint ids are renumbered when the files reload,

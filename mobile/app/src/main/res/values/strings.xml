@@ -49,7 +49,7 @@
     <string name="flight_set_mc_to">Set MacCready to %1$s</string>
     <string name="flight_mc_auto">MC auto</string>
     <string name="flight_mc_automatic">automatic, %1$s</string>
-    <string name="flight_choose_target">Choose where to go</string>
+    <string name="flight_open_route">Open the route</string>
     <string name="flight_next_no_fix">Next %1$s, waiting for a GPS fix</string>
     <string name="flight_next_spoken">Next %1$s, %2$s, bearing %3$s, arrival %4$s</string>
     <string name="flight_set_wind">Set the wind</string>

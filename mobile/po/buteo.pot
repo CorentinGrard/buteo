@@ -72,8 +72,8 @@ msgstr ""
 msgid "automatic, %1$s"
 msgstr ""
 
-#. flight_choose_target
-msgid "Choose where to go"
+#. flight_open_route
+msgid "Open the route"
 msgstr ""
 
 #. flight_next_no_fix

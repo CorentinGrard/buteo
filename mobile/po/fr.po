@@ -73,9 +73,9 @@ msgstr "MC auto"
 msgid "automatic, %1$s"
 msgstr "automatique, %1$s"
 
-#. flight_choose_target
-msgid "Choose where to go"
-msgstr "Choisir la destination"
+#. flight_open_route
+msgid "Open the route"
+msgstr "Ouvrir le circuit"
 
 #. flight_next_no_fix
 msgid "Next %1$s, waiting for a GPS fix"

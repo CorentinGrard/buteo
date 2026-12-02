@@ -51,7 +51,7 @@ import org.xcsoar.mobile.ui.upperStringResource
  * route is flown (the pilot's circuit), over the local field, XCSoar's
  * home, with the height left on getting there on the safety glide ratio.
  *
- * @param onNext the next point's card: choose where to go
+ * @param onNext the next point's card: the route's page (switch, stop)
  * @param onHome the local field's page
  * @param onChangeHome choose another local field
  */
@@ -71,7 +71,7 @@ fun TopCards(
             // no route, no row: the local field alone
             if (next != null) {
                 NextRow(next, timeRemaining, Modifier.fillMaxWidth().rowButton(
-                    stringResource(R.string.flight_choose_target), nextSpoken(next), onNext))
+                    stringResource(R.string.flight_open_route), nextSpoken(next), onNext))
                 HorizontalDivider(color = XcsTheme.colors.panelBorder,
                                   modifier = Modifier.padding(horizontal = 12.dp))
             }

@@ -202,7 +202,7 @@ fun FlightScreen(
         warnings = warnings,
         airspaceHideTimer = hideTimer,
         onAcknowledge = viewModel::acknowledgeAirspace,
-        onNextWaypoint = onOpenWaypoints,
+        onNextWaypoint = onOpenTask,
         onField = onOpenWaypoint,
         onChangeField = onChangeLocalField,
         onWind = onOpenWind,
