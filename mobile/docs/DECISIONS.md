@@ -1160,7 +1160,7 @@ the whole world shows.
   lies under the relief and can be a shade off the regions' sea.
 
 ## D44 — The terrain as tiles, joined on the phone, one distance for map and terrain
-**Status:** Accepted, built (2026-12-02), Europe's tiles published. Replaces D41's country files
+**Status:** Accepted, built (2026-12-02), the world's tiles published (to 60 S, 297 blocks, 8 GB; D41's files deleted). Replaces D41's country files
 
 The pilot (2026-12-02): a tile system for the terrain like the map's, a
 setting of the distance to fetch, and a confirmation with the size, "that
