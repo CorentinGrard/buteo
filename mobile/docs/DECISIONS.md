@@ -1277,6 +1277,10 @@ touches, without a question.  Replaces D41's one country.
 - Files are only added.  One far from the flight is neither updated nor
   counted in the airspace's age.  Removing airspace in Data files: it comes
   again at the next check.
+- **The day of the data** is OpenAIP's server's (Last-Modified), and a file in
+  the area comes again after 7 days: XCSoar's index stood at 2 November on 2
+  December while OpenAIP wrote its files daily, so that new data was called
+  30 days old and no update was ever found.
 - Never loaded in flight.  On mobile data under "Always", what is missing
   comes; newer copies wait for Wi-Fi.
 - Waypoints: the country's XCSoar file, else OpenAIP's airports; not the

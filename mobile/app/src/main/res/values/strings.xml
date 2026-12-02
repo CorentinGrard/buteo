@@ -161,6 +161,7 @@
     <!-- %1$s: the date of the newer file -->
     <string name="preflight_update">Newer file of %1$s: downloads by itself on Wi-Fi</string>
     <!-- %1$s: regions of the map and their sizes, "Bourgogne (12 MB)" -->
+    <string name="preflight_refresh">A week old: downloads again by itself on Wi-Fi</string>
     <string name="preflight_regions_to_get">To download, by itself on Wi-Fi: %1$s</string>
     <string name="preflight_download_now">Download now</string>
     <!-- %1$s: a file from XCSoar's repository -->

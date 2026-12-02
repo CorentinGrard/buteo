@@ -129,6 +129,22 @@ class CountryGridTest {
         assertEquals("2026-11-20", check.date)
     }
 
+    /** The repository's index stays at the same day while OpenAIP writes its files daily. */
+    @Test
+    fun openAipsFilesComeAgainAfterAWeek() {
+        val uri = "https://storage.openaip.net/openaip-system-exports/fr_asp_v2.txt"
+        val listed = listOf(asp("FR").copy(uri = uri, updated = "2026-11-02"))
+        fun updates(day: String) = airspace(mapOf(fr to day, italy to "2026-11-24"), repository = listed,
+                                            grid = withUs).updates
+        assertEquals(listOf(fr), updates("2026-11-18").map { it.name })
+        assertTrue(updates("2026-11-19").isEmpty())
+        // dated by the server, not by the index
+        assertEquals(1_000L, dataMillis(uri, "2026-11-02", 1_000L))
+        assertEquals(dataDayMillis("2026-11-02"), dataMillis(uri, "2026-11-02", 0))
+        assertEquals(dataDayMillis("2026-11-02"),
+                     dataMillis("https://download.xcsoar.org/a.cup", "2026-11-02", 1_000L))
+    }
+
     @Test
     fun nothingIsAddedToThePilotsFile() {
         val check = airspace(mapOf("mine.txt" to "2026-11-20"))

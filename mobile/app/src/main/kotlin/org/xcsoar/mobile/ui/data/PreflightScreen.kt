@@ -301,7 +301,8 @@ private fun updatesText(check: DataCheck, byItself: Boolean): String {
             } ?: r.title
         })
     else
-        stringResource(R.string.preflight_update, updates.first().date?.let(Format::day) ?: "?")
+        updates.first().date?.let { stringResource(R.string.preflight_update, Format.day(it)) }
+            ?: stringResource(R.string.preflight_refresh)
 }
 
 @Composable

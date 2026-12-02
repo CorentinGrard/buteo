@@ -41,9 +41,10 @@ class Downloader(private val cacheDir: File) {
      * with [sha256], intact).
      *
      * @param progress 0..1, or -1 when the size is unknown
+     * @return when the server says it was modified (ms since the epoch), or 0
      */
     suspend fun download(uri: String, target: File, sha256: String?,
-                         progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+                         progress: (Float) -> Unit): Long = withContext(Dispatchers.IO) {
         target.parentFile?.mkdirs()
         fetch(uri, target, sha256, progress)
     }
@@ -96,7 +97,7 @@ class Downloader(private val cacheDir: File) {
     private val resolved = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
 
     private suspend fun fetch(uri: String, target: File, sha256: String?,
-                              progress: (Float) -> Unit) {
+                              progress: (Float) -> Unit): Long {
         val connection = open(uri)
         val partial = File(target.path + ".part")
         try {
@@ -123,6 +124,7 @@ class Downloader(private val cacheDir: File) {
             if (!partial.renameTo(target))
                 throw MessageException(text(R.string.download_cannot_write, target.path),
                     "Cannot write ${target.path}")
+            return connection.lastModified
         } finally {
             connection.disconnect()
             partial.delete()

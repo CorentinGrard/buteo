@@ -375,6 +375,9 @@ data class PreflightCheck(
          */
         const val AIRSPACE_MAX_AGE_DAYS = 28L
 
+        /** OpenAIP's airspace downloads again after this. */
+        const val AIRSPACE_REFRESH_DAYS = 7L
+
         fun of(area: FlightArea?, data: PreflightData): PreflightCheck {
             val status = data.status
             val coverage = data.coverage.takeIf { area != null }
@@ -539,8 +542,11 @@ data class PreflightCheck(
             val file = repository?.firstOrNull { it.name == name } ?: return null
             val updated = file.updated ?: return null
             val local = fileDates[name] ?: return null
-            if (updated <= local) return null
-            return file.download(use)
+            if (updated > local) return file.download(use)
+            // the repository's day of OpenAIP's files may be weeks behind them
+            val stale = use == DataFile.AIRSPACE && isOpenAip(file.uri) &&
+                local <= today.minusDays(AIRSPACE_REFRESH_DAYS).toString()
+            return if (stale) file.download(use)?.copy(date = null) else null
         }
 
         /**

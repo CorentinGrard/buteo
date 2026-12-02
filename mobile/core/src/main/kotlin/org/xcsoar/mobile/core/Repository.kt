@@ -21,6 +21,19 @@ fun dataDayMillis(day: String?): Long? = try {
     null
 }
 
+/** OpenAIP writes every country's file again each day. */
+private const val OPENAIP = "https://storage.openaip.net/"
+
+fun isOpenAip(uri: String) = uri.startsWith(OPENAIP)
+
+/**
+ * The time to give a file downloaded from [uri]: the [day] XCSoar's
+ * repository says, but for OpenAIP's the server's [lastModified] (0 if it
+ * does not say): the repository may not have looked at them for weeks.
+ */
+fun dataMillis(uri: String, day: String?, lastModified: Long): Long? =
+    if (isOpenAip(uri) && lastModified > 0) lastModified else dataDayMillis(day)
+
 /** One downloadable file (`xcs_repository_list`, core/api/xcsoar_core.h). */
 @Serializable
 data class RepositoryFile(

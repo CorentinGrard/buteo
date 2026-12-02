@@ -413,6 +413,10 @@ msgstr ""
 msgid "Newer file of %1$s: downloads by itself on Wi-Fi"
 msgstr ""
 
+#. preflight_refresh
+msgid "A week old: downloads again by itself on Wi-Fi"
+msgstr ""
+
 #. preflight_regions_to_get
 msgid "To download, by itself on Wi-Fi: %1$s"
 msgstr ""

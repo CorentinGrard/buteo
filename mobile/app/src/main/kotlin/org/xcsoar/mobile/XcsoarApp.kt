@@ -30,7 +30,7 @@ import org.xcsoar.mobile.core.HoleFill
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.RepositoryFile
 import org.xcsoar.mobile.core.XcsoarCore
-import org.xcsoar.mobile.core.dataDayMillis
+import org.xcsoar.mobile.core.dataMillis
 import org.xcsoar.mobile.core.WeGlideFlight
 import org.xcsoar.mobile.ui.MessageException
 import org.xcsoar.mobile.ui.flights.FlightLog
@@ -336,9 +336,9 @@ class XcsoarApp : Application() {
             text(R.string.download_unknown_kind, file.name),
             "${file.name}: unknown kind of file")
         val target = File(File(xcsoarDataDir, folder), File(file.name).name)
-        downloader.download(file.uri, target, file.sha256, progress)
+        val modified = downloader.download(file.uri, target, file.sha256, progress)
         // dated by its data: the pre-flight check counts its age from it
-        dataDayMillis(file.updated)?.let { target.setLastModified(it) }
+        dataMillis(file.uri, file.updated, modified)?.let { target.setLastModified(it) }
         return target.path
     }
 

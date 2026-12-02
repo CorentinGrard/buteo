@@ -47,7 +47,7 @@ import org.xcsoar.mobile.core.GeoPosition
 import org.xcsoar.mobile.core.HoleFill
 import org.xcsoar.mobile.ui.flight.MapNetwork
 import org.xcsoar.mobile.core.TileStore
-import org.xcsoar.mobile.core.dataDayMillis
+import org.xcsoar.mobile.core.dataMillis
 import org.xcsoar.mobile.ui.MessageException
 import org.xcsoar.mobile.ui.UiText
 import org.xcsoar.mobile.ui.text
@@ -140,6 +140,12 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
     val regionDir: File get() = File(app.xcsoarDataDir, "maps")
 
     private val holeFill = HoleFill()
+
+    /**
+     * The files downloaded since the app started: one that is no newer for
+     * it does not come again at each check.
+     */
+    private val fetched = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** Where each country's airspace is. */
     val grid by lazy {
@@ -297,6 +303,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             it.isTiles || (it.use == DataFile.AIRSPACE || it.use == DataFile.WAYPOINTS) &&
                 it.name !in inUse
         }
+        files = files.filterNot { it.name in inUse && it.name in fetched }
         val offer = offer(files.filter { it.isTiles }, check)
         if (offer.size > asksAbove) {
             files = files.filterNot { it.isTiles }
@@ -623,11 +630,12 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
                 return
             }
             val target = File(File(app.xcsoarDataDir, file.folder), file.name)
-            app.downloader.download(file.url, target, file.sha256) { p ->
+            val modified = app.downloader.download(file.url, target, file.sha256) { p ->
                 stateFlow.update { it.copy(downloading = Progress(file.title, p)) }
             }
             // dated by its data (the age check counts from it)
-            dataDayMillis(file.date)?.let { target.setLastModified(it) }
+            dataMillis(file.url, file.date, modified)?.let { target.setLastModified(it) }
+            fetched += file.name
             val use = file.use
             if (use == null) {
                 stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
