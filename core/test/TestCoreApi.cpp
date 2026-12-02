@@ -1978,14 +1978,27 @@ TestTakeoffField(xcs_core *core)
 {
   const auto path = std::filesystem::absolute(
     std::filesystem::path{DATA_PATH} / "fields.cup").string();
-  const auto write = [core, &path](const char *corowa_elevation){
-    std::ofstream{path}
-      << "name,code,country,lat,lon,elev,style,rwdir,rwlen,freq,desc\n"
-      << "\"Test Far Field\",FAR,AU,3633.083S,14600.333E,174m,5,,,,\n"
-      << "\"Test Corowa Field\",COR,AU,3559.617S,14621.200E,"
-      << corowa_elevation << ",5,,,,\n";
+  const auto write = [core, &path](const char *corowa_elevation,
+                                   bool far = true){
+    std::ofstream file{path};
+    file << "name,code,country,lat,lon,elev,style,rwdir,rwlen,freq,desc\n";
+    if (far)
+      file << "\"Test Far Field\",FAR,AU,3633.083S,14600.333E,174m,5,,,,\n";
+    file << "\"Test Corowa Field\",COR,AU,3559.617S,14621.200E,"
+         << corowa_elevation << ",5,,,,\n";
+    file.close();
     xcs_set_data_file(core, XCS_DATA_WAYPOINTS, path.c_str());
   };
+
+  /* with no local field before (a new install), the replay's take-off
+     chooses one and its end leaves none.  Without the far field: it is
+     at Benalla, where TestHome()'s field was, which would come back by
+     its location */
+  write("122m", false);
+  ok1(ReplayPastTakeoff(core));
+  ok1(WaitForHome(core, "Test Corowa Field"));
+  ok1(xcs_replay_stop(core) == XCS_OK);
+  ok1(WaitForHome(core, ""));
 
   /* the field is at the height of the take-off */
   write("122m");
@@ -2236,7 +2249,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 10);
+  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14);
 
   Recorder recorder;
   TestCreateArguments(recorder);

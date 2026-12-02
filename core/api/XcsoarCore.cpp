@@ -685,8 +685,12 @@ xcs_core::RestoreHomeAfterReplay() noexcept
   poi_before_replay.reset();
   {
     const ScopeSuspendAllThreads suspend;
-    WaypointGlue::SetHome(*data_components->waypoints, settings.poi,
-                          settings.team_code, false);
+    /* the replay's field is home no more: with no field before the
+       replay, XCSoar would find its home flag and take it back */
+    auto &waypoints = *data_components->waypoints;
+    waypoints.ClearHome();
+    WaypointGlue::SetHome(waypoints, settings.poi, settings.team_code,
+                          false);
   }
   backend_components->calculation_thread->ForceTrigger();
 }

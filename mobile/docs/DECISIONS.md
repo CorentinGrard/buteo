@@ -1100,12 +1100,15 @@ needed."
   an elevation is taken.
 - A replay is not the pilot's flight.  Its take-off sets the local field so
   that it can be seen working, but nothing is written to the profile, and
-  the local field from before comes back when the replay ends; a field the
-  pilot chooses during the replay is kept.  The headless `xcs_replay_run()`
+  the local field from before comes back when the replay ends, or none
+  when there was none; a field the pilot chooses during the replay is
+  kept.  (Found on the OnePlus 6, 2026-12-02: with none before, XCSoar
+  took the replay's field back from its home flag, until the next start.
+  The core now clears it, `Waypoints::ClearHome()`.)  The headless `xcs_replay_run()`
   (tools) leaves it alone.
 - `TestCoreApi` flies the test flight from a generated waypoint file: the
-  field at the take-off (Corowa) becomes the local field over another, the
-  other one is back after the replay, and a field at another height is not
-  taken.  Not tested: the live take-off (needs a GPS), the profile written.
+  field at the take-off (Corowa) becomes the local field, over none and
+  over another, what was before is back after the replay, and a field at
+  another height is not taken.  Not tested: the live take-off (needs a GPS), the profile written.
 - Not done: asking the pilot (a toast "Local field: Corowa") when it
   changes; a take-off from a strip that is in no file.
