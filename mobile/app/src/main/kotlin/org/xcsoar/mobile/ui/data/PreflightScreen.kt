@@ -41,6 +41,8 @@ import org.xcsoar.mobile.core.DataCheck
 import org.xcsoar.mobile.core.DataDownload
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.DataKind
+import org.xcsoar.mobile.core.NationalFiles
+import org.xcsoar.mobile.ui.welcome.countryName
 import org.xcsoar.mobile.core.Vac
 import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
@@ -170,6 +172,16 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFet
              overflow = TextOverflow.Ellipsis)
         Text(statusText(check, area), color = if (check.ok) colors.safe else colors.caution,
              fontSize = 15.sp)
+        if (check.kind == DataKind.AIRSPACE) {
+            if (check.missing.isNotEmpty())
+                Text(stringResource(R.string.preflight_airspace_missing,
+                                    check.missing.joinToString(", ", transform = ::countryName)),
+                     color = colors.caution, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (check.gap)
+                Text(check.gapNear?.let { stringResource(R.string.preflight_airspace_unknown_near, it) }
+                         ?: stringResource(R.string.preflight_airspace_unknown),
+                     color = colors.caution, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
         check.date?.let {
             // too old: said in the caution colour, offline too
             if (check.outdated && check.ageDays != null)
@@ -187,7 +199,7 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFet
                                 else R.string.preflight_map_unknown),
                  color = colors.caution, fontSize = 15.sp)
         if (check.updates.isNotEmpty()) {
-            Text(updatesText(check.updates, byItself), color = colors.textSecondary, fontSize = 15.sp)
+            Text(updatesText(check, byItself), color = colors.textSecondary, fontSize = 15.sp)
             ActionButton(stringResource(R.string.preflight_download_now), outlined = true,
                          enabled = !busy, onClick = { onDownload(check.updates) })
         }
@@ -258,7 +270,8 @@ private fun fileSize(context: Context, bytes: Long) =
 internal fun fileSize(bytes: Long) = fileSize(LocalContext.current, bytes)
 
 @Composable
-private fun updatesText(updates: List<DataDownload>, byItself: Boolean): String {
+private fun updatesText(check: DataCheck, byItself: Boolean): String {
+    val updates = check.updates
     val context = LocalContext.current
     // the flight's tiles: their size
     updates.firstOrNull { it.isTiles }?.let { tiles ->
@@ -272,6 +285,12 @@ private fun updatesText(updates: List<DataDownload>, byItself: Boolean): String 
     if (updates.all { it.folder == Vac.FOLDER })
         return stringResource(R.string.preflight_charts_to_get,
                               updates.joinToString(", ") { it.title })
+    // countries without a file yet
+    val added = updates.filter { it.use != null && it.name !in check.files }
+    if (added.isNotEmpty())
+        return stringResource(R.string.preflight_regions_to_get, added.joinToString(", ") { file ->
+            file.use?.let { NationalFiles.country(file.name, it) }?.let(::countryName) ?: file.title
+        })
     // a region: its title and size; a newer file: the day of its data
     val regions = updates.filter { it.use == null }
     return if (regions.isNotEmpty())

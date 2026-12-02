@@ -100,7 +100,7 @@
     <string name="menu_display">Display</string>
     <string name="menu_display_detail">Tiles, rows, field, theme</string>
     <!-- the vector map's credit, at the end of the menu (no "i" on the map) -->
-    <string name="menu_map_credit">Map data © OpenStreetMap contributors, Protomaps</string>
+    <string name="menu_map_credit">Map data © OpenStreetMap contributors, Protomaps. Airspace © OpenAIP (CC BY-NC 4.0)</string>
     <string name="menu_terrain_credit">Terrain produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</string>
     <string name="menu_map_glider_outside">The glider is beyond the stored map</string>
     <!-- the stored map has a hole on the task, near the task point %1$s -->
@@ -145,6 +145,11 @@
     <string name="preflight_data_of">Data of %1$s</string>
     <string name="preflight_data_old">Data of %1$s, %2$d days old: airspace is revised every %3$d days. Update the file before flying.</string>
     <string name="preflight_no_airspace">No airspace</string>
+    <!-- 1: countries -->
+    <string name="preflight_airspace_missing">Airspace not on the phone: %1$s</string>
+    <!-- 1: a point of the route -->
+    <string name="preflight_airspace_unknown_near">No airspace data near %1$s: this does not mean a clear sky</string>
+    <string name="preflight_airspace_unknown">No airspace data in part of this area: this does not mean a clear sky</string>
     <string name="preflight_no_waypoints">No waypoints</string>
     <string name="preflight_airspace_near_task">Airspaces near the route: %1$d</string>
     <!-- %1$s: a distance, %2$d: how many -->
@@ -165,7 +170,7 @@
     <string name="preflight_check_again">Check again</string>
     <string name="preflight_checking">Checking…</string>
     <string name="preflight_downloading">Downloading %1$s…</string>
-    <string name="preflight_automatic">On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open.</string>
+    <string name="preflight_automatic">On Wi-Fi and on the ground, Buteo downloads the airspace, the waypoints, the map and the terrain for the flight by itself while it is open.</string>
     <!-- the map before a flight on mobile data and other metered networks -->
     <string name="map_distance">Download around you (%1$s)</string>
     <string name="map_distance_detail">How far the map and the terrain are downloaded without a route. With a route they follow it.</string>

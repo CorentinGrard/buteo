@@ -439,6 +439,7 @@ class MainActivity : ComponentActivity() {
                                         ?: withContext(Dispatchers.IO) { app.lastKnownPosition() }
                                 },
                                 regionHints = app::regionHints,
+                                grid = { app.flightData.grid },
                             )
                         }
                     })

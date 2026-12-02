@@ -351,6 +351,37 @@ TestDataFiles(xcs_core *core)
                           &length) == XCS_ERROR_INVALID_ARGUMENT);
   }
 
+  {
+    /* several files: all loaded */
+    const auto count = DataCount(DataStatus(core), "airspace");
+    const auto dir =
+      std::filesystem::temp_directory_path() / "xcs-test-airspace";
+    std::filesystem::create_directories(dir);
+    std::string list;
+    for (unsigned i = 0; i < 12; ++i) {
+      const auto copy = dir / (std::to_string(i) + ".txt");
+      std::filesystem::copy_file(
+        airspace, copy, std::filesystem::copy_options::overwrite_existing);
+      list += copy.string() + "|";
+    }
+
+    ok1(xcs_set_data_file(core, XCS_DATA_AIRSPACE, list.c_str()) == XCS_OK);
+    const auto many = DataStatus(core);
+    ok1(many.find("11.txt") != std::string::npos &&
+        /* the map's own airspaces are counted once */
+        DataCount(many, "airspace") > 10 * count &&
+        (DataCount(many, "airspace") - count) % 11 == 0);
+
+    /* too long for the profile: refused, the files in use stay */
+    std::string too_long;
+    for (unsigned i = 0; i < 400; ++i)
+      too_long += list;
+    ok1(xcs_set_data_file(core, XCS_DATA_AIRSPACE, too_long.c_str())
+        == XCS_ERROR_INVALID_ARGUMENT);
+    ok1(DataStatus(core) == many);
+    std::filesystem::remove_all(dir);
+  }
+
   /* removing the files unloads their data */
   ok1(xcs_set_data_file(core, XCS_DATA_AIRSPACE, nullptr) == XCS_OK);
   ok1(xcs_set_data_file(core, XCS_DATA_MAP, "") == XCS_OK);
@@ -2249,7 +2280,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14);
+  plan_tests(4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14);
 
   Recorder recorder;
   TestCreateArguments(recorder);

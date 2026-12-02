@@ -29,6 +29,10 @@
 #include "Engine/Airspace/AirspaceWarningManager.hpp"
 #include "Airspace/ProtectedAirspaceWarningManager.hpp"
 #include "util/HexFormat.hxx"
+#include "util/IterableSplitString.hxx"
+#include "LocalPath.hpp"
+
+#include <windef.h> /* for MAX_PATH */
 #include "io/FileLineReader.hpp"
 #include "Repository/FileType.hpp"
 #include "Repository/Parser.hpp"
@@ -1270,6 +1274,33 @@ DataFileKey(uint32_t kind) noexcept
   return {};
 }
 
+/**
+ * The profile's form of the files in #list (separated by '|').
+ *
+ * @return an empty optional if Profile::GetMultiplePaths() could not
+ * read it back: it would load none of the files
+ */
+static std::optional<std::string>
+ContractFileList(std::string_view list) noexcept
+{
+  std::string result;
+  for (const auto i : TIterableSplitString(list, '|')) {
+    if (i.empty())
+      continue;
+
+    const std::string path{i};
+    const auto contracted = ContractLocalPath(Path{path.c_str()});
+    if (!result.empty())
+      result.push_back('|');
+    result += contracted != nullptr ? contracted.c_str() : path.c_str();
+  }
+
+  if (result.size() >= MAX_PATH)
+    return std::nullopt;
+
+  return result;
+}
+
 xcs_status
 xcs_set_data_file(xcs_core *core, uint32_t kind, const char *path)
 {
@@ -1279,8 +1310,14 @@ xcs_set_data_file(xcs_core *core, uint32_t kind, const char *path)
     return XCS_ERROR_INVALID_ARGUMENT;
 
   return RunOnMain(*core, [kind, key, path]{
-    /* a single file is also a valid "list" for the list keys */
-    Profile::SetPath(key, Path{path != nullptr ? path : ""});
+    if (kind == XCS_DATA_AIRSPACE || kind == XCS_DATA_WAYPOINTS) {
+      const auto list = ContractFileList(path != nullptr ? path : "");
+      if (!list)
+        return XCS_ERROR_INVALID_ARGUMENT;
+
+      Profile::Set(key, list->c_str());
+    } else
+      Profile::SetPath(key, Path{path != nullptr ? path : ""});
     Profile::Save();
 
     if (kind == XCS_DATA_RASP) {

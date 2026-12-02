@@ -13,7 +13,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.xcsoar.mobile.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.xcsoar.mobile.core.CountryGrid
+import org.xcsoar.mobile.core.DataFile
+import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
+import org.xcsoar.mobile.core.NationalFiles
+import org.xcsoar.mobile.core.addDataFile
 import org.xcsoar.mobile.core.PlaneInfo
 import org.xcsoar.mobile.core.RegionFiles
 import org.xcsoar.mobile.core.RepositoryFile
@@ -54,6 +61,8 @@ data class WelcomeState(
     val repositoryError: UiText? = null,
     /** Lower case country code; null if none could be guessed. */
     val country: String? = null,
+    /** [files] are for the phone's position: no country to choose. */
+    val located: Boolean = false,
     val files: List<RegionFileState> = emptyList(),
     /** The country list is open (to choose the region by hand). */
     val choosingCountry: Boolean = false,
@@ -73,6 +82,7 @@ data class WelcomeState(
  * @param download downloads a file into XCSoarData; returns its path
  * @param position the phone's position, if it knows one
  * @param regionHints country codes for where the phone is, best first
+ * @param grid where each country's airspace is
  */
 class WelcomeViewModel(
     private val core: XcsoarCore,
@@ -80,6 +90,7 @@ class WelcomeViewModel(
     private val download: suspend (RepositoryFile, (Float) -> Unit) -> String,
     private val position: suspend () -> GeoPosition?,
     private val regionHints: () -> List<String>,
+    private val grid: () -> CountryGrid,
 ) : ViewModel() {
     private val stateFlow = MutableStateFlow(WelcomeState())
     val state: StateFlow<WelcomeState> = stateFlow.asStateFlow()
@@ -207,6 +218,13 @@ class WelcomeViewModel(
                     ?: throw MessageException(text(R.string.download_needs_core),
                         "downloads need the native core")
                 val here = position()
+                val around = here?.let { suggestions(files, it) }.orEmpty()
+                if (around.isNotEmpty()) {
+                    stateFlow.update {
+                        it.copy(repository = files, located = true, files = around)
+                    }
+                    return@launch
+                }
                 val country = RegionFiles.country(files, here, regionHints())
                 stateFlow.update {
                     it.copy(repository = files, country = country,
@@ -220,6 +238,17 @@ class WelcomeViewModel(
             }
         }
     }
+
+    /** Of every country around [here]. */
+    private suspend fun suggestions(files: List<RepositoryFile>, here: GeoPosition) =
+        withContext(Dispatchers.IO) {
+            val area = FlightArea.of(null, here) ?: return@withContext emptyList()
+            listOf(DataFile.AIRSPACE, DataFile.WAYPOINTS).flatMap { kind ->
+                NationalFiles.of(area, grid(), kind, emptyList(), files).missing.sorted()
+                    .flatMap { RegionFiles.suggest(files, it).files }
+                    .filter { it.dataFile == kind }
+            }.distinctBy { it.name }.map { RegionFileState(it) }
+        }
 
     private fun suggestions(files: List<RepositoryFile>, country: String?): List<RegionFileState> =
         if (country == null) emptyList()
@@ -256,7 +285,7 @@ class WelcomeViewModel(
                 change { it.copy(progress = 0f, error = null) }
                 try {
                     val path = download(entry.file) { p -> change { it.copy(progress = p) } }
-                    entry.file.dataFile?.let { core.setDataFile(it, path) }
+                    entry.file.dataFile?.let { core.addDataFile(it, path) }
                     change { it.copy(progress = null, done = true) }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     change { it.copy(progress = null) }

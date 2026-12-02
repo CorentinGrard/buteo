@@ -299,8 +299,8 @@ class FakeXcsoarCore(
 
     override suspend fun dataStatus() = DataStatus(
         map = MapStatus(listOfNotNull(files[DataFile.MAP]), terrain = false),
-        airspace = FileStatus(listOfNotNull(files[DataFile.AIRSPACE]), count = 0),
-        waypoints = FileStatus(listOfNotNull(files[DataFile.WAYPOINTS]), count = 0),
+        airspace = FileStatus(files[DataFile.AIRSPACE]?.split('|').orEmpty(), count = 0),
+        waypoints = FileStatus(files[DataFile.WAYPOINTS]?.split('|').orEmpty(), count = 0),
         rasp = FileStatus(listOfNotNull(files[DataFile.RASP]), count = 0),
     )
 

@@ -1248,3 +1248,40 @@ The pilot: "completely get rid of the country selection".
 - XCSoar's repository maps, one a country or so, are no longer offered
   for the terrain: Buteo's tiles come, or nothing does.  A map file the
   pilot chose stays theirs, and is asked about as before (D44).
+
+## D47 — The airspace and the waypoints of every country of the flight
+**Status:** Accepted, built (2026-12-02)
+
+The pilot: "the entire world airspace available ... downloaded depending
+on our position".  OpenAIP's national files, as XCSoar's repository lists
+them (130 countries, 62 MB in all), whole, for every country the flight
+touches, without a question.  Replaces D41's one country.
+
+- **Which countries:** `assets/airspace-countries.txt`, the degree cells
+  each file's zones touch (`tools/airspace_countries.py`, 24 kB), not the
+  repository's boxes: the United States' and Russia's go around the world,
+  and every flight of the northern hemisphere would fetch both (26 MB).
+  The flight's cells must have their files; those of the next cells
+  download too.  A country the grid does not know is judged by its box.
+  Make the grid again now and then (a country new on OpenAIP).
+- **Which are held** is read from the files' names ("FR-ASP-..."), so a
+  missing country is told offline too ("Airspace not on the phone"), and a
+  place where no country has data is said not to be a clear sky (Ukraine).
+- **The pilot's own files** are never removed or replaced.  With one that is
+  not named as a national file, nothing is added by itself: it may be any
+  country's, and its zones would be there twice.  A country of which the
+  pilot has another file of the repository gets no second one.
+- **Several files:** `xcs_set_data_file` takes a list ('|', the profile's own
+  form), and refuses one the profile could not give back: `GetMultiplePaths`
+  reads into 4096 bytes and would load none at all (about 70 files).
+- Files are only added.  One far from the flight is neither updated nor
+  counted in the airspace's age.  Removing airspace in Data files: it comes
+  again at the next check.
+- Never loaded in flight.  On mobile data under "Always", what is missing
+  comes; newer copies wait for Wi-Fi.
+- Waypoints: the country's XCSoar file, else OpenAIP's airports; not the
+  navaids, model fields or hang gliding sites.
+- The first start lists the files of the phone's position, without a country
+  to choose; the list of countries is for a phone without a position.
+- Licence read (2026-12-02): CC BY-NC 4.0, the credit is in the menu.  Buteo
+  is free; anything sold would need OpenAIP's agreement.

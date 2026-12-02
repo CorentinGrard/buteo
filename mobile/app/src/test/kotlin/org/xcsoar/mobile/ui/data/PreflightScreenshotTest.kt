@@ -57,6 +57,24 @@ class PreflightScreenshotTest {
         }
     }
 
+    /** A country of the flight has no file yet, and a place none at all. */
+    @Test
+    fun airspaceMissing() = captureRoboImage("src/test/screenshots/preflight_airspace.png") {
+        fun file(name: String) = DataDownload(name, name, "u", null, null, "airspace",
+                                              DataFile.AIRSPACE, "2026-11-24")
+        XcsTheme(dark = false) {
+            PreflightContent(
+                PreflightState(PreflightCheck(area, listOf(
+                    DataCheck(DataKind.AIRSPACE, listOf("FR-ASP-National-OpenAIP.txt"),
+                              ok = false, count = 66, date = "2026-11-02",
+                              missing = listOf("ch"), gap = true, gapNear = "Sagy",
+                              updates = listOf(file("CH-ASP-National-OpenAIP.txt"),
+                                               file("IT-ASP-National-OpenAIP.txt"))),
+                ))),
+                FlightData.State(), {}, {}, {})
+        }
+    }
+
     /** On mobile data: the flight's tiles and their size, to download or not. */
     @Test
     fun mapOnMobileData() = captureRoboImage("src/test/screenshots/preflight_map_ask.png") {

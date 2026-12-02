@@ -295,6 +295,8 @@ data class DataCheck(
     val ageDays: Long? = null,
     /** Older than the data lasts ([PreflightCheck.AIRSPACE_MAX_AGE_DAYS]): the pilot is told. */
     val outdated: Boolean = false,
+    /** Country codes of the area whose file is not on the phone. */
+    val missing: List<String> = emptyList(),
 )
 
 /** The vector map's region files on the phone and what they leave out. */
@@ -344,6 +346,8 @@ data class PreflightData(
     val today: java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC),
     /** Null in tests that leave Buteo's terrain out. */
     val terrain: StoredTerrain? = null,
+    /** Where each country's airspace is; null in tests without. */
+    val grid: CountryGrid? = null,
 )
 
 /**
@@ -420,11 +424,18 @@ data class PreflightCheck(
             }
 
             val airspaceFiles = status.airspace.files
+            val airspaces = data.nationalFiles(area, airspaceFiles, DataFile.AIRSPACE)
+            // the pilot's own file may be any country's: nothing is added to it
+            val airspaceMissing = airspaces?.takeIf { it.own.isEmpty() }?.missing.orEmpty().sorted()
+            val airspaceGap = airspaces?.takeIf { it.own.isEmpty() }
+                ?.let { data.grid?.firstGap(area!!.samples) }
             val hasAirspace = airspaceFiles.isNotEmpty() || status.airspace.count > 0
             val airspaceNear = coverage?.airspace
             // the oldest of the files in use, by the day on the phone
             // (the repository's day for a file downloaded from it)
-            val airspaceDay = airspaceFiles.mapNotNull { data.fileDates[fileName(it)] }.minOrNull()
+            // not those of a country far from the flight
+            val airspaceDay = airspaceFiles.filter { airspaces.concerns(it, DataFile.AIRSPACE) }
+                .mapNotNull { data.fileDates[fileName(it)] }.minOrNull()
             val airspaceAge = airspaceDay?.let {
                 try {
                     ChronoUnit.DAYS.between(java.time.LocalDate.parse(it), data.today)
@@ -435,16 +446,24 @@ data class PreflightCheck(
             val airspaceOutdated = airspaceAge != null && airspaceAge > AIRSPACE_MAX_AGE_DAYS
             checks += DataCheck(
                 DataKind.AIRSPACE, airspaceFiles.map(::fileName),
-                ok = hasAirspace && airspaceNear != 0 && !airspaceOutdated,
+                ok = hasAirspace && airspaceNear != 0 && !airspaceOutdated &&
+                    airspaceMissing.isEmpty() && airspaceGap == null,
+                gap = airspaceGap != null, gapNear = airspaceGap?.let { area?.nearest(it) },
+                missing = airspaceMissing,
                 count = airspaceNear,
                 date = airspaceDay ?: airspaceFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
                 ageDays = airspaceAge, outdated = airspaceOutdated,
-                updates = airspaceFiles.mapNotNull { data.update(it, DataFile.AIRSPACE) },
+                updates = airspaceFiles.filter { airspaces.concerns(it, DataFile.AIRSPACE) }
+                    .mapNotNull { data.update(it, DataFile.AIRSPACE) } +
+                    data.newFiles(airspaces) { it.airspace },
                 suggestion = if (hasAirspace && airspaceNear != 0) null
+                             // the country's comes by itself
+                             else if (airspaces != null && airspaces.own.isEmpty()) null
                              else data.suggest(area, airspaceFiles, "airspace",
                                                "-ASP-National-OpenAIP.txt"))
 
             val waypointFiles = status.waypoints.files
+            val waypoints = data.nationalFiles(area, waypointFiles, DataFile.WAYPOINTS)
             val hasWaypoints = waypointFiles.isNotEmpty() || status.waypoints.count > 0
             val landables = coverage?.landables
             checks += DataCheck(
@@ -452,8 +471,11 @@ data class PreflightCheck(
                 ok = hasWaypoints && landables != 0,
                 count = landables,
                 date = waypointFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
-                updates = waypointFiles.mapNotNull { data.update(it, DataFile.WAYPOINTS) },
+                updates = waypointFiles.filter { waypoints.concerns(it, DataFile.WAYPOINTS) }
+                    .mapNotNull { data.update(it, DataFile.WAYPOINTS) } +
+                    data.newFiles(waypoints) { it.waypoints },
                 suggestion = if (hasWaypoints && landables != 0) null
+                             else if (waypoints != null && waypoints.own.isEmpty()) null
                              else data.suggest(area, waypointFiles, "waypoint",
                                                "-WPT-National-XCSoar.cup",
                                                "-WPT-Airports-OpenAIP.cupx"))
@@ -479,6 +501,34 @@ data class PreflightCheck(
         }
 
         private fun fileName(path: String) = path.substringAfterLast('/')
+
+        /** A configured file that is not on the phone counts as missing. */
+        private fun PreflightData.nationalFiles(area: FlightArea?, inUse: List<String>,
+                                                kind: DataFile): NationalFiles? {
+            if (area == null || grid == null) return null
+            return NationalFiles.of(area, grid, kind,
+                                    inUse.map(::fileName).filter { it in fileDates }, repository)
+        }
+
+        /** Whether [path] is for the area: not another country's. */
+        private fun NationalFiles?.concerns(path: String, kind: DataFile): Boolean {
+            val country = NationalFiles.country(fileName(path), kind) ?: return true
+            return this == null || country in near
+        }
+
+        /** The repository's files of the countries without one. */
+        private fun PreflightData.newFiles(files: NationalFiles?,
+                                           pick: (RegionFiles) -> RepositoryFile?): List<DataDownload> {
+            if (files == null || files.own.isNotEmpty() || repository == null) return emptyList()
+            return files.toFetch.sorted().mapNotNull { country ->
+                val file = pick(RegionFiles.suggest(repository, country))
+                file?.dataFile?.let { kind ->
+                    // named otherwise, it would come again at every check
+                    if (NationalFiles.country(file.name, kind) == country) file.download(kind)
+                    else null
+                }
+            }
+        }
 
         private fun PreflightData.repositoryDate(path: String): String? =
             repository?.firstOrNull { it.name == fileName(path) }?.updated

@@ -248,18 +248,21 @@ private fun DataStep(state: WelcomeState, onCountries: (Boolean) -> Unit,
         return
     }
 
-    Caption(stringResource(R.string.welcome_region), Modifier.padding(start = 4.dp))
-    Row(Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(colors.panel, RoundedCornerShape(14.dp))
-            .clickable(enabled = !state.downloading, role = Role.Button,
-                       onClickLabel = stringResource(R.string.welcome_choose_region)) { onCountries(true) }
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(state.country?.let(::countryName) ?: stringResource(R.string.welcome_choose), color = colors.text,
-             fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.change), color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    // without a position alone
+    if (!state.located) {
+        Caption(stringResource(R.string.welcome_region), Modifier.padding(start = 4.dp))
+        Row(Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .background(colors.panel, RoundedCornerShape(14.dp))
+                .clickable(enabled = !state.downloading, role = Role.Button,
+                           onClickLabel = stringResource(R.string.welcome_choose_region)) { onCountries(true) }
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(state.country?.let(::countryName) ?: stringResource(R.string.welcome_choose), color = colors.text,
+                 fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.change), color = colors.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
     }
 
     if (state.files.isEmpty()) {

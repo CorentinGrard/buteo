@@ -226,7 +226,7 @@ msgid "Tiles, rows, field, theme"
 msgstr ""
 
 #. menu_map_credit
-msgid "Map data © OpenStreetMap contributors, Protomaps"
+msgid "Map data © OpenStreetMap contributors, Protomaps. Airspace © OpenAIP (CC BY-NC 4.0)"
 msgstr ""
 
 #. menu_terrain_credit
@@ -369,6 +369,18 @@ msgstr ""
 msgid "No airspace"
 msgstr ""
 
+#. preflight_airspace_missing
+msgid "Airspace not on the phone: %1$s"
+msgstr ""
+
+#. preflight_airspace_unknown_near
+msgid "No airspace data near %1$s: this does not mean a clear sky"
+msgstr ""
+
+#. preflight_airspace_unknown
+msgid "No airspace data in part of this area: this does not mean a clear sky"
+msgstr ""
+
 #. preflight_no_waypoints
 msgid "No waypoints"
 msgstr ""
@@ -430,7 +442,7 @@ msgid "Downloading %1$s…"
 msgstr ""
 
 #. preflight_automatic
-msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
+msgid "On Wi-Fi and on the ground, Buteo downloads the airspace, the waypoints, the map and the terrain for the flight by itself while it is open."
 msgstr ""
 
 #. map_distance

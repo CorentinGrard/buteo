@@ -861,6 +861,9 @@ typedef enum xcs_data_file {
  * @param kind an xcs_data_file value
  * @param path UTF-8; files inside the data directory are stored
  * relative to it, like XCSoar does.  NULL or "" removes the file.
+ * Airspace and waypoints: several files separated by '|'; refused as
+ * invalid, with nothing changed, if the profile could not hold them
+ * all.
  */
 XCS_EXPORT xcs_status
 xcs_set_data_file(xcs_core *core, uint32_t kind, const char *path);

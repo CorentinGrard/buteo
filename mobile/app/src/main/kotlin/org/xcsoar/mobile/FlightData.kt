@@ -23,7 +23,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.xcsoar.mobile.core.DataDownload
+import org.xcsoar.mobile.core.CountryGrid
 import org.xcsoar.mobile.core.DataFile
+import org.xcsoar.mobile.core.addDataFile
 import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.FlightTiles
 import org.xcsoar.mobile.core.MapFeatures
@@ -138,6 +140,12 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
     val regionDir: File get() = File(app.xcsoarDataDir, "maps")
 
     private val holeFill = HoleFill()
+
+    /** Where each country's airspace is. */
+    val grid by lazy {
+        CountryGrid.parse(app.assets.open("airspace-countries.txt").bufferedReader()
+                              .use { it.readText() })
+    }
 
     init {
         MapNetwork.fillHoles = app.fillHoles
@@ -283,7 +291,12 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             return
         val check = check()
         stateFlow.update { it.copy(lastCheck = System.currentTimeMillis()) }
-        var files = if (unmetered) check.automatic else check.automatic.filter { it.isTiles }
+        // on mobile data, where the pilot allows it, what is missing alone
+        val inUse = check.checks.flatMap { it.files }.toSet()
+        var files = if (unmetered) check.automatic else check.automatic.filter {
+            it.isTiles || (it.use == DataFile.AIRSPACE || it.use == DataFile.WAYPOINTS) &&
+                it.name !in inUse
+        }
         val offer = offer(files.filter { it.isTiles }, check)
         if (offer.size > asksAbove) {
             files = files.filterNot { it.isTiles }
@@ -371,7 +384,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
                                                      regions, regionIndex, charts,
-                                                     terrain = terrain))
+                                                     terrain = terrain, grid = grid))
     }
 
     /** The map on the phone against [area], and the tiles to fetch for it. */
@@ -618,8 +631,10 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             val use = file.use
             if (use == null) {
                 stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
-            } else if (use(use, target)) {
-                app.anyCore.setDataFile(use, target.path)
+            } else if (app.anyCore.flightState.value?.flying != true) {
+                // the core stops to load it: not in the air, where the
+                // newer copy waits for the next start
+                app.anyCore.addDataFile(use, target.path)
                 if (use == DataFile.MAP)
                     stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
             }
@@ -630,23 +645,6 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             Log.w(TAG, "download of ${file.name}", e)
             stateFlow.update { it.copy(error = e.toText()) }
         }
-    }
-
-    /**
-     * Whether to give the core [target] as its [kind] of file: a new
-     * file, or the one file in use (loaded again).  With several files
-     * of the kind, setting one would drop the others: the newer copy
-     * loads at the next start.
-     */
-    private suspend fun use(kind: DataFile, target: File): Boolean {
-        val status = app.anyCore.dataStatus()
-        val inUse = when (kind) {
-            DataFile.MAP -> status.map.files
-            DataFile.AIRSPACE -> status.airspace.files
-            DataFile.WAYPOINTS -> status.waypoints.files
-            DataFile.RASP -> status.rasp.files
-        }.map { File(it).name }
-        return target.name !in inUse || inUse.size == 1
     }
 
     companion object {

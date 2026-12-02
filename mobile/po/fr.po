@@ -227,8 +227,8 @@ msgid "Tiles, rows, field, theme"
 msgstr "Tuiles, lignes, terrain, thème"
 
 #. menu_map_credit
-msgid "Map data © OpenStreetMap contributors, Protomaps"
-msgstr "Données cartographiques © contributeurs OpenStreetMap, Protomaps"
+msgid "Map data © OpenStreetMap contributors, Protomaps. Airspace © OpenAIP (CC BY-NC 4.0)"
+msgstr "Données cartographiques © contributeurs OpenStreetMap, Protomaps. Espaces aériens © OpenAIP (CC BY-NC 4.0)"
 
 #. menu_terrain_credit
 msgid "Terrain produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
@@ -370,6 +370,18 @@ msgstr "Données du %1$s, vieilles de %2$d jours : l'espace aérien est révisé
 msgid "No airspace"
 msgstr "Aucun espace aérien"
 
+#. preflight_airspace_missing
+msgid "Airspace not on the phone: %1$s"
+msgstr "Espaces aériens absents du téléphone : %1$s"
+
+#. preflight_airspace_unknown_near
+msgid "No airspace data near %1$s: this does not mean a clear sky"
+msgstr "Aucune donnée d'espace aérien près de %1$s : le ciel n'est pas libre pour autant"
+
+#. preflight_airspace_unknown
+msgid "No airspace data in part of this area: this does not mean a clear sky"
+msgstr "Aucune donnée d'espace aérien dans une partie de cette zone : le ciel n'est pas libre pour autant"
+
 #. preflight_no_waypoints
 msgid "No waypoints"
 msgstr "Aucun waypoint"
@@ -431,8 +443,8 @@ msgid "Downloading %1$s…"
 msgstr "Téléchargement de %1$s…"
 
 #. preflight_automatic
-msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
-msgstr "En Wi-Fi et au sol, Buteo télécharge seul les fichiers plus récents et la carte du circuit tant qu'il est ouvert."
+msgid "On Wi-Fi and on the ground, Buteo downloads the airspace, the waypoints, the map and the terrain for the flight by itself while it is open."
+msgstr "En Wi-Fi et au sol, Buteo télécharge seul les espaces aériens, les waypoints, la carte et le relief du vol tant qu'il est ouvert."
 
 #. map_distance
 msgid "Download around you (%1$s)"

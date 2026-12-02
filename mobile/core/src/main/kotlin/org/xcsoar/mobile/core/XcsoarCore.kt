@@ -38,7 +38,8 @@ interface XcsoarCore {
 
     /**
      * Use [path] for [kind] (null removes it), save the profile and load
-     * the data again.  Suspends while the core loads.
+     * the data again.  Suspends while the core loads.  Airspace and
+     * waypoints may be several files, separated by '|' ([addDataFile]).
      */
     suspend fun setDataFile(kind: DataFile, path: String?)
 
