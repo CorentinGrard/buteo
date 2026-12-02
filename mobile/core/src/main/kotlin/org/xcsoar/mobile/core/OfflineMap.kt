@@ -324,6 +324,11 @@ class OfflineMap(val regions: List<PmTiles>) : Closeable {
     /** Those of [tiles] not on the phone. */
     fun missing(tiles: Set<MapTile>): Set<MapTile> = tiles.filterTo(HashSet()) { holder(it) == null }
 
+    /** The bytes [tiles] take on the phone. */
+    fun bytes(tiles: Set<MapTile>): Long = tiles.mapNotNullTo(HashSet()) { t ->
+        holder(t)?.let { it.file to it.locate(t) }
+    }.sumOf { (_, place) -> place?.length?.toLong() ?: 0L }
+
     /** The day of the oldest data among [tiles]. */
     fun date(tiles: Set<MapTile>): String? = tiles.mapNotNull { holder(it) }.distinct()
         .mapNotNull { it.date }.minOrNull()

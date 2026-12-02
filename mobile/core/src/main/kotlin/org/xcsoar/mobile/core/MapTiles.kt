@@ -60,7 +60,7 @@ object FlightTiles {
     }
 
     /** Close enough that the circles around them leave no scallop. */
-    private fun step(margin: Double) = (margin / 4).coerceAtLeast(1000.0)
+    internal fun step(margin: Double) = (margin / 4).coerceAtLeast(1000.0)
 
     fun of(lines: List<List<GeoPosition>>, margin: Double): Set<MapTile> {
         val tiles = LinkedHashSet<MapTile>()
@@ -201,8 +201,12 @@ class MapPlan internal constructor(
  * one PMTiles file for each day of the map's data, read by [OfflineMap]
  * like a region's.  Not safe from several threads (one download at a
  * time).
+ *
+ * @param vector the vector map's tiles; else the terrain's ([TerrainGrid]),
+ *   in a folder of their own
  */
-class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES) {
+class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
+                private val vector: Boolean = true) {
     /**
      * Fetch [plan]'s tiles with [read] (exactly the bytes of a region's
      * file) and keep them.  When it fails, or is cancelled, the tiles
@@ -274,7 +278,7 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES) {
     private fun merge(date: String, tiles: Map<MapTile, Source>) {
         if (tiles.isEmpty()) return
         // where the map starts without a position; the tiles above are of no use for it
-        val boxes = tiles.keys.filter { it.z == FlightTiles.ZOOM }.map(FlightTiles::box)
+        val boxes = tiles.keys.filter { vector && it.z == FlightTiles.ZOOM }.map(FlightTiles::box)
             .toMutableList()
         val file = File(dir, "$PREFIX$date.pmtiles")
         val all = TreeMap<Long, Source>()
@@ -335,7 +339,8 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES) {
                               leafOffset + leafSize, size,
                               tiles.size.toLong(), entries.size.toLong(), places.size.toLong()))
             header.putLong(v)
-        header.put(1).put(2).put(2).put(1)  // clustered, gzip twice, vector tiles
+        // clustered, gzip twice, vector tiles or unknown ones
+        header.put(1).put(2).put(2).put(if (vector) 1 else 0)
         header.put(0).put(FlightTiles.ZOOM.toByte())
         for (b in bounds) header.putInt((b * 1e7).toInt())
 
@@ -407,7 +412,7 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES) {
         private const val HEADER = 127
         private const val LEAF_ENTRIES = 2048
         /** The most all files may take, but for the newest data's. */
-        const val MAX_BYTES = 500_000_000L
+        const val MAX_BYTES = 1_000_000_000L
 
         private val EMPTY = gzip(ByteArray(0))
 

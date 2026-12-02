@@ -41,9 +41,57 @@ HeightIs(const RasterTerrain &terrain, double longitude, double latitude)
     std::abs(height.GetValue() - Expected(longitude, latitude)) <= 4;
 }
 
+/**
+ * test/data/terrain-tiles.xcm: tiles of the world's grid joined into
+ * one file, without terrain in its corners
+ * (`terrain_tiles.py fixture test/data/terrain-tiles.xcm`; Buteo's
+ * TerrainTilesTest joins the same bytes).
+ */
+static void
+TestTiles()
+{
+  NullOperationEnvironment operation;
+  const auto terrain =
+    RasterTerrain::OpenTerrain(nullptr, Path("test/data/terrain-tiles.xcm"),
+                               operation);
+  ok1(terrain != nullptr);
+  if (terrain == nullptr) {
+    skip(9, 0, "no terrain");
+    return;
+  }
+
+  /* 6 by 5 tiles of 256 samples at 3 arc seconds */
+  constexpr double tile = 256. / 1200, west = 872 * tile - 180,
+    north = 90 - 201 * tile;
+  const auto height = [&](double x, double y) {
+    return terrain->GetTerrainHeight(GeoPoint(Angle::Degrees(west + x * tile),
+                                              Angle::Degrees(north - y * tile)));
+  };
+  const auto has_gradient = [&](double x, double y) {
+    return HeightIs(*terrain, west + x * tile, north - y * tile);
+  };
+
+  /* also from the overview, before the tiles load */
+  ok1(height(0.5, 0.5).IsInvalid());
+
+  for (unsigned i = 0; i < 20 &&
+         terrain->UpdateTiles(terrain->GetTerrainCenter(), 100000); ++i) {}
+
+  ok1(has_gradient(1.5, 0.5));
+  ok1(has_gradient(2.5, 2.5));
+  ok1(has_gradient(5.5, 3.2));
+  ok1(has_gradient(0.2, 2.9));
+
+  /* the sea is there; no terrain is not the sea */
+  ok1(!height(3.5, 4.5).IsSpecial() && height(3.5, 4.5).GetValue() == 0);
+  ok1(height(0.5, 0.5).IsInvalid());
+  ok1(height(5.5, 0.5).IsInvalid());
+  ok1(height(0.5, 4.5).IsInvalid());
+}
+
 int main()
 {
-  plan_tests(9);
+  plan_tests(19);
 
   NullOperationEnvironment operation;
   const auto terrain =
@@ -70,6 +118,8 @@ int main()
   /* none outside the file */
   ok1(terrain->GetTerrainHeight(GeoPoint(Angle::Degrees(7.5),
                                          Angle::Degrees(46.5))).IsSpecial());
+
+  TestTiles();
 
   return exit_status();
 }

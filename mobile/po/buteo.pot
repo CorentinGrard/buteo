@@ -325,6 +325,30 @@ msgstr ""
 msgid "Map missing: %1$s"
 msgstr ""
 
+#. preflight_terrain_ask
+msgid "Terrain missing: %1$s"
+msgstr ""
+
+#. preflight_terrain_tiles
+msgid "Terrain downloaded for flights"
+msgstr ""
+
+#. preflight_terrain_suggestion
+msgid "Buteo's terrain covers the flight, in place of this file: %1$s"
+msgstr ""
+
+#. offer_around
+msgid "Map and terrain, %1$s around you"
+msgstr ""
+
+#. offer_route
+msgid "Map and terrain along the route"
+msgstr ""
+
+#. offer_held
+msgid "Already on the phone: %1$s"
+msgstr ""
+
 #. preflight_map_needs_wifi
 msgid "Map missing: connect to Wi-Fi"
 msgstr ""
@@ -409,8 +433,20 @@ msgstr ""
 msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
 msgstr ""
 
+#. map_distance
+msgid "Download around you (%1$s)"
+msgstr ""
+
+#. map_distance_detail
+msgid "How far the map and the terrain are downloaded without a route. With a route they follow it."
+msgstr ""
+
+#. map_distance_sizing
+msgid "Working out the size…"
+msgstr ""
+
 #. map_mobile_data
-msgid "Map on mobile data"
+msgid "Map and terrain on mobile data"
 msgstr ""
 
 #. map_mobile_data_ask
@@ -426,7 +462,7 @@ msgid "Never"
 msgstr ""
 
 #. map_mobile_data_ask_detail
-msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself."
+msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself; above 50 MB it asks."
 msgstr ""
 
 #. map_mobile_data_always_detail

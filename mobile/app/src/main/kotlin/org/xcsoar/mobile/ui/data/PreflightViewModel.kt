@@ -39,7 +39,7 @@ data class PreflightState(
  */
 class PreflightViewModel(
     private val check: suspend (fresh: Boolean) -> PreflightCheck,
-    private val startDownload: (List<DataDownload>) -> Unit,
+    private val startDownload: (List<DataDownload>, PreflightCheck?) -> Unit,
     private val automatic: () -> Unit,
     val downloads: StateFlow<FlightData.State>,
 ) : ViewModel() {
@@ -70,7 +70,7 @@ class PreflightViewModel(
     }
 
     /** Download [files]: the pilot asked, on any network. */
-    fun download(files: List<DataDownload>) = startDownload(files)
+    fun download(files: List<DataDownload>) = startDownload(files, stateFlow.value.check)
 
     private suspend fun checkNow(fresh: Boolean) {
         try {

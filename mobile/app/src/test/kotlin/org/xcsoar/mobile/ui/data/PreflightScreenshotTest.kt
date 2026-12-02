@@ -69,8 +69,17 @@ class PreflightScreenshotTest {
                                   "map", "map", "", null, 12_400_000, "maps", null, "2026-11-24",
                                   map = MapPlan.NOTHING))),
                 ))),
-                FlightData.State(mapFetch = MapFetch.ASK),
+                FlightData.State(mapFetch = MapFetch.ASK, asksAbove = 0),
                 {}, {}, {})
+        }
+    }
+
+    /** Much to download: the pilot accepts its size first. */
+    @Test
+    fun offer() = captureRoboImage("src/test/screenshots/download_offer.png") {
+        XcsTheme(dark = false) {
+            DownloadOfferDialog(FlightData.Offer(emptyList(), 45_000_000, 12_000_000, 150_000.0,
+                                                 null)) {}
         }
     }
 }

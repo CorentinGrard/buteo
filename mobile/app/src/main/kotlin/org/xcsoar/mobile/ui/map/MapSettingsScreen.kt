@@ -47,9 +47,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.xcsoar.mobile.DOWNLOAD_DISTANCES
 import org.xcsoar.mobile.MapMobileData
 import org.xcsoar.mobile.R
 import org.xcsoar.mobile.core.MapOption
+import org.xcsoar.mobile.ui.Format
 import org.xcsoar.mobile.ui.ScreenHeader
 import org.xcsoar.mobile.ui.flight.Caption
 import org.xcsoar.mobile.ui.LinkRow
@@ -59,12 +61,14 @@ import org.xcsoar.mobile.ui.theme.XcsTheme
 
 @Composable
 fun MapSettingsScreen(viewModel: MapSettingsViewModel, mobileData: MapMobileData,
-                      onMobileData: (MapMobileData) -> Unit, onOpenUnits: () -> Unit,
+                      onMobileData: (MapMobileData) -> Unit, distance: Int, sizing: Boolean,
+                      onDistance: (Int) -> Unit, onOpenUnits: () -> Unit,
                       onBack: () -> Unit) {
     val options by viewModel.options.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     BackHandler(onBack = onBack)
-    MapSettingsContent(options, viewModel::set, onBack, onOpenUnits, mobileData, onMobileData)
+    MapSettingsContent(options, viewModel::set, onBack, onOpenUnits, mobileData, onMobileData,
+                       distance, sizing, onDistance)
 }
 
 /**
@@ -80,6 +84,10 @@ fun MapSettingsContent(
     onOpenUnits: (() -> Unit)? = null,
     mobileData: MapMobileData = MapMobileData.ASK,
     onMobileData: (MapMobileData) -> Unit = {},
+    distance: Int = DOWNLOAD_DISTANCES[2],
+    /** the size of the distance is being worked out */
+    sizing: Boolean = false,
+    onDistance: (Int) -> Unit = {},
 ) {
     val colors = XcsTheme.colors
     Column(
@@ -120,6 +128,15 @@ fun MapSettingsContent(
                          stringResource(R.string.map_trail_long) to 1,
                          stringResource(R.string.map_trail_full) to 3),
                   options[MapOption.TRAIL]) { onSet(MapOption.TRAIL, it) }
+
+        Caption(stringResource(R.string.map_distance, Format.distance(distance.toDouble()).unit),
+                Modifier.padding(start = 4.dp))
+        ChoiceRow(DOWNLOAD_DISTANCES.map {
+                      // "50", not "50.0"
+                      Format.distance(it.toDouble()).text.substringBefore('.').substringBefore(',') to it
+                  }, distance, onDistance)
+        Text(stringResource(if (sizing) R.string.map_distance_sizing else R.string.map_distance_detail),
+             Modifier.padding(horizontal = 4.dp), color = colors.textSecondary, fontSize = 15.sp)
 
         Caption(stringResource(R.string.map_mobile_data), Modifier.padding(start = 4.dp))
         ChoiceRow(listOf(stringResource(R.string.map_mobile_data_ask) to MapMobileData.ASK,

@@ -3,6 +3,7 @@
 
 package org.xcsoar.mobile.ui.data
 
+import android.content.Context
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
 import org.xcsoar.mobile.core.MapPoint
 import org.xcsoar.mobile.core.PreflightCheck
+import org.xcsoar.mobile.core.TerrainFile
 import org.xcsoar.mobile.core.TileStore
 import org.xcsoar.mobile.ui.ActionButton
 import org.xcsoar.mobile.ui.Format
@@ -107,7 +109,10 @@ fun PreflightContent(
             Text(areaText(check.area), color = colors.textSecondary, fontSize = 16.sp)
             for (c in check.checks)
                 CheckCard(c, check.area, busy = downloads.downloading != null,
-                          downloads.mapFetch, onDownload)
+                          downloads.mapFetch,
+                          byItself = pending.filter { it.isTiles }.sumOf { it.size ?: 0 } <=
+                              downloads.asksAbove,
+                          onDownload)
         }
         state.error?.let { Text(it.text(), color = colors.warning, fontSize = 16.sp) }
         DownloadsFooter(downloads)
@@ -123,11 +128,11 @@ private fun areaText(area: FlightArea?): String = when {
 }
 
 /** "50 km", in the pilot's unit. */
-private fun distance(m: Double) = Format.distance(m).let { "${it.text} ${it.unit}" }
+internal fun distance(m: Double) = Format.distance(m).let { "${it.text} ${it.unit}" }
 
 @Composable
 private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFetch: MapFetch,
-                      onDownload: (List<DataDownload>) -> Unit) {
+                      byItself: Boolean, onDownload: (List<DataDownload>) -> Unit) {
     val colors = XcsTheme.colors
     Column(
         Modifier
@@ -150,7 +155,14 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFet
             }))
         }
         val tiles = stringResource(R.string.preflight_map_tiles)
-        val files = check.files.map { if (TileStore.isStore(it)) tiles else it }.distinct()
+        val terrainTiles = stringResource(R.string.preflight_terrain_tiles)
+        val files = check.files.map {
+            when {
+                TileStore.isStore(it) -> tiles
+                TerrainFile.isTiles(it) -> terrainTiles
+                else -> it
+            }
+        }.distinct()
             .joinToString(" + ").ifEmpty { null }
         Text(files ?: stringResource(R.string.data_no_file),
              color = if (files != null) colors.text else colors.textSecondary,
@@ -175,12 +187,14 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFet
                                 else R.string.preflight_map_unknown),
                  color = colors.caution, fontSize = 15.sp)
         if (check.updates.isNotEmpty()) {
-            Text(updatesText(check.updates, mapFetch), color = colors.textSecondary, fontSize = 15.sp)
+            Text(updatesText(check.updates, byItself), color = colors.textSecondary, fontSize = 15.sp)
             ActionButton(stringResource(R.string.preflight_download_now), outlined = true,
                          enabled = !busy, onClick = { onDownload(check.updates) })
         }
         check.suggestion?.let { file ->
-            Text(stringResource(R.string.preflight_suggestion, file.title),
+            Text(if (file.terrain != null)
+                     stringResource(R.string.preflight_terrain_suggestion, fileSize(file.size ?: 0))
+                 else stringResource(R.string.preflight_suggestion, file.title),
                  color = colors.textSecondary, fontSize = 15.sp)
             ActionButton(stringResource(R.string.download), outlined = true,
                          enabled = !busy, onClick = { onDownload(listOf(file)) })
@@ -236,14 +250,23 @@ private fun statusText(check: DataCheck, area: FlightArea?): String {
     }
 }
 
+/** "12 MB", on one line. */
+private fun fileSize(context: Context, bytes: Long) =
+    Formatter.formatShortFileSize(context, bytes).replace(' ', '\u00A0')
+
 @Composable
-private fun updatesText(updates: List<DataDownload>, mapFetch: MapFetch): String {
+internal fun fileSize(bytes: Long) = fileSize(LocalContext.current, bytes)
+
+@Composable
+private fun updatesText(updates: List<DataDownload>, byItself: Boolean): String {
     val context = LocalContext.current
     // the flight's tiles: their size
-    updates.firstOrNull { it.map != null }?.let { map ->
-        val size = Formatter.formatShortFileSize(context, map.size ?: 0).replace(' ', ' ')
-        return stringResource(if (mapFetch == MapFetch.AUTOMATIC) R.string.preflight_map_to_get
-                              else R.string.preflight_map_ask, size)
+    updates.firstOrNull { it.isTiles }?.let { tiles ->
+        return stringResource(when {
+            byItself -> R.string.preflight_map_to_get
+            tiles.map != null -> R.string.preflight_map_ask
+            else -> R.string.preflight_terrain_ask
+        }, fileSize(tiles.size ?: 0))
     }
     // charts: their fields
     if (updates.all { it.folder == Vac.FOLDER })
@@ -255,8 +278,7 @@ private fun updatesText(updates: List<DataDownload>, mapFetch: MapFetch): String
         stringResource(R.string.preflight_regions_to_get, regions.joinToString(", ") { r ->
             // "12 MB" on one line
             r.size?.let { size ->
-                val text = Formatter.formatShortFileSize(context, size).replace(' ', '\u00A0')
-                "${r.title}\u00A0($text)"
+                "${r.title}\u00A0(${fileSize(context, size)})"
             } ?: r.title
         })
     else

@@ -63,6 +63,7 @@ import org.xcsoar.mobile.ui.data.DataFilesScreen
 import org.xcsoar.mobile.ui.data.DownloadScreen
 import org.xcsoar.mobile.ui.data.DownloadViewModel
 import org.xcsoar.mobile.ui.data.DataFilesViewModel
+import org.xcsoar.mobile.ui.data.DownloadOfferDialog
 import org.xcsoar.mobile.ui.data.PreflightScreen
 import org.xcsoar.mobile.ui.data.PreflightViewModel
 import org.xcsoar.mobile.ui.analysis.AnalysisPage
@@ -371,7 +372,7 @@ class MainActivity : ComponentActivity() {
                     factory = viewModelFactory {
                         initializer {
                             PreflightViewModel(app.flightData::check,
-                                               app.flightData::downloadLater,
+                                               app.flightData::request,
                                                app.flightData::automaticNow,
                                                app.flightData.state)
                         }
@@ -829,6 +830,12 @@ class MainActivity : ComponentActivity() {
                                     mapMobileData = it
                                     app.mapMobileData = it
                                 },
+                                // the offer put off takes the distance back
+                                distance = remember(flightDataState.offer, flightDataState.sizing) {
+                                    app.downloadDistance
+                                },
+                                sizing = flightDataState.sizing,
+                                onDistance = app.flightData::changeDistance,
                                 onOpenUnits = {
                                     unitsBack = Screen.MAP_SETTINGS
                                     screen = Screen.UNITS
@@ -907,6 +914,10 @@ class MainActivity : ComponentActivity() {
                             Screen.FLIGHT -> {}
                         }
                     }
+                    // not over the map in the air
+                    flightDataState.offer?.takeIf {
+                        flightViewModel.flightState.collectAsState().value?.flying != true
+                    }?.let { DownloadOfferDialog(it, app.flightData::answer) }
                 }
             }
         }

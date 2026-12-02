@@ -24,6 +24,7 @@ import org.xcsoar.CoreGraphics
 import org.xcsoar.mobile.core.IgcFile
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.FakeXcsoarCore
+import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.RepositoryFile
@@ -154,6 +155,15 @@ class XcsoarApp : Application() {
             it.name == uiPreferences.getString("mapMobileData", null)
         } ?: MapMobileData.ASK
         set(value) = uiPreferences.edit().putString("mapMobileData", value.name).apply()
+
+    /**
+     * Metres around the glider the map and the terrain download for,
+     * one of [DOWNLOAD_DISTANCES]; on the phone, like the theme.
+     */
+    var downloadDistance: Int
+        get() = uiPreferences.getInt("downloadDistance", 0).takeIf { it in DOWNLOAD_DISTANCES }
+            ?: FlightArea.MAP_AROUND_MARGIN.toInt()
+        set(value) = uiPreferences.edit().putInt("downloadDistance", value).apply()
 
     /** Rows of tiles on the flight screen ([TILE_ROWS]); on the phone, like the theme. */
     var tileRows: Int

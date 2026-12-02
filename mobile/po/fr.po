@@ -326,6 +326,30 @@ msgstr "Se télécharge seule : %1$s"
 msgid "Map missing: %1$s"
 msgstr "Carte manquante : %1$s"
 
+#. preflight_terrain_ask
+msgid "Terrain missing: %1$s"
+msgstr "Relief manquant : %1$s"
+
+#. preflight_terrain_tiles
+msgid "Terrain downloaded for flights"
+msgstr "Relief téléchargé pour les vols"
+
+#. preflight_terrain_suggestion
+msgid "Buteo's terrain covers the flight, in place of this file: %1$s"
+msgstr "Le relief de Buteo couvre le vol, à la place de ce fichier : %1$s"
+
+#. offer_around
+msgid "Map and terrain, %1$s around you"
+msgstr "Carte et relief, %1$s autour de vous"
+
+#. offer_route
+msgid "Map and terrain along the route"
+msgstr "Carte et relief le long du circuit"
+
+#. offer_held
+msgid "Already on the phone: %1$s"
+msgstr "Déjà sur le téléphone : %1$s"
+
 #. preflight_map_needs_wifi
 msgid "Map missing: connect to Wi-Fi"
 msgstr "Carte manquante : connectez-vous en Wi-Fi"
@@ -410,9 +434,21 @@ msgstr "Téléchargement de %1$s…"
 msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
 msgstr "En Wi-Fi et au sol, Buteo télécharge seul les fichiers plus récents et la carte du circuit tant qu'il est ouvert."
 
+#. map_distance
+msgid "Download around you (%1$s)"
+msgstr "Télécharger autour de vous (%1$s)"
+
+#. map_distance_detail
+msgid "How far the map and the terrain are downloaded without a route. With a route they follow it."
+msgstr "Jusqu'où la carte et le relief sont téléchargés sans circuit. Avec un circuit, ils le suivent."
+
+#. map_distance_sizing
+msgid "Working out the size…"
+msgstr "Calcul de la taille…"
+
 #. map_mobile_data
-msgid "Map on mobile data"
-msgstr "Carte en données mobiles"
+msgid "Map and terrain on mobile data"
+msgstr "Carte et relief en données mobiles"
 
 #. map_mobile_data_ask
 msgid "Ask"
@@ -427,8 +463,8 @@ msgid "Never"
 msgstr "Jamais"
 
 #. map_mobile_data_ask_detail
-msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself."
-msgstr "La vérification avant vol affiche la taille ; vous téléchargez. En Wi-Fi, la carte vient seule."
+msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself; above 50 MB it asks."
+msgstr "La vérification avant vol affiche la taille ; vous téléchargez. En Wi-Fi, la carte vient seule ; au-delà de 50 Mo, une confirmation est demandée."
 
 #. map_mobile_data_always_detail
 msgid "The map for the flight comes by itself, before the flight, on any network."

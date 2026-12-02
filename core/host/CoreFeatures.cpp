@@ -734,7 +734,11 @@ TerrainTile(unsigned zoom, unsigned x, unsigned y, unsigned size,
       }
 
       const TerrainHeight h = map->GetInterpolatedHeight(p);
-      height = h.IsSpecial() ? NO_HEIGHT : h.GetValue();
+      /* no terrain within the file (tiles not on the phone) is as
+         beyond its edge */
+      height = h.IsInvalid()
+        ? int16_t(0)
+        : (h.IsSpecial() ? NO_HEIGHT : h.GetValue());
     }
   }
 

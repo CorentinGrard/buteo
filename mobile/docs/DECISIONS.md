@@ -1158,7 +1158,7 @@ the whole world shows.
   lies under the relief and can be a shade off the regions' sea.
 
 ## D44 — The terrain as tiles, joined on the phone, one distance for map and terrain
-**Status:** Accepted in principle (2026-12-02), the joining proved; not built. Replaces D41's country files
+**Status:** Accepted, built (2026-12-02); the tiles not published yet. Replaces D41's country files
 
 The pilot (2026-12-02): a tile system for the terrain like the map's, a
 setting of the distance to fetch, and a confirmation with the size, "that
@@ -1180,11 +1180,31 @@ smallest box gives Grenoble the Swiss file, 22 km from its edge.
   4,521,984 heights exactly, and no height in any of the 85 tiles without
   terrain, from the overview before tiles load and from the tiles after.
   38 kB a tile there: about 7.5 MB for 150 km in the Alps.
-- Not proved: the phone (it keeps 128 tiles loaded, not 512), the glide
-  range and the relief beside "no terrain", the joining in Kotlin, the
-  heights in a file across the antimeridian.
+- Server: `mobile/tools/terrain_tiles.py`, blocks of 64 by 64 tiles, each a
+  PMTiles file (zoom 11, the grid's numbers) read by range like the map's
+  (`MapPlan`, `TileStore`).  In a block, a tile not in the file is the sea
+  (0 m); outside the blocks nothing is known.  Block 13-3 (49.1 to 35.4 N,
+  2.5 W to 11.2 E): 80 MB, one minute.  Europe is 24 blocks
+  (`.github/workflows/terrain-tiles.yml`, not run yet).
+- Phone: `TerrainTiles.kt`.  The tiles are in `XCSoarData/terrain-tiles`,
+  apart from the map's; the file made of them is `maps/terrain-tiles-*.xcm`,
+  a new name at each change (the core reads the one in use), the earlier
+  one and D41's country files deleted.  `TerrainTilesTest` joins the bytes
+  `terrain_tiles.py` joins, and the core reads their heights
+  (`TestTerrainFile`).  Joined on the ground only: loading a file of 400 km
+  holds the core for 9.5 s on the OnePlus 6 (cached for the next starts).
+- On the OnePlus 6: 150 km is 4.9 MB at Montpellier; 400 km, 26 MB more.
+- Beside "no terrain": the glide range takes the terrain's end as a file's
+  (read in `Intersection.cpp`, not flown); the relief is at sea level, and
+  shows a line there.  A glider over "no terrain" within the file's box is
+  not over its edge: `FirstIntersection` takes it as blocked at once.
+- Not served: a flight across 180 E.  Without a position nothing comes
+  (D41 took the country's file).
 - "Download around you": one distance for map and terrain (150 km by
   default).  With a route, the route and 50 km.  A confirmation with the
   size: on mobile data under Ask, on Wi-Fi only above 50 MB.
-- The coverage check (`xcs_data_coverage`) tests the file's box: it must
-  look at the tiles instead.
+  "Not now" on another distance takes the former one back; on Wi-Fi it is
+  not asked again near there until the app starts again.
+- The coverage check looks at the tiles of Buteo's file (an entry in it
+  lists them); `xcs_data_coverage` tests the box of the pilot's files.
+- The map's fetched tiles may take 1 GB (500 MB before).

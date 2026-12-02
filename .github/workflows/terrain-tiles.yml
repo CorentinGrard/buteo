@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The terrain tiles (mobile/docs/DECISIONS.md D44).  By hand, not on a
+# schedule: the Copernicus DEM does not change, so the blocks only need
+# making again when mobile/tools/terrain_tiles.py makes them differently
+# (then bump its DATA_DATE).
+#
+# Each block of the box (one job a block) is made from the Copernicus
+# GLO-90 tiles and published, with terrain-tiles.json, the index Buteo
+# reads, in the release "maps" beside the vector map's regions:
+# https://github.com/<this repository>/releases/download/maps/terrain-tiles.json
+#
+# Actions -> terrain-tiles -> Run workflow, with a box: west south east
+# north, degrees.  The published index keeps the blocks outside the box.
+
+name: terrain-tiles
+
+on:
+  workflow_dispatch:
+    inputs:
+      box:
+        description: 'West south east north'
+        required: false
+        default: '-25 34 45 72'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terrain-tiles
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      blocks: ${{ steps.plan.outputs.blocks }}
+    steps:
+      - name: Checkout the tools
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            mobile/tools/map_regions.py
+            mobile/tools/terrain_regions.py
+            mobile/tools/terrain_tiles.py
+          sparse-checkout-cone-mode: false
+
+      - run: python3 -m venv .venv && .venv/bin/pip install pillow
+
+      - name: The blocks, one job each
+        id: plan
+        env:
+          BOX: ${{ inputs.box }}
+        run: |
+          read -r west south east north <<< "${BOX:--25 34 45 72}"
+          # the numbers may be negative: not options
+          echo "blocks=$(.venv/bin/python mobile/tools/terrain_tiles.py plan -- \
+            "$west" "$south" "$east" "$north")" >> "$GITHUB_OUTPUT"
+
+  block:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        block: ${{ fromJSON(needs.prepare.outputs.blocks) }}
+    steps:
+      - name: Checkout the tools
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            mobile/tools/map_regions.py
+            mobile/tools/terrain_regions.py
+            mobile/tools/terrain_tiles.py
+          sparse-checkout-cone-mode: false
+
+      - name: The tools' programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenjp2-tools
+          python3 -m venv .venv
+          .venv/bin/pip install pillow
+
+      - name: Make the block and its index
+        run: |
+          .venv/bin/python mobile/tools/terrain_tiles.py build "${{ matrix.block }}" out
+          .venv/bin/python mobile/tools/terrain_tiles.py index out > "index-${{ matrix.block }}.json"
+          ls -l out >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the block
+        run: gh release upload maps out/*.pmtiles --clobber --repo "$GITHUB_REPOSITORY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: index-${{ matrix.block }}
+          path: index-${{ matrix.block }}.json
+
+  index:
+    needs: [prepare, block]
+    # also when a block failed: it stays as last published
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout the tools
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            mobile/tools/map_regions.py
+            mobile/tools/terrain_regions.py
+            mobile/tools/terrain_tiles.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: index-*
+          merge-multiple: true
+
+      - run: python3 -m venv .venv && .venv/bin/pip install pillow
+
+      - name: Publish the index
+        run: |
+          gh release download maps --repo "$GITHUB_REPOSITORY" --pattern terrain-tiles.json \
+            --output previous.json || true
+          .venv/bin/python mobile/tools/terrain_tiles.py merge index-*.json \
+            --previous previous.json > terrain-tiles.json
+          gh release upload maps terrain-tiles.json --clobber --repo "$GITHUB_REPOSITORY"

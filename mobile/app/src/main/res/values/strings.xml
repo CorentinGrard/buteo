@@ -132,6 +132,13 @@
     <!-- %1$s: a size, "12 MB" -->
     <string name="preflight_map_to_get">Downloads by itself: %1$s</string>
     <string name="preflight_map_ask">Map missing: %1$s</string>
+    <string name="preflight_terrain_ask">Terrain missing: %1$s</string>
+    <string name="preflight_terrain_tiles">Terrain downloaded for flights</string>
+    <string name="preflight_terrain_suggestion">Buteo\'s terrain covers the flight, in place of this file: %1$s</string>
+    <string name="offer_around">Map and terrain, %1$s around you</string>
+    <string name="offer_route">Map and terrain along the route</string>
+    <string name="offer_size">To download: %1$s</string>
+    <string name="offer_held">Already on the phone: %1$s</string>
     <string name="preflight_map_needs_wifi">Map missing: connect to Wi-Fi</string>
     <string name="preflight_map_unknown">Map missing: check again later</string>
     <!-- %1$s: a date -->
@@ -160,11 +167,14 @@
     <string name="preflight_downloading">Downloading %1$s…</string>
     <string name="preflight_automatic">On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open.</string>
     <!-- the map before a flight on mobile data and other metered networks -->
-    <string name="map_mobile_data">Map on mobile data</string>
+    <string name="map_distance">Download around you (%1$s)</string>
+    <string name="map_distance_detail">How far the map and the terrain are downloaded without a route. With a route they follow it.</string>
+    <string name="map_distance_sizing">Working out the size…</string>
+    <string name="map_mobile_data">Map and terrain on mobile data</string>
     <string name="map_mobile_data_ask">Ask</string>
     <string name="map_mobile_data_always">Always</string>
     <string name="map_mobile_data_never">Never</string>
-    <string name="map_mobile_data_ask_detail">The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself.</string>
+    <string name="map_mobile_data_ask_detail">The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself; above 50 MB it asks.</string>
     <string name="map_mobile_data_always_detail">The map for the flight comes by itself, before the flight, on any network.</string>
     <string name="map_mobile_data_never_detail">The map comes on Wi-Fi only.</string>
     <!-- %1$s: a time of day -->

@@ -47,6 +47,12 @@ fun vectorMapStyle(json: String, offline: OfflineMap?): String {
             .put("maxzoom", offline.maxZoom)
             .put("bounds", JSONArray().put(b[0]).put(b[1]).put(b[2]).put(b[3]))
     }
+    // MapLibre keeps the relief's tiles for minutes: not those of another
+    // terrain file, when the map opens again for it
+    style.getJSONObject("sources").optJSONObject("dem")?.let { dem ->
+        val tiles = dem.getJSONArray("tiles")
+        tiles.put(0, "${tiles.getString(0)}?opened=${System.currentTimeMillis()}")
+    }
     addRecentTrail(style)
     return style.toString()
 }
