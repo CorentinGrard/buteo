@@ -1017,6 +1017,12 @@ page, checklists, a widget, a message after landing away).
 
 ## Log
 
+- 2026-12-02 — The map before a flight is the flight's tiles (D31 amended), with
+  "Map on mobile data" Ask/Always/Never; tried on the OnePlus 6 against the
+  server: Wi-Fi, each choice on a metered network, Wi-Fi lost midway and resumed.
+  A world overview would add 5.7 MB (zooms 0-4), 14 MB (0-5) or 42 MB (0-6).
+  Next: the overview, then filling holes in flight after a battery test.
+
 - 2026-12-02 — The pilot: "add on the replay tile a speed (x1,2,5,10...)
   button, next to the sliding bar."  The speed button the slider's bar
   dropped on 2026-11-27 ("10x always") is back, on the slider's own row:

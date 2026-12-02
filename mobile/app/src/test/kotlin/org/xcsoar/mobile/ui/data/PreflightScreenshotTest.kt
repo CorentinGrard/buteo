@@ -10,12 +10,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.xcsoar.mobile.FlightData
+import org.xcsoar.mobile.MapFetch
 import org.xcsoar.mobile.core.DataCheck
 import org.xcsoar.mobile.core.DataDownload
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.DataKind
 import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
+import org.xcsoar.mobile.core.MapPlan
 import org.xcsoar.mobile.core.MapPoint
 import org.xcsoar.mobile.core.PreflightCheck
 import org.xcsoar.mobile.core.TaskOutline
@@ -51,6 +53,23 @@ class PreflightScreenshotTest {
                               suggestion = airports),
                 ))),
                 FlightData.State(downloading = FlightData.Progress("Bourgogne", 0.4f)),
+                {}, {}, {})
+        }
+    }
+
+    /** On mobile data: the flight's tiles and their size, to download or not. */
+    @Test
+    fun mapOnMobileData() = captureRoboImage("src/test/screenshots/preflight_map_ask.png") {
+        XcsTheme(dark = false) {
+            PreflightContent(
+                PreflightState(PreflightCheck(area, listOf(
+                    DataCheck(DataKind.VECTOR_MAP, listOf("fetched-2026-11-24", "rhone-alpes"),
+                              ok = false, gap = true, gapNear = "Sagy", date = "2026-11-24",
+                              updates = listOf(DataDownload(
+                                  "map", "map", "", null, 12_400_000, "maps", null, "2026-11-24",
+                                  map = MapPlan.NOTHING))),
+                ))),
+                FlightData.State(mapFetch = MapFetch.ASK),
                 {}, {}, {})
         }
     }

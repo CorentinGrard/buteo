@@ -117,6 +117,9 @@ class MapPlan internal constructor(
     val noDownload get() = ranges.isEmpty()
 
     companion object {
+        /** For tests and previews. */
+        val NOTHING = MapPlan(emptyList(), emptyMap())
+
         /** A request that also reads the tiles between two close ones is cheaper than two. */
         private const val MAX_GAP = 64 shl 10
         private const val MAX_RANGE = 2 shl 20

@@ -20,6 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,9 +60,14 @@ fun PreflightScreen(viewModel: PreflightViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
-    // a download ended: what it changed
+    // a download ended: what it changed (not on opening: it would cancel
+    // the refresh, and the automatic downloads that follow it)
     val downloading = downloads.downloading != null
-    LaunchedEffect(downloading) { if (!downloading) viewModel.recheck() }
+    var wasDownloading by remember { mutableStateOf(false) }
+    LaunchedEffect(downloading) {
+        if (wasDownloading && !downloading) viewModel.recheck()
+        wasDownloading = downloading
+    }
     BackHandler(onBack = onBack)
     PreflightContent(state, downloads, onBack,
                      onCheckAgain = { viewModel.refresh(fresh = true) },
