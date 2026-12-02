@@ -1,0 +1,5 @@
+- Your local field on top of the flight screen: distance, bearing and margin on your safety glide ratio, easy to change
+- The next point of your circuit above it, when you have one
+- The map under the track on a recorded flight's page
+- A smoother map in the thermal
+- Quick settings cut to two; the rest on a Display page

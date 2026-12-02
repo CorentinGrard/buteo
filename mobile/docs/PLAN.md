@@ -1017,6 +1017,12 @@ page, checklists, a widget, a message after landing away).
 
 ## Log
 
+- 2026-12-02 (evening) — The pilot: "create a new release with this
+  code".  Buteo 1.5.0: the circuit and the local field on top (D40), the
+  map under a recorded flight (D39), the two quick settings and the
+  Display page, the smoother map (mobile/docs/releases/v1.5.0.md).  Both
+  phones ran the build before the tag: the Pixel 7 and the Redmi 5.
+
 - 2026-12-02 — The pilot: "I don't like the 2 card on top of the UI ...
   the bottom one need to be the current local ... calculating our margin
   and being glide rate of it ... also need to be changed easily.  The
