@@ -586,6 +586,11 @@ TestEraseFile()
   ok1(waypoints.LookupName("User") != nullptr);
   ok1(waypoints.GetHome() == user);
 
+  /* no home any more, neither flagged nor remembered */
+  waypoints.ClearHome();
+  ok1(waypoints.GetHome() == nullptr);
+  ok1(waypoints.FindHome() == nullptr);
+
   ok1(waypoints.SetHome(id1));
   waypoints.EraseFile(WaypointOrigin::PRIMARY, 1);
   ok1(waypoints.GetHome() == nullptr);
@@ -601,7 +606,7 @@ main(int argc, char** argv)
   if (!ParseArgs(argc, argv))
     return 0;
 
-  plan_tests(52 + 9 + 6 + 17 + 6 + 20);
+  plan_tests(52 + 9 + 6 + 17 + 6 + 22);
 
   Waypoints waypoints;
   GeoPoint center(Angle::Degrees(51.4), Angle::Degrees(7.85));

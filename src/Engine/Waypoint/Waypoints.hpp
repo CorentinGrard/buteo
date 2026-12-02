@@ -248,6 +248,12 @@ public:
   bool SetHome(unsigned id) noexcept;
 
   /**
+   * Forget the home waypoint: it is no longer flagged as home, and
+   * GetHome() returns nullptr.
+   */
+  void ClearHome() noexcept;
+
+  /**
    * Look up waypoint by ID.
    *
    * @param id Id of waypoint to find in internal tree

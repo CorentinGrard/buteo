@@ -216,6 +216,17 @@ Waypoints::SetHome(const unsigned id) noexcept
   return true;
 }
 
+void
+Waypoints::ClearHome() noexcept
+{
+  if (home == nullptr)
+    return;
+
+  Waypoint &wp = const_cast<Waypoint &>(*home);
+  wp.flags.home = false;
+  home = nullptr;
+}
+
 WaypointPtr
 Waypoints::LookupId(const unsigned id) const noexcept
 {
