@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+import java.net.URI
+import java.security.MessageDigest
 import javax.inject.Inject
 
 plugins {
@@ -48,6 +50,9 @@ android {
             ?: "https://github.com/CorentinGrard/buteo/releases/download/maps/terrain.json"
         buildConfigField("String", "TERRAIN_REGIONS_URL", "\"$terrainRegionsUrl\"")
     }
+
+    // the overview's tiles are read where they are in the APK
+    androidResources { noCompress += "pmtiles" }
 
     buildFeatures {
         compose = true
@@ -192,6 +197,67 @@ val upstreamJava = tasks.register<CopyIntoGenerated>("upstreamJava") {
         "BatteryReceiver",
     ).map { xcsoarRoot.file("android/src/$it.java") })
     subDirectory.set("org/xcsoar")
+}
+
+/**
+ * The map's overview of the world (mobile/docs/DECISIONS.md D43), too big
+ * for git: downloaded once into Gradle's caches, checked by its SHA-256.
+ */
+abstract class WorldOverview : DefaultTask() {
+    @get:Input
+    abstract val url: Property<String>
+
+    @get:Input
+    abstract val sha256: Property<String>
+
+    @get:Internal
+    abstract val cacheDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    private fun hash(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 16)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    @TaskAction
+    fun fetch() {
+        val cache = cacheDir.get().asFile.apply { mkdirs() }
+        val kept = cache.resolve(url.get().substringAfterLast('/'))
+        if (!kept.exists() || hash(kept) != sha256.get()) {
+            val part = cache.resolve(kept.name + ".part")
+            val connection = URI(url.get()).toURL().openConnection()
+            connection.connectTimeout = 30_000
+            connection.readTimeout = 60_000
+            connection.getInputStream().use { input ->
+                part.outputStream().use { input.copyTo(it) }
+            }
+            val found = hash(part)
+            if (found != sha256.get()) {
+                part.delete()
+                throw GradleException("${url.get()}: SHA-256 $found, not ${sha256.get()}")
+            }
+            kept.delete()
+            check(part.renameTo(kept)) { "$part: cannot rename" }
+        }
+        kept.copyTo(outputDir.get().asFile.resolve("overview.pmtiles"), overwrite = true)
+    }
+}
+
+/* made by "map_regions.py overview"; a new one gets a new name */
+val worldOverview = tasks.register<WorldOverview>("worldOverview") {
+    url.set("https://github.com/CorentinGrard/buteo/releases/download/maps/overview-20261202.pmtiles")
+    sha256.set("ea0dd06602de91829289081a1ecc922bfcee9c21dd0a4190ad507f14ddb64bdf")
+    cacheDir.set(gradle.gradleUserHomeDir.resolve("caches/buteo"))
 }
 
 /** A recorded flight for the end-to-end tests to replay (the l5 app only). */
@@ -346,6 +412,7 @@ androidComponents {
         if (variant.buildType == "l5")
             variant.sources.assets?.addGeneratedSourceDirectory(demoFlight,
                                                                 CopyIntoGenerated::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(worldOverview, WorldOverview::outputDir)
         val core = if (variant.buildType == "debug") nativeCoreDebug else nativeCoreRelease
         variant.sources.jniLibs?.addGeneratedSourceDirectory(core, NativeCoreLibrary::outputDir)
         variant.sources.res?.addGeneratedSourceDirectory(coreDrawables, CoreDrawables::outputDir)

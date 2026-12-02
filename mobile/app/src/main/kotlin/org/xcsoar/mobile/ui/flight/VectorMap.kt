@@ -787,7 +787,7 @@ fun VectorMap(
     val context = LocalContext.current
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapNetwork.install()
+        MapNetwork.install(context)
         MapView(context).apply { onCreate(null) }
     }
     MapNetwork.terrain = terrain

@@ -35,6 +35,8 @@ class PmTiles private constructor(
     val file: File,
     private val channel: FileChannel,
     private val header: ByteBuffer,
+    /** where the tiles' file begins in [channel] */
+    private val base: Long,
 ) : Closeable {
     val minZoom = header.get(100).toInt() and 0xFF
     val maxZoom = header.get(101).toInt() and 0xFF
@@ -141,7 +143,7 @@ class PmTiles private constructor(
         if (length < 0 || length > MAX_READ) throw IOException("$file: $length bytes at $offset")
         val buffer = ByteBuffer.allocate(length)
         while (buffer.hasRemaining())
-            if (channel.read(buffer, offset + buffer.position()) < 0)
+            if (channel.read(buffer, base + offset + buffer.position()) < 0)
                 throw EOFException("$file: ends before ${offset + length}")
         return buffer.array()
     }
@@ -235,17 +237,24 @@ class PmTiles private constructor(
         private const val MAX_READ = 64 shl 20
 
         /** The file's tiles, or an exception when it is not PMTiles version 3. */
-        fun open(file: File): PmTiles {
-            val channel = FileChannel.open(file.toPath(), StandardOpenOption.READ)
+        fun open(file: File): PmTiles =
+            open(file, FileChannel.open(file.toPath(), StandardOpenOption.READ), 0)
+
+        /**
+         * The same, of a file that begins at [base] in [channel] (an
+         * asset in the app's APK); [file] only names it.  Closes
+         * [channel] when it is not one.
+         */
+        fun open(file: File, channel: FileChannel, base: Long): PmTiles {
             try {
                 val header = ByteBuffer.allocate(127).order(ByteOrder.LITTLE_ENDIAN)
                 while (header.hasRemaining())
-                    if (channel.read(header, header.position().toLong()) < 0)
+                    if (channel.read(header, base + header.position()) < 0)
                         throw EOFException("$file: no PMTiles header")
                 val magic = String(header.array(), 0, 7, Charsets.US_ASCII)
                 if (magic != "PMTiles" || header.get(7).toInt() != 3)
                     throw IOException("$file: not PMTiles version 3")
-                return PmTiles(file, channel, header)
+                return PmTiles(file, channel, header, base)
             } catch (e: Exception) {
                 channel.close()
                 throw e

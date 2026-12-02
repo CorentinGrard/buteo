@@ -1127,3 +1127,32 @@ needed."
   another height is not taken.  Not tested: the live take-off (needs a GPS), the profile written.
 - Not done: asking the pilot (a toast "Local field: Corowa") when it
   changes; a take-off from a strip that is in no file.
+
+## D43 — An overview of the world in the app, under the regions
+**Status:** Accepted (2026-12-02, the pilot: up to 42 MB)
+
+The map is never blank: where the phone has no tile (D31), a coarse map of
+the whole world shows.
+
+- `map_regions.py overview` takes zooms 0 to 7 of Protomaps' planet with
+  only what the overview draws: water, forest and glacier cover, country
+  borders, motorways.  39.6 MB (the regions' layers to zoom 6 were 41.6 MB,
+  most of it land use).  No labels: they would take the place of the
+  regions' ones, covered or not.
+- It is a source of its own, not a region: a file of zoom 7 in
+  XCSoarData/maps would cap the whole map at 7, and the pre-flight check
+  must not take it for coverage.  MapLibre enlarges its tiles.
+- Its layers lie right over the background.  Over them the regions' land
+  ("earth") is an opaque fill of the background's colour, and their water
+  over that, so nothing of the overview shows where there is a region tile.
+- The file is stored uncompressed in the APK and read in place
+  (`PmTiles.open(file, channel, base)`): the app is 40 MB larger, not 80.
+- Not in git (40 MB at each change): the build's `worldOverview` task
+  downloads it from the release "maps" once, into ~/.gradle/caches/buteo,
+  and checks its SHA-256.  A new overview gets a new name; upload it before
+  pushing the build that names it.
+- OnePlus 6, 2026-12-02: a covered area is the same to the pixel as before;
+  CPU during a 10x replay there 3 % higher (3221 to 3310 ticks in 40 s,
+  two runs each); the Australian replay, blank before, has coast, forest
+  and roads.  Not measured: frame rate, memory.  Known: the overview's sea
+  lies under the relief and can be a shade off the regions' sea.

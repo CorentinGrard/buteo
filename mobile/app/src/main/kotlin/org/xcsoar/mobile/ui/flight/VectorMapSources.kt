@@ -3,6 +3,9 @@
 
 package org.xcsoar.mobile.ui.flight
 
+import android.content.Context
+import android.content.res.AssetFileDescriptor
+import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.util.Log
 import kotlinx.coroutines.runBlocking
@@ -19,7 +22,10 @@ import org.json.JSONObject
 import org.maplibre.android.MapLibre
 import org.maplibre.android.module.http.HttpRequestUtil
 import org.xcsoar.mobile.core.OfflineMap
+import org.xcsoar.mobile.core.PmTiles
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
 
 private const val TAG = "VectorMap"
@@ -27,8 +33,9 @@ private const val TAG = "VectorMap"
 /**
  * The vector map's style: its tiles come only from the region files on
  * the phone ([OfflineMap], answered by [MapNetwork]): Protomaps'
- * basemap (schema 4) cut by region (D31).  Without any, the map has the
- * relief and the core's layers on a blank ground.  The fonts are in the
+ * basemap (schema 4) cut by region (D31).  Where they have no tile, the
+ * world's overview in the app shows (D43).  The detailed land is drawn
+ * opaque over the overview, which is too coarse to show under it.  The fonts are in the
  * app and the relief comes from the core's terrain.
  */
 fun vectorMapStyle(json: String, offline: OfflineMap?): String {
@@ -80,6 +87,17 @@ object MapNetwork {
     /** The region files' tiles, answered here too. */
     const val TILES_HOST = "tiles.buteo.invalid"
 
+    /** The overview's tiles, too. */
+    const val OVERVIEW_HOST = "overview.buteo.invalid"
+    /** The overview in the app's assets (the build's worldOverview task). */
+    private const val OVERVIEW_ASSET = "overview.pmtiles"
+
+    /** The overview, open as long as the app runs; null: the build has none. */
+    @Volatile
+    private var overview: PmTiles? = null
+    /** holds the asset open: its descriptor is the overview's */
+    private var overviewAsset: AssetFileDescriptor? = null
+
     /** The region files on the phone, null without. */
     @Volatile
     var offline: OfflineMap? = null
@@ -96,9 +114,10 @@ object MapNetwork {
 
     /** After MapLibre.getInstance(). */
     @Synchronized
-    fun install() {
+    fun install(context: Context) {
         if (installed) return
         installed = true
+        openOverview(context.assets)
         // MapLibre stops asking without a network, the relief's tiles too
         MapLibre.setConnected(true)
         val dispatcher = Dispatcher().apply { maxRequestsPerHost = 20 }  // MapLibre's own
@@ -108,7 +127,10 @@ object MapNetwork {
                 val request = chain.request()
                 when {
                     request.url.host == TERRAIN_HOST -> terrainTile(request)
-                    request.url.host == TILES_HOST -> regionTile(request)
+                    request.url.host == TILES_HOST ->
+                        vectorTile(request) { z, x, y -> offline?.tile(z, x, y) }
+                    request.url.host == OVERVIEW_HOST ->
+                        vectorTile(request) { z, x, y -> overview?.tile(z, x, y) }
                     inFlight -> throw IOException("no network for the map in flight")
                     else -> chain.proceed(request)
                 }
@@ -116,21 +138,35 @@ object MapNetwork {
             .build())
     }
 
-    /** /{z}/{x}/{y}.pbf from the first region file that has it; none: no content. */
-    private fun regionTile(request: Request): Response {
+    /** Read where it is in the APK, where it is not compressed. */
+    private fun openOverview(assets: AssetManager) {
+        try {
+            val asset = assets.openFd(OVERVIEW_ASSET)
+            overviewAsset = asset
+            // not the asset's own stream: its channel may count from the asset's beginning
+            overview = PmTiles.open(File(OVERVIEW_ASSET),
+                                    FileInputStream(asset.fileDescriptor).channel,
+                                    asset.startOffset)
+        } catch (e: IOException) {
+            Log.w(TAG, "no overview", e)
+        }
+    }
+
+    /** /{z}/{x}/{y}.pbf from [find]; none: no content. */
+    private fun vectorTile(request: Request, find: (Int, Int, Int) -> ByteArray?): Response {
         val path = request.url.pathSegments
         val zoom = path.getOrNull(0)?.toIntOrNull()
         val x = path.getOrNull(1)?.toIntOrNull()
         val y = path.getOrNull(2)?.removeSuffix(".pbf")?.toIntOrNull()
         val tile = try {
-            if (zoom != null && x != null && y != null) offline?.tile(zoom, x, y) else null
+            if (zoom != null && x != null && y != null) find(zoom, x, y) else null
         } catch (e: Exception) {
             // a file replaced or closed under the map: drawn without the tile
             Log.w(TAG, "tile $zoom/$x/$y", e)
             null
         }
         val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-        if (tile == null)
+        if (tile == null || tile.isEmpty())
             return response.code(204).message("No tile")
                 .body(ByteArray(0).toResponseBody(null)).build()
         return response.code(200).message("OK")

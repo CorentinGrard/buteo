@@ -4,6 +4,11 @@
   "glyphs": "asset://glyphs/{fontstack}/{range}.pbf",
   "transition": {"duration": 0, "delay": 0},
   "sources": {
+    "overview": {
+      "type": "vector",
+      "tiles": ["https://overview.buteo.invalid/{z}/{x}/{y}.pbf"],
+      "maxzoom": 7
+    },
     "osm": {
       "type": "vector",
       "tiles": ["https://tiles.buteo.invalid/{z}/{x}/{y}.pbf"],
@@ -27,6 +32,31 @@
   },
   "layers": [
     {"id": "background", "type": "background", "paint": {"background-color": "#eef0ea"}},
+
+    {"id": "overview-wood", "type": "fill", "source": "overview", "source-layer": "landcover",
+     "filter": ["==", ["get", "kind"], "forest"],
+     "paint": {"fill-antialias": false, "fill-color": "#d6e2cc", "fill-opacity": 0.7}},
+    {"id": "overview-ice", "type": "fill", "source": "overview", "source-layer": "landcover",
+     "filter": ["==", ["get", "kind"], "glacier"],
+     "paint": {"fill-antialias": false, "fill-color": "#f7fafb"}},
+    {"id": "overview-water", "type": "fill", "source": "overview", "source-layer": "water",
+     "filter": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false],
+     "paint": {"fill-antialias": false, "fill-color": "#b3d0ea"}},
+    {"id": "overview-waterway", "type": "line", "source": "overview", "source-layer": "water",
+     "filter": ["match", ["geometry-type"], ["LineString", "MultiLineString"], true, false],
+     "paint": {"line-color": "#8cb9df",
+               "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.6, 12, 1.6, 14, 2.4]}},
+    {"id": "overview-motorway", "type": "line", "source": "overview", "source-layer": "roads",
+     "minzoom": 5,
+     "filter": ["==", ["get", "kind"], "highway"],
+     "paint": {"line-color": "#a19a8d",
+               "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 10, 1.4, 14, 2.8]}},
+    {"id": "overview-border", "type": "line", "source": "overview", "source-layer": "boundaries",
+     "filter": ["==", ["get", "kind"], "country"],
+     "paint": {"line-color": "#8a857c", "line-width": 1.2, "line-dasharray": [4, 2]}},
+    {"id": "earth", "type": "fill", "source": "osm", "source-layer": "earth",
+     "filter": ["match", ["geometry-type"], ["Polygon", "MultiPolygon"], true, false],
+     "paint": {"fill-antialias": false, "fill-color": "#eef0ea"}},
 
     {"id": "landcover-wood", "type": "fill", "source": "osm", "source-layer": "landcover",
      "maxzoom": 8,

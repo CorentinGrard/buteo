@@ -20,6 +20,11 @@ Only the tiles a region needs are read, by HTTP ranges:
      map_regions.py cut https://build.protomaps.com/20261125.pmtiles \
        work/france-rhone-alpes.geojson out/france-rhone-alpes.pmtiles
 
+The overview of the world that the app has in it comes from the same map:
+
+     map_regions.py overview https://build.protomaps.com/20261202.pmtiles \
+       overview-20261202.pmtiles
+
 3. The index of the folder, with each region's outline:
 
      cp work/*.geojson out/ && \
@@ -57,6 +62,16 @@ LANDUSE_KINDS = {
     'forest', 'wood', 'glacier', 'residential', 'industrial', 'commercial',
     'bare_rock', 'scrub', 'sand', 'beach', 'wetland', 'aerodrome', 'runway',
     'taxiway', 'military', 'nature_reserve', 'national_park', 'protected_area',
+}
+# the overview of the world, in the app: what it draws where no region is
+# (no labels: they would push the regions' away), of the kinds listed;
+# None: every kind
+OVERVIEW_ZOOM = 7
+OVERVIEW_LAYERS = {
+    'water': None,
+    'landcover': {'forest', 'glacier'},
+    'boundaries': {'country'},
+    'roads': {'highway'},
 }
 # Geofabrik extracts with no ISO code on them or their parents
 COUNTRY_OF = {
@@ -368,6 +383,25 @@ def slim_layer(layer, kinds):
     return bytes(out)
 
 
+def slim_overview(tile):
+    """A gzipped vector tile with what the overview keeps of it."""
+    out = bytearray()
+    for n, w, layer, *_ in fields(gzip.decompress(tile)):
+        if n != 3 or w != 2:
+            continue
+        name = next((v.decode() for m, _, v, *_ in fields(layer) if m == 1), None)
+        if name not in OVERVIEW_LAYERS:
+            continue
+        if OVERVIEW_LAYERS[name]:
+            layer = slim_layer(layer, OVERVIEW_LAYERS[name])
+        if not any(m == 2 for m, *_ in fields(layer)):
+            continue
+        out.append(0x1A)
+        write_varint(out, len(layer))
+        out += layer
+    return gzip.compress(bytes(out), compresslevel=9, mtime=0)
+
+
 def slim(tile):
     """A gzipped vector tile with what the regions keep of it."""
     raw = gzip.decompress(tile)
@@ -503,6 +537,25 @@ def cut(source_path, outline_path, out_path, max_zoom=MAX_ZOOM):
     metadata['buteo:landuse'] = sorted(LANDUSE_KINDS)
     return write_pmtiles(out_path, source, [(t, slimmed[o]) for t, o, _ in tiles],
                          bounds, max_zoom, metadata)
+
+
+def overview(source_path, out_path, max_zoom=OVERVIEW_ZOOM):
+    source = PMTiles(source_path)
+    tiles = []
+    for z in range(source.min_zoom, max_zoom + 1):
+        for x in range(1 << z):
+            for y in range(1 << z):
+                found = source.find(z, x, y)
+                if found:
+                    tiles.append((tile_id(z, x, y), *found))
+    tiles.sort()
+    data_of = source.fetch((o, n) for _, o, n in tiles)
+    slimmed = {o: slim_overview(d) for o, d in data_of.items()}
+    metadata = source.metadata()
+    metadata['vector_layers'] = [v for v in metadata.get('vector_layers', [])
+                                 if v.get('id') in OVERVIEW_LAYERS]
+    return write_pmtiles(out_path, source, [(t, slimmed[o]) for t, o, _ in tiles],
+                         source.bounds, max_zoom, metadata)
 
 
 # --- the regions and the index -------------------------------------------
@@ -675,6 +728,10 @@ def main():
     p.add_argument('outline', help='.poly or .geojson')
     p.add_argument('output')
     p.add_argument('--maxzoom', type=int, default=MAX_ZOOM)
+    p = sub.add_parser('overview', help="the world's overview, in the app")
+    p.add_argument('source')
+    p.add_argument('output')
+    p.add_argument('--maxzoom', type=int, default=OVERVIEW_ZOOM)
     p = sub.add_parser('index', help='write regions.json for a folder of regions')
     p.add_argument('folder')
     p.add_argument('--titles', help='JSON file: region name -> title')
@@ -695,6 +752,10 @@ def main():
         tiles, size = cut(args.source, args.outline, args.output, args.maxzoom)
         print(f'{args.output}: {tiles} tiles, {size} bytes, {time.time() - start:.0f} s',
               file=sys.stderr)
+        return
+    if args.command == 'overview':
+        tiles, size = overview(args.source, args.output, args.maxzoom)
+        print(f'{args.output}: {tiles} tiles, {size} bytes', file=sys.stderr)
         return
     if args.command == 'merge':
         regions = []

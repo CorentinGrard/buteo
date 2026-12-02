@@ -42,7 +42,7 @@ fun StaticVectorMap(north: Double, west: Double, south: Double, east: Double,
     val context = LocalContext.current
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapNetwork.install()
+        MapNetwork.install(context)
         // a texture, not a surface: it is drawn inside a page that scrolls and
         // clips it, as a surface under a rounded, scrolling parent is not
         MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true))

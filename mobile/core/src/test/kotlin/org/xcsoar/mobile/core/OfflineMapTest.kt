@@ -70,6 +70,20 @@ class OfflineMapTest {
             }
     }
 
+    /** As the overview is in the APK: other files before and after it. */
+    @Test
+    fun readsAFileWithinAnother() {
+        val tiles = mapOf(Tile(0, 0, 0) to "world".toByteArray(), Tile(1, 0, 0) to "a".toByteArray(),
+                          Tile(1, 1, 1) to "b".toByteArray(), Tile(2, 3, 1) to "c".toByteArray())
+        val inner = pmtiles("inner", tiles, leaves = true)
+        val apk = folder.newFile("app.apk")
+        apk.writeBytes(ByteArray(1003) { 7 } + inner.readBytes() + ByteArray(50) { 9 })
+        PmTiles.open(File("overview.pmtiles"), java.io.FileInputStream(apk).channel, 1003).use { p ->
+            for ((t, data) in tiles) assertArrayEquals("$t", data, p.tile(t.z, t.x, t.y))
+            assertNull(p.tile(1, 1, 0))
+        }
+    }
+
     @Test
     fun refusesWhatIsNotPmTiles() {
         val file = folder.newFile("other.pmtiles").apply { writeText("SQLite format 3") }
