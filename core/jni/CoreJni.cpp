@@ -638,6 +638,13 @@ Java_org_xcsoar_mobile_NativeCore_nativeGotoWaypoint(JNIEnv *, jclass,
   return xcs_goto_waypoint(ToCore(core), id);
 }
 
+JNIEXPORT jint JNICALL
+Java_org_xcsoar_mobile_NativeCore_nativeHomeSet(JNIEnv *, jclass,
+                                                jlong core, jint id)
+{
+  return xcs_home_set(ToCore(core), id);
+}
+
 JNIEXPORT jstring JNICALL
 Java_org_xcsoar_mobile_NativeCore_nativeRepositoryList(JNIEnv *env, jclass,
                                                        jstring path)

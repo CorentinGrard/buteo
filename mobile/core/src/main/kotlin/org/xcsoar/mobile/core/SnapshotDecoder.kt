@@ -14,7 +14,7 @@ import java.nio.ByteOrder
  */
 object SnapshotDecoder {
     const val API_VERSION = 1
-    const val SIZE = 528
+    const val SIZE = 624
 
     // xcs_flight_snapshot field offsets
     private const val STRUCT_SIZE = 0
@@ -73,6 +73,12 @@ object SnapshotDecoder {
     private const val ALTERNATE_ID = 456
     private const val ALTERNATE_NAME = 464
     private const val ALTERNATE_NAME_SIZE = 64
+    private const val HOME_DISTANCE = 528
+    private const val HOME_BEARING = 536
+    private const val HOME_ALTITUDE_DIFFERENCE = 544
+    private const val HOME_ID = 552
+    private const val HOME_NAME = 560
+    private const val HOME_NAME_SIZE = 64
 
     // XCS_VALID_* bits
     const val VALID_TIME = 1 shl 0
@@ -103,6 +109,7 @@ object SnapshotDecoder {
     const val VALID_NEXT_ARRIVAL = 1 shl 25
     const val VALID_THERMAL = 1 shl 26
     const val VALID_ALTERNATE = 1 shl 27
+    const val VALID_HOME = 1 shl 28
 
     // XCS_FLAG_* bits
     const val FLAG_GPS_REAL = 1 shl 0
@@ -193,6 +200,15 @@ object SnapshotDecoder {
                           readCString(b, base + ALTERNATE_NAME, ALTERNATE_NAME_SIZE),
                           d(ALTERNATE_DISTANCE), d(ALTERNATE_BEARING),
                           d(ALTERNATE_ALTITUDE_DIFFERENCE)) else null,
+            // chosen: the name at once; where it is once there is a fix
+            home = readCString(b, base + HOME_NAME, HOME_NAME_SIZE)
+                .takeIf { it.isNotEmpty() }
+                ?.let {
+                    Home(b.getInt(base + HOME_ID), it,
+                         ifValid(VALID_HOME, HOME_DISTANCE),
+                         ifValid(VALID_HOME, HOME_BEARING),
+                         ifValid(VALID_HOME, HOME_ALTITUDE_DIFFERENCE))
+                },
             gpsReal = flags and FLAG_GPS_REAL != 0,
             flying = flags and FLAG_FLYING != 0,
             circling = flags and FLAG_CIRCLING != 0,

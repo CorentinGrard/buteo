@@ -82,7 +82,9 @@ class TranslationsTest {
         val SAME_IN_FRENCH = setOf(
             "app_name", "auto", "mac_cready", "netto", "menu", "flight_mc_auto",
             // a field's page: "Code", "VAC LFLQ"
-            "field_code", "field_chart_open", "field_chart_page", "field_card_pages",
+            "field_code", "field_chart_open", "field_chart_page",
+            // the local field's tag
+            "home_tag",
             // a brand name
             "menu_map_xcsoar",
             // the same word, or XCSoar's own (po/fr.po) is the same

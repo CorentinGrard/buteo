@@ -12,9 +12,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.xcsoar.mobile.core.Alternate
 import org.xcsoar.mobile.core.FakeXcsoarCore
 import org.xcsoar.mobile.core.FinalGlide
+import org.xcsoar.mobile.core.Home
 import org.xcsoar.mobile.core.MapOrientation
 import org.xcsoar.mobile.core.NextWaypoint
 import org.xcsoar.mobile.core.ThermalBandInfo
@@ -46,26 +46,36 @@ class FlightScreenScreenshotTest {
         }
     }
 
-    /** The best field beside the next point, each way of the experiment. */
-    private fun withField(style: FieldCardStyle) = capture("field_${style.name.lowercase()}") {
+    /** The route's next point over the local field, in the glide cone. */
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-xxhdpi")
+    fun localField() = capture("local_field") {
         XcsTheme(dark = false) {
-            FlightContent(FakeXcsoarCore.syntheticState(120).copy(
-                              alternate = Alternate(7, "LF3852 Frontonas", 5350.0, 337.0, 182.0)),
-                          null, circling = false, {}, fieldCard = style)
+            FlightContent(FakeXcsoarCore.syntheticState(120), null, circling = false, {})
         }
     }
 
+    /** No route: the local field alone, out of the cone. */
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun fieldRows() = withField(FieldCardStyle.ROWS)
+    fun localFieldAlone() = capture("local_field_alone") {
+        XcsTheme(dark = true) {
+            FlightContent(FakeXcsoarCore.syntheticState(120).copy(
+                              next = null,
+                              home = Home(7, "LF3852 Frontonas", 8200.0, 91.0, -140.0)),
+                          null, circling = false, {})
+        }
+    }
 
+    /** No route and no local field chosen yet: the card asks for one. */
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun fieldPages() = withField(FieldCardStyle.PAGES)
-
-    @Test
-    @Config(qualifiers = "w390dp-h844dp-xxhdpi")
-    fun fieldChip() = withField(FieldCardStyle.CHIP)
+    fun noLocalField() = capture("local_field_none") {
+        XcsTheme(dark = false) {
+            FlightContent(FakeXcsoarCore.syntheticState(120).copy(next = null, home = null),
+                          null, circling = false, {})
+        }
+    }
 
     @Test
     @Config(qualifiers = "w390dp-h844dp-xxhdpi")

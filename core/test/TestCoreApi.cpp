@@ -388,12 +388,12 @@ Count(const std::string &haystack, const char *needle)
 
 /** The first @p n waypoint ids of xcs_waypoints_search(). */
 static std::vector<unsigned>
-WaypointIds(xcs_core *core, unsigned n)
+WaypointIds(xcs_core *core, unsigned n, uint32_t filter = XCS_WAYPOINTS_ALL)
 {
   char buffer[16384];
   size_t length = 0;
   std::vector<unsigned> ids;
-  if (xcs_waypoints_search(core, nullptr, XCS_WAYPOINTS_ALL, n,
+  if (xcs_waypoints_search(core, nullptr, filter, n,
                            buffer, sizeof(buffer), &length) != XCS_OK)
     return ids;
 
@@ -646,6 +646,34 @@ TestTask(xcs_core *core)
   ok1(xcs_task_edit(core, XCS_TASK_COMMIT, 0, 0) == XCS_OK &&
       Count(TaskJson(core, XCS_TASK_ACTIVE), "\"waypoint_id\"") == 0);
 
+  xcs_set_data_file(core, XCS_DATA_MAP, nullptr);
+}
+
+/** The local field: XCSoar's home, named on every snapshot. */
+static void
+TestHome(xcs_core *core)
+{
+  ok1(xcs_home_set(nullptr, 1) == XCS_ERROR_INVALID_ARGUMENT);
+  ok1(xcs_home_set(core, 9999999) == XCS_ERROR_INVALID_ARGUMENT);
+
+  const auto map = std::filesystem::absolute(MAP).string();
+  xcs_set_data_file(core, XCS_DATA_MAP, map.c_str());
+  const auto landables = WaypointIds(core, 1, XCS_WAYPOINTS_LANDABLE);
+  if (landables.empty()) {
+    skip(2, 0, "no landable waypoint");
+  } else {
+    ok1(xcs_home_set(core, landables[0]) == XCS_OK);
+
+    bool named = false;
+    xcs_flight_snapshot s{};
+    for (unsigned i = 0; i < 30 && !named; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      s.struct_size = sizeof(s);
+      named = xcs_get_snapshot(core, &s) == XCS_OK &&
+        s.home_id == landables[0] && s.home_name[0] != '\0';
+    }
+    ok1(named);
+  }
   xcs_set_data_file(core, XCS_DATA_MAP, nullptr);
 }
 
@@ -2034,7 +2062,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4);
+  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4);
 
   Recorder recorder;
   TestCreateArguments(recorder);
@@ -2060,6 +2088,7 @@ main()
   TestStarted(core, recorder);
   TestDataFiles(core);
   TestTask(core);
+  TestHome(core);
   TestUnits(core);
   TestAirspaceOptions(core);
   TestSafety(core);

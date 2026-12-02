@@ -1017,6 +1017,20 @@ page, checklists, a widget, a message after landing away).
 
 ## Log
 
+- 2026-12-02 — The pilot: "I don't like the 2 card on top of the UI ...
+  the bottom one need to be the current local ... calculating our margin
+  and being glide rate of it ... also need to be changed easily.  The
+  second one must be our circuit if there is one.  If XCSoar backend
+  doesn't enable this, create it."  The top card is now the circuit's
+  next point (only with a route or a Go to) over the local field, XCSoar's
+  home, with its distance, bearing and margin on the safety glide ratio
+  (D40); the core gains `xcs_home_set` and `home_*` in the snapshot
+  (struct_size 624).  A button on the row, and "Set as local field" on a
+  field's page, change it.  D38's three ways and the Display page's Field
+  row are gone.  Redmi 5 replay near Montélimar: LOCAL Orgon 86.4 km
+  -1613 m, the same as its page; a Go to puts NEXT above it; a field
+  picked without a fix shows its name at once.
+
 - 2026-11-27 (night) — The pilot: "push and create a new minor
   release".  Buteo 1.4.0: the safety glide cone and the glide range,
   the field's page with its VAC and weather, VACs in the pre-flight

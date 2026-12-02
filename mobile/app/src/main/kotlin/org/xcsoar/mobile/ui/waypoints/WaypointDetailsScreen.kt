@@ -172,6 +172,19 @@ class WaypointDetailsViewModel(
         }
     }
 
+    /** The local field, the flight screen's top card: back to the map. */
+    fun setLocal(onDone: () -> Unit) {
+        val id = id ?: return
+        viewModelScope.launch {
+            try {
+                core.setHome(id)
+            } catch (e: Exception) {
+                Log.w("XCSoar", "local field $id", e)
+            }
+            onDone()
+        }
+    }
+
     /** "Set active" / "Set standby", named after the field, as upstream does. */
     fun setFrequency(slot: RadioSlot) {
         val details = stateFlow.value.details ?: return
@@ -206,7 +219,8 @@ fun WaypointDetailsScreen(
         if (state.chart is FieldChart.Ready) onOpenChart()
     }
     WaypointDetailsContent(state, { viewModel.goTo(onGoneTo) }, viewModel::setFrequency,
-                           viewModel::loadChart, onBack)
+                           viewModel::loadChart, onBack,
+                           onSetLocal = { viewModel.setLocal(onGoneTo) })
 }
 
 /**
@@ -221,6 +235,8 @@ fun WaypointDetailsContent(
     onFrequency: (RadioSlot) -> Unit,
     onChart: () -> Unit,
     onBack: () -> Unit,
+    /** make it the local field (a landable one) */
+    onSetLocal: () -> Unit = {},
 ) {
     val details = state.details
     PageLayout(bottom = if (details == null) null else {
@@ -242,6 +258,9 @@ fun WaypointDetailsContent(
         Text(details.name, color = XcsTheme.colors.text, fontSize = 22.sp,
              fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
         ValueList(rows(details))
+        if (details.landable)
+            ActionButton(stringResource(R.string.home_set), outlined = true,
+                         modifier = Modifier.fillMaxWidth(), onClick = onSetLocal)
 
         details.frequency?.let { frequency ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -95,63 +95,6 @@ fun FloatingCard(
     )
 }
 
-/**
- * The next waypoint: direction arrow, name, bearing, distance, and the
- * arrival height above (safe) or below (caution) the glide path.
- */
-@Composable
-fun NextWaypointCard(
-    next: NextWaypoint?,
-    modifier: Modifier = Modifier,
-    timeRemaining: Double? = null,
-    onClick: (() -> Unit)? = null,
-    elevated: Boolean = true,
-) {
-    val colors = XcsTheme.colors
-    val distance = Format.distance(next?.distance)
-    val bearing = Format.bearing(next?.bearing)
-    val arrival = Format.altitudeDifference(next?.altitudeDifference)
-    val noTarget = stringResource(R.string.flight_no_target)
-    val name = next?.name?.ifEmpty { null } ?: if (next == null) noTarget else Format.INVALID
-
-    FloatingCard(
-        modifier,
-        elevated = elevated,
-        onClick = onClick,
-        onClickLabel = stringResource(R.string.flight_choose_target),
-        description = when {
-            next == null -> noTarget
-            next.distance == null -> stringResource(R.string.flight_next_no_fix, name)
-            else -> stringResource(R.string.flight_next_spoken, name,
-                                   "${distance.text} ${distance.unit}", bearing.text,
-                                   "${arrival.text} ${arrival.unit}")
-        },
-    ) {
-        // no target: what a tap does, rather than dashes for nothing
-        if (next == null) {
-            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).heightIn(min = 40.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Image(painterResource(R.drawable.ic_menu_go_to), contentDescription = null,
-                      colorFilter = ColorFilter.tint(colors.textSecondary),
-                      modifier = Modifier.size(22.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(noTarget, color = colors.text, fontSize = 17.sp,
-                         fontWeight = FontWeight.Bold, maxLines = 1,
-                         overflow = TextOverflow.Ellipsis)
-                    if (onClick != null)
-                        Text(stringResource(R.string.flight_choose_target),
-                             color = colors.textSecondary, fontSize = 13.sp, maxLines = 1,
-                             overflow = TextOverflow.Ellipsis)
-                }
-                if (onClick != null) Chevron()
-            }
-            return@FloatingCard
-        }
-        NextRow(next, timeRemaining)
-    }
-}
-
 /** The next point's row: arrow, NEXT, bearing and ETE, name, distance, arrival. */
 @Composable
 internal fun NextRow(next: NextWaypoint, timeRemaining: Double?,

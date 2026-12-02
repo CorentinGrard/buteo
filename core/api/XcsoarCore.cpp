@@ -22,6 +22,7 @@
 #include "Waypoint/WaypointListBuilder.hpp"
 #include "Waypoint/WaypointList.hpp"
 #include "Waypoint/WaypointFilter.hpp"
+#include "Waypoint/WaypointGlue.hpp"
 #include "Formatter/AirspaceFormatter.hpp"
 #include "Engine/Airspace/AbstractAirspace.hpp"
 #include "Engine/Airspace/AirspaceWarning.hpp"
@@ -144,7 +145,10 @@ static_assert(offsetof(xcs_flight_snapshot, thermal_latitude) == 416);
 static_assert(offsetof(xcs_flight_snapshot, alternate_distance) == 432);
 static_assert(offsetof(xcs_flight_snapshot, alternate_id) == 456);
 static_assert(offsetof(xcs_flight_snapshot, alternate_name) == 464);
-static_assert(sizeof(xcs_flight_snapshot) == 528);
+static_assert(offsetof(xcs_flight_snapshot, home_distance) == 528);
+static_assert(offsetof(xcs_flight_snapshot, home_id) == 552);
+static_assert(offsetof(xcs_flight_snapshot, home_name) == 560);
+static_assert(sizeof(xcs_flight_snapshot) == 624);
 static_assert(offsetof(xcs_plane_details, max_takeoff_mass) == 56);
 static_assert(sizeof(xcs_plane_details) == 64);
 
@@ -509,6 +513,38 @@ FillSnapshot(xcs_flight_snapshot &s) noexcept
       CopyTruncateStringUTF8(std::span{s.alternate_name},
                              alternate.waypoint->name.c_str(),
                              sizeof(s.alternate_name) - 1);
+    }
+  }
+
+  /* the local field: XCSoar's home, counted as the waypoint's page
+     does (safety polar, arrival height, terrain in the way) */
+  s.home_id = 0;
+  s.home_name[0] = '\0';
+  const auto home = settings.poi.home_waypoint >= 0 &&
+    data_components->waypoints != nullptr
+    ? data_components->waypoints->LookupId(settings.poi.home_waypoint)
+    : nullptr;
+  if (home != nullptr) {
+    s.home_id = home->id;
+    CopyTruncateStringUTF8(std::span{s.home_name}, home->name.c_str(),
+                           sizeof(s.home_name) - 1);
+
+    if (basic.location_available) {
+      const auto reach =
+        CalculateWaypointReach(*home,
+                               &backend_components->glide_computer->GetProtectedRoutePlanner(),
+                               basic, calculated,
+                               settings.polar, settings.task);
+      if (reach.reachability != WaypointReachability::INVALID) {
+        const GeoVector vector(basic.location, home->location);
+        valid |= XCS_VALID_HOME;
+        s.home_distance = vector.distance;
+        s.home_bearing = vector.bearing.Degrees();
+        s.home_altitude_difference =
+          reach.result.terrain_valid == ReachResult::Validity::VALID
+          ? reach.result.terrain
+          : reach.result.direct;
+      }
     }
   }
 
@@ -2455,6 +2491,35 @@ xcs_goto_waypoint(xcs_core *core, uint32_t waypoint_id)
 
     /* the new target on the screen now, also without a GPS fix to
        recalculate with */
+    backend_components->calculation_thread->ForceTrigger();
+    return XCS_OK;
+  });
+}
+
+xcs_status
+xcs_home_set(xcs_core *core, uint32_t waypoint_id)
+{
+  if (core == nullptr)
+    return XCS_ERROR_INVALID_ARGUMENT;
+
+  return RunOnMain(*core, [waypoint_id]{
+    auto &waypoints = *data_components->waypoints;
+    const auto waypoint = waypoints.LookupId(waypoint_id);
+    if (waypoint == nullptr || !waypoint->IsLandable())
+      return XCS_ERROR_INVALID_ARGUMENT;
+
+    /* like "Set as home" in WaypointCommandsWidget */
+    auto &settings = CommonInterface::SetComputerSettings();
+    settings.poi.SetHome(*waypoint);
+    {
+      const ScopeSuspendAllThreads suspend;
+      WaypointGlue::SetHome(waypoints, settings.poi, settings.team_code,
+                            false);
+    }
+    WaypointGlue::SaveHome(Profile::map, settings.poi, settings.team_code);
+    Profile::Save();
+
+    /* the new local field on the screen now, also without a GPS fix */
     backend_components->calculation_thread->ForceTrigger();
     return XCS_OK;
   });

@@ -99,6 +99,9 @@ enum {
   /** alternate_*: XCSoar's best alternate (its "Alternate 1"), with a
       GPS fix and a polar. */
   XCS_VALID_ALTERNATE = 1u << 27,
+  /** home_*: the local field, XCSoar's home (xcs_home_set()), on the
+      safety polar; needs a GPS fix, a polar and the field's elevation */
+  XCS_VALID_HOME = 1u << 28,
 };
 
 /** Bits of xcs_flight_snapshot.flags. */
@@ -258,6 +261,27 @@ typedef struct xcs_flight_snapshot {
   uint32_t alternate_reserved;
   /** UTF-8, null-terminated. */
   char alternate_name[64];
+
+  /* appended in API version 1 (struct_size 624) */
+
+  /** The local field, XCSoar's home (XCS_VALID_HOME): the field the
+      pilot flies from, set with xcs_home_set().  Like the alternate,
+      on the safety polar (the glide cone when set), the arrival height
+      kept and the terrain in the way counted when XCSoar knows it, as
+      the waypoint's page: distance m, bearing degrees true, and the
+      height left above the arrival height on getting there (negative:
+      out of reach). */
+  double home_distance;
+  double home_bearing;
+  double home_altitude_difference;
+  /** For xcs_waypoint_get() and xcs_goto_waypoint().  XCSoar numbers
+      the waypoints again when a waypoint file changes: read it from
+      each snapshot, never keep it. */
+  uint32_t home_id;
+  uint32_t home_reserved;
+  /** UTF-8, null-terminated.  Set as soon as a field is chosen, also
+      without a fix; XCS_VALID_HOME then waits for it. */
+  char home_name[64];
 } xcs_flight_snapshot;
 
 /*
@@ -542,6 +566,13 @@ xcs_waypoint_get(xcs_core *core, uint32_t waypoint_id, char *buffer,
  */
 XCS_EXPORT xcs_status
 xcs_goto_waypoint(xcs_core *core, uint32_t waypoint_id);
+
+/** Make a waypoint the local field, XCSoar's home (like "Set as home" in
+    its waypoint dialog): saved in the profile, the home_* fields of
+    the snapshot follow it.  XCS_ERROR_INVALID_ARGUMENT for an unknown
+    waypoint, or one that is not landable. */
+XCS_EXPORT xcs_status
+xcs_home_set(xcs_core *core, uint32_t waypoint_id);
 
 /*
  * Airspace warnings, as XCSoar's warning manager computes them.

@@ -157,6 +157,27 @@ class SnapshotDecoderTest {
     }
 
     @Test
+    fun decodesTheLocalField() {
+        val b = snapshot(SnapshotDecoder.VALID_HOME)
+        b.putDouble(528, 8200.0)
+        b.putDouble(536, 91.0)
+        b.putDouble(544, 250.0)
+        b.putInt(552, 12)
+        "LF3852 Frontonas".toByteArray().forEachIndexed { i, byte -> b.put(560 + i, byte) }
+        assertEquals(Home(12, "LF3852 Frontonas", 8200.0, 91.0, 250.0),
+                     SnapshotDecoder.decode(b).home)
+
+        // chosen, but no fix or polar yet: the name alone
+        val named = snapshot(0)
+        named.putInt(552, 12)
+        "LF3852 Frontonas".toByteArray().forEachIndexed { i, byte -> named.put(560 + i, byte) }
+        assertEquals(Home(12, "LF3852 Frontonas"), SnapshotDecoder.decode(named).home)
+
+        // none chosen
+        assertNull(SnapshotDecoder.decode(snapshot(0)).home)
+    }
+
+    @Test
     fun validityAndFlagBitsMatchHeader() {
         val valid = CoreHeader.constants("XCS_VALID_")
         val flags = CoreHeader.constants("XCS_FLAG_")

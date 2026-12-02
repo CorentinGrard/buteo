@@ -23,8 +23,6 @@ import org.xcsoar.mobile.ui.theme.ThemeChoice
  */
 @Composable
 fun DisplayScreen(
-    fieldCard: FieldCardStyle,
-    onFieldCard: (FieldCardStyle) -> Unit,
     tileLayout: Boolean?,
     onTileLayout: (circling: Boolean?) -> Unit,
     tileRows: Int,
@@ -50,10 +48,6 @@ fun DisplayScreen(
                           TILE_ROWS.map { it.toString() },
                           selected = tileRows - TILE_ROWS.first,
                           onSelect = { onTileRows(TILE_ROWS.first + it) })
-        LabelledSegmented(stringResource(R.string.field_card),
-                          FieldCardStyle.entries.map { stringResource(it.label) },
-                          selected = fieldCard.ordinal,
-                          onSelect = { onFieldCard(FieldCardStyle.entries[it]) })
         LabelledSegmented(stringResource(R.string.menu_theme),
                           ThemeChoice.entries.map { stringResource(it.label) },
                           selected = theme.ordinal,

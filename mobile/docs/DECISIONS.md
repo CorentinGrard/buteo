@@ -858,7 +858,8 @@ frequencies".
   when the new one cannot be had, and goes once it is.
 
 ## D38 — The best field beside the next point
-**Status:** Proposed (2026-11-27), an experiment: the pilot to choose
+**Status:** Superseded by D40 (2026-12-02): the pilot did not like the
+experiment's cards and asked for the local field and the circuit instead
 
 The pilot: "I'm interested of knowing where is my next point, but if I
 need to change local, I'm also interested in my current local, maybe
@@ -899,3 +900,36 @@ route on a flat projection over the relief's faded image only.
 - Known: the chart is a flat projection and the map Web Mercator; over
   a long flight they differ by the map's scale across it.  Outside the
   stored regions it is the style's plain background.
+
+## D40 — The local field and the circuit on top
+**Status:** Proposed (2026-12-02), the pilot to confirm
+
+The pilot (2026-12-02): "I don't like the 2 card on top of the UI, first
+of all the bottom one need to be the current local, what is the local
+airfield we are working from: calculating our margin and being glide rate
+of it, glide rate defined in the app. Also need to be changed easily.
+The second one must be our circuit if there is one.  If XCSoar backend
+doesn't enable this, create it."
+
+- The top card is one card of two rows.  The first is the circuit: the
+  route's next point (the NEXT row, as before), shown only when there is a
+  route or a Go to.  The second is the local field.
+- The local field is XCSoar's home waypoint (`poi.home_waypoint`, kept in
+  the profile).  Its row shows the distance, the bearing and the margin:
+  the height above the arrival height on the safety polar, so on the
+  Safety glide ratio of D36, with terrain counted when XCSoar knows it
+  (`CalculateWaypointReach`, as the field's page of D37 does, so the two
+  agree).  Green in reach, orange out of it.
+- Easy to change: a button at the end of the row opens the landable
+  waypoints to pick from ("Set"); a field's page has "Set as local
+  field".  A tap on the row itself opens the field's page.  With no local
+  field yet the row asks for one.
+- The core: `xcs_home_set(id)` (a landable waypoint only), and the snapshot
+  fields `home_*` (struct_size 624; `XCS_VALID_HOME`).  The id is read from
+  the snapshot each time: waypoint ids are renumbered when the files reload,
+  so the app never keeps one.
+- The best alternate leaves the cards: D38's Rows, Pages and Chip and the
+  Display page's Field row are gone.  `alternate_*` stays in the snapshot
+  and the D36 warning when the glider leaves the cone still uses it.
+- Not done: the glide ratio needed to the field, or the ratio in use, on
+  the row.

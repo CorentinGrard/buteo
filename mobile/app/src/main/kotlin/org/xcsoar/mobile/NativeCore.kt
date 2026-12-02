@@ -65,6 +65,7 @@ internal object NativeCore {
     /** @return the JSON of `xcs_waypoints_search`, or null on error */
     @JvmStatic external fun nativeWaypointsSearch(core: Long, name: String, filter: Int, max: Int): String?
     @JvmStatic external fun nativeGotoWaypoint(core: Long, id: Int): Int
+    @JvmStatic external fun nativeHomeSet(core: Long, id: Int): Int
     @JvmStatic external fun nativeMapSetOption(core: Long, option: Int, value: Int): Int
     /** @return the value, or Int.MIN_VALUE on error */
     @JvmStatic external fun nativeMapGetOption(core: Long, option: Int): Int

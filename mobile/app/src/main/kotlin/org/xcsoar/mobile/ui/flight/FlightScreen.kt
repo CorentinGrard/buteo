@@ -97,7 +97,8 @@ fun FlightScreen(
     onOpenWaypoints: () -> Unit = {},
     /** A waypoint's page, from the map. */
     onOpenWaypoint: (waypointId: Int) -> Unit = {},
-    fieldCard: FieldCardStyle = FieldCardStyle.ROWS,
+    /** the local field's card: choose another */
+    onChangeLocalField: () -> Unit = {},
     onOpenFlightSetup: () -> Unit = {},
     onOpenFlights: () -> Unit = {},
     onOpenTask: () -> Unit = {},
@@ -202,8 +203,8 @@ fun FlightScreen(
         airspaceHideTimer = hideTimer,
         onAcknowledge = viewModel::acknowledgeAirspace,
         onNextWaypoint = onOpenWaypoints,
-        fieldCard = fieldCard,
         onField = onOpenWaypoint,
+        onChangeField = onChangeLocalField,
         onWind = onOpenWind,
         onNoPolar = onOpenCrew,
         windowInsets = flightInsets(covered),
@@ -373,10 +374,10 @@ fun FlightContent(
     airspaceHideTimer: HideTimer? = null,
     onAcknowledge: (AirspaceWarningInfo, day: Boolean) -> Unit = { _, _ -> },
     onNextWaypoint: () -> Unit = {},
-    /** how the best field in glide shows beside the next point */
-    fieldCard: FieldCardStyle = FieldCardStyle.ROWS,
-    /** the best field's page */
+    /** the local field's page */
     onField: (waypointId: Int) -> Unit = {},
+    /** the local field's card: choose another */
+    onChangeField: () -> Unit = {},
     onWind: () -> Unit = {},
     /** the "NO POLAR" chip: set up a plane */
     onNoPolar: () -> Unit = {},
@@ -423,7 +424,7 @@ fun FlightContent(
                                     insets: WindowInsets ->
             MapArea(state, lastEvent, circling, map, warnings, airspaceHideTimer,
                     onAcknowledge, onNextWaypoint, onWind, onNoPolar,
-                    onSetMacCready, showNext, fieldCard, onField,
+                    onSetMacCready, showNext, onField, onChangeField,
                     vario, replay, modifier, insets, onMenu = { onMenuOpen(true) },
                     stepper = macCreadyStepper, taskOnMap = taskPanel != null)
         }
@@ -451,8 +452,8 @@ fun FlightContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (taskPanel == null)
-                            TopCards(state?.next, state?.alternate, fieldCard,
-                                     state?.nextTimeRemaining, onNextWaypoint, onField,
+                            TopCards(state?.next, state?.home, state?.nextTimeRemaining,
+                                     onNextWaypoint, onField, onChangeField,
                                      Modifier.fillMaxWidth(), elevated = false)
                         instruments()
                     }
@@ -503,8 +504,8 @@ private fun MapArea(
     onSetMacCready: (Double) -> Unit,
     /** false in landscape, where the side panel shows it */
     showNext: Boolean,
-    fieldCard: FieldCardStyle,
     onField: (waypointId: Int) -> Unit,
+    onChangeField: () -> Unit,
     vario: (() -> VarioValues?)?,
     replay: ReplayControls?,
     modifier: Modifier,
@@ -573,8 +574,8 @@ private fun MapArea(
                 ReplayBar(state.timeUtc, replay.speed.paused, replay.window, replay.seeking,
                           replay.onPause, replay.onSeek, replay.onStop)
             if (showNext && !taskOnMap)
-                TopCards(state?.next, state?.alternate, fieldCard, state?.nextTimeRemaining,
-                         onNextWaypoint, onField, Modifier.fillMaxWidth())
+                TopCards(state?.next, state?.home, state?.nextTimeRemaining,
+                         onNextWaypoint, onField, onChangeField, Modifier.fillMaxWidth())
             if (!taskOnMap) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
@@ -582,8 +583,6 @@ private fun MapArea(
                                                  colors.textSecondary)
                     else -> {
                         WindChip(state.wind, onClick = onWind)
-                        if (fieldCard == FieldCardStyle.CHIP)
-                            state.alternate?.let { FieldChip(it, onField) }
                         if (state.position == null)
                             StatusChip(upperStringResource(R.string.flight_no_gps), colors.caution)
                         // upstream's "No polar is set up, so final glide and speed to

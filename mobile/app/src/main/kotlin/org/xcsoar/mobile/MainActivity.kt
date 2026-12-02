@@ -151,7 +151,7 @@ private enum class Screen { FLIGHT, PREFLIGHT, DATA_FILES, DOWNLOAD, MAP_SETTING
                             AIRSPACE_ALERTS, SAFETY, WIND, STATUS, SOUND, TRACKING, WEATHER,
                             NOTAMS, FLIGHT_LOG, PROFILES, TEAM_CODE, TEAM_REFERENCE, RADIO,
                             ATC, ATC_REFERENCE, AIRSPACE_DETAILS, WELCOME, SUMMARY,
-                            WAYPOINT_DETAILS, VAC }
+                            WAYPOINT_DETAILS, VAC, LOCAL_FIELD }
 
 /**
  * The map's terrain for the analysis maps, from the native core; null
@@ -338,6 +338,11 @@ class MainActivity : ComponentActivity() {
                     key = "pick", factory = viewModelFactory {
                         initializer { WaypointsViewModel(app.anyCore, WaypointFilter.ALL) }
                     })
+                // and a third, to choose the local field among the landable ones
+                val localViewModel: WaypointsViewModel = viewModel(
+                    key = "local", factory = viewModelFactory {
+                        initializer { WaypointsViewModel(app.anyCore) }
+                    })
 
                 val unitsViewModel: UnitsViewModel = viewModel(factory = viewModelFactory {
                     initializer { UnitsViewModel(app.anyCore) }
@@ -444,7 +449,6 @@ class MainActivity : ComponentActivity() {
                     flightViewModel.callouts.collect { app.voice.speak(it) }
                 }
                 var callouts by remember { mutableStateOf(app.calloutSettings) }
-                var fieldCard by remember { mutableStateOf(app.fieldCard) }
 
                 // the first start sets up units, glider and maps; later, once
                 // per app start, the plane and crew of this flight (when
@@ -530,7 +534,7 @@ class MainActivity : ComponentActivity() {
                             waypointDetailsViewModel.open(id)
                             screen = Screen.WAYPOINT_DETAILS
                         },
-                        fieldCard = fieldCard,
+                        onChangeLocalField = { screen = Screen.LOCAL_FIELD },
                         onOpenFlightSetup = { screen = Screen.FLIGHT_SETUP },
                         onOpenFlights = { screen = Screen.FLIGHTS },
                         onOpenTask = { screen = Screen.TASK },
@@ -727,11 +731,6 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onBack = { screen = Screen.FLIGHT })
                             Screen.DISPLAY -> DisplayScreen(
-                                fieldCard = fieldCard,
-                                onFieldCard = {
-                                    fieldCard = it
-                                    app.fieldCard = it
-                                },
                                 tileLayout = flightViewModel.tileLayout.collectAsState().value,
                                 onTileLayout = flightViewModel::selectFlightMode,
                                 tileRows = tileRows,
@@ -768,6 +767,11 @@ class MainActivity : ComponentActivity() {
                                 title = stringResource(R.string.waypoints_relocate),
                                 pickLabel = stringResource(R.string.waypoints_set),
                                 onPick = { atcViewModel.setReference(it.id) })
+                            Screen.LOCAL_FIELD -> WaypointsScreen(
+                                localViewModel, onDone = { screen = Screen.FLIGHT },
+                                title = stringResource(R.string.home_title),
+                                pickLabel = stringResource(R.string.waypoints_set),
+                                onPick = { flightViewModel.setLocalField(it.id) })
                             Screen.WAYPOINT_DETAILS -> WaypointDetailsScreen(
                                 waypointDetailsViewModel,
                                 onGoneTo = { screen = Screen.FLIGHT },

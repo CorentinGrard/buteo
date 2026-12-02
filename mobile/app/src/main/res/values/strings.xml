@@ -49,7 +49,6 @@
     <string name="flight_set_mc_to">Set MacCready to %1$s</string>
     <string name="flight_mc_auto">MC auto</string>
     <string name="flight_mc_automatic">automatic, %1$s</string>
-    <string name="flight_no_target">No target</string>
     <string name="flight_choose_target">Choose where to go</string>
     <string name="flight_next_no_fix">Next %1$s, waiting for a GPS fix</string>
     <string name="flight_next_spoken">Next %1$s, %2$s, bearing %3$s, arrival %4$s</string>
@@ -448,12 +447,13 @@
     <string name="voice_climbs">Leaving a climb, its average and the height gained: “Climb 2.1, gained 450”</string>
     <string name="voice_say">Say a callout</string>
 
-    <!-- the best field beside the next point (an experiment) -->
-    <string name="field_card">Field</string>
-    <string name="field_card_rows">Rows</string>
-    <string name="field_card_pages">Pages</string>
-    <string name="field_card_chip">Chip</string>
-    <string name="field_card_tag">Field</string>
+    <!-- the local field under the route's next point (D40) -->
+    <string name="home_tag">Local</string>
+    <string name="home_title">Local field</string>
+    <string name="home_choose">Choose your local field</string>
+    <string name="home_change">Change the local field</string>
+    <string name="home_set">Set as local field</string>
+    <string name="home_spoken">Local field %1$s, %2$s, bearing %3$s, margin %4$s</string>
 
     <!-- a waypoint's page, from the map -->
     <string name="field_airport">Airport</string>
@@ -967,6 +967,7 @@
     <string name="event_map_failed">Map failed: %1$s</string>
     <string name="event_map_items">Map items: %1$s</string>
     <string name="event_goto_landable">Go to: only landable waypoints (profile setting)</string>
+    <string name="event_home_landable">Local field: only landable waypoints</string>
     <string name="event_mc_not_set">MacCready not set: %1$s</string>
     <string name="event_takeoff">Take-off</string>
     <string name="event_landing">Landing</string>

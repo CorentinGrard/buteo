@@ -202,6 +202,9 @@ class NativeXcsoarCore(
     override suspend fun gotoWaypoint(id: Int) =
         command { NativeCore.nativeGotoWaypoint(it, id) }
 
+    override suspend fun setHome(id: Int) =
+        command { NativeCore.nativeHomeSet(it, id) }
+
     override suspend fun terrainImage(north: Double, west: Double, south: Double, east: Double,
                                       width: Int, height: Int): ByteArray? = lock.withLock {
         if (handle == 0L) return@withLock null

@@ -97,6 +97,8 @@ data class FlightState(
     val thermal: GeoPosition? = null,
     /** XCSoar's best alternate: where to land if the day ends here. */
     val alternate: Alternate? = null,
+    /** The local field the pilot flies from; null until one is chosen. */
+    val home: Home? = null,
 ) {
     companion object {
         /** The QNH range of XCSoar's flight setup, hPa. */
@@ -143,4 +145,20 @@ data class Alternate(
     val distance: Double,
     val bearing: Double,
     val altitudeDifference: Double,
+)
+
+/**
+ * The local field, XCSoar's home, on the safety polar (the glide cone when
+ * set): [altitudeDifference] the height left above the arrival height on
+ * getting there, metres (negative: out of reach).  The numbers wait for
+ * a GPS fix, a polar and the field's elevation: null until then, the
+ * name is there as soon as the field is chosen.  [id] changes when a
+ * waypoint file does: never keep it.
+ */
+data class Home(
+    val id: Int,
+    val name: String,
+    val distance: Double? = null,
+    val bearing: Double? = null,
+    val altitudeDifference: Double? = null,
 )

@@ -349,6 +349,7 @@ class FakeXcsoarCore(
                 macCready = macCready,
                 next = NextWaypoint("Grenoble Le Versoud", 23_400.0 - t * 5 % 20_000, 62.0, -140.0),
                 finalGlide = FinalGlide(58_000.0, -420.0),
+                home = Home(7, "LF3852 Frontonas", 5_350.0, 337.0, 182.0),
                 gpsReal = false,
                 flying = true,
                 circling = circling,

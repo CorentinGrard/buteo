@@ -625,6 +625,17 @@ class FlightViewModel(
         }
     }
 
+    /** The local field, XCSoar's home: the top card's (a landable waypoint). */
+    fun setLocalField(id: Int) {
+        viewModelScope.launch {
+            try {
+                core.setHome(id)
+            } catch (_: Exception) {
+                lastEventFlow.value = text(R.string.event_home_landable)
+            }
+        }
+    }
+
     fun hideMapItems() {
         mapItemsFlow.value = null
     }

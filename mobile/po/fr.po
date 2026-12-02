@@ -73,10 +73,6 @@ msgstr "MC auto"
 msgid "automatic, %1$s"
 msgstr "automatique, %1$s"
 
-#. flight_no_target
-msgid "No target"
-msgstr "Pas de destination"
-
 #. flight_choose_target
 msgid "Choose where to go"
 msgstr "Choisir la destination"
@@ -1199,13 +1195,29 @@ msgstr "En quittant une ascendance, sa moyenne et la hauteur gagnée : « Climb 
 msgid "Say a callout"
 msgstr "Dire une annonce"
 
-#. field_card
-msgid "Field"
-msgstr "Terrain"
+#. home_tag
+msgid "Local"
+msgstr "Local"
 
-#. field_card_chip
-msgid "Chip"
-msgstr "Pastille"
+#. home_title
+msgid "Local field"
+msgstr "Terrain local"
+
+#. home_choose
+msgid "Choose your local field"
+msgstr "Choisir votre terrain local"
+
+#. home_change
+msgid "Change the local field"
+msgstr "Changer de terrain local"
+
+#. home_set
+msgid "Set as local field"
+msgstr "Définir comme terrain local"
+
+#. home_spoken
+msgid "Local field %1$s, %2$s, bearing %3$s, margin %4$s"
+msgstr "Terrain local %1$s, %2$s, cap %3$s, marge %4$s"
 
 #. field_none
 msgid "This waypoint is no longer in the waypoint file."
@@ -2639,6 +2651,10 @@ msgstr "Éléments de la carte : %1$s"
 #. event_goto_landable
 msgid "Go to: only landable waypoints (profile setting)"
 msgstr "Aller vers : seulement des terrains vachables (réglage du profil)"
+
+#. event_home_landable
+msgid "Local field: only landable waypoints"
+msgstr "Terrain local : seulement des points vachables"
 
 #. event_mc_not_set
 msgid "MacCready not set: %1$s"

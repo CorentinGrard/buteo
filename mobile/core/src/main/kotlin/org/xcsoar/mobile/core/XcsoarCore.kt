@@ -68,6 +68,12 @@ interface XcsoarCore {
      */
     suspend fun gotoWaypoint(id: Int) {}
 
+    /**
+     * Make a landable waypoint the local field, XCSoar's home: the field
+     * the pilot flies from, [FlightState.home].  Saved in the profile.
+     */
+    suspend fun setHome(id: Int) {}
+
     /** Active airspace warnings, most severe first. */
     suspend fun airspaceWarnings(): List<AirspaceWarningInfo> = emptyList()
 

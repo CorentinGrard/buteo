@@ -72,10 +72,6 @@ msgstr ""
 msgid "automatic, %1$s"
 msgstr ""
 
-#. flight_no_target
-msgid "No target"
-msgstr ""
-
 #. flight_choose_target
 msgid "Choose where to go"
 msgstr ""
@@ -1198,12 +1194,28 @@ msgstr ""
 msgid "Say a callout"
 msgstr ""
 
-#. field_card
-msgid "Field"
+#. home_tag
+msgid "Local"
 msgstr ""
 
-#. field_card_chip
-msgid "Chip"
+#. home_title
+msgid "Local field"
+msgstr ""
+
+#. home_choose
+msgid "Choose your local field"
+msgstr ""
+
+#. home_change
+msgid "Change the local field"
+msgstr ""
+
+#. home_set
+msgid "Set as local field"
+msgstr ""
+
+#. home_spoken
+msgid "Local field %1$s, %2$s, bearing %3$s, margin %4$s"
 msgstr ""
 
 #. field_none
@@ -2637,6 +2649,10 @@ msgstr ""
 
 #. event_goto_landable
 msgid "Go to: only landable waypoints (profile setting)"
+msgstr ""
+
+#. event_home_landable
+msgid "Local field: only landable waypoints"
 msgstr ""
 
 #. event_mc_not_set
