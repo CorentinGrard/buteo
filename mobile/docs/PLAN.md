@@ -1025,7 +1025,11 @@ page, checklists, a widget, a message after landing away).
   stays paused and goes on at the new speed.  The row grows to a 48 dp
   target, so the bar is a little taller.  Checked by the unit tests
   (steps, touch targets, French) and the replay screenshots at 360 and
-  390 dp; not yet run on a phone.
+  390 dp.  Redmi 5 (test app, the 5:14 flight): the replayed clock ran
+  at 10.5×, 18.7×, 45×, 1.04×, 2.07× and 5.2× real time on 10×, 20×,
+  50×, 1×, 2× and 5× (the button goes round in that order); paused, a
+  tap changes the label and the replay stays paused, then goes on at
+  the new speed (69 s in 6.7 s at 10×).
 
 - 2026-12-02 (evening) — The pilot: "create a new release with this
   code".  Buteo 1.5.0: the circuit and the local field on top (D40), the
