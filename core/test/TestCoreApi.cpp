@@ -1909,6 +1909,106 @@ TestReplayToEnd(xcs_core *core, Recorder &recorder)
 
 }
 
+static std::string
+HomeName(xcs_core *core)
+{
+  xcs_flight_snapshot s{};
+  s.struct_size = sizeof(s);
+  return xcs_get_snapshot(core, &s) == XCS_OK ? std::string{s.home_name}
+    : std::string{};
+}
+
+static bool
+WaitForHome(xcs_core *core, const std::string &name)
+{
+  for (unsigned i = 0; i < 50; ++i) {
+    if (HomeName(core) == name)
+      return true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  return false;
+}
+
+/** The id of the landable waypoint with this name; 0 if there is none. */
+static unsigned
+FieldId(xcs_core *core, const char *name)
+{
+  char buffer[4096];
+  size_t length = 0;
+  if (xcs_waypoints_search(core, name, XCS_WAYPOINTS_LANDABLE, 1,
+                           buffer, sizeof(buffer), &length) != XCS_OK)
+    return 0;
+
+  const std::string json{buffer};
+  const auto i = json.find("\"id\":");
+  return i == std::string::npos ? 0
+    : std::strtoul(json.c_str() + i + 5, nullptr, 10);
+}
+
+/**
+ * Replay the test flight to just past its take-off, as
+ * TestReplayControls(): at a speed at which the take-off is seen where
+ * and at the height it happened.
+ */
+static bool
+ReplayPastTakeoff(xcs_core *core)
+{
+  if (xcs_replay_start(core, FLIGHT, 1) != XCS_OK ||
+      xcs_replay_fast_forward(core, 600) != XCS_OK ||
+      xcs_replay_fast_forward(core, 900) != XCS_OK)
+    return false;
+
+  for (unsigned i = 0; i < 200; ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    xcs_flight_snapshot s{};
+    s.struct_size = sizeof(s);
+    if (xcs_get_snapshot(core, &s) == XCS_OK && (s.flags & XCS_FLAG_FLYING))
+      return true;
+  }
+  return false;
+}
+
+/**
+ * A take-off makes the field it was from the local field (D42), over
+ * the pilot's choice from before; a replay's only while it runs.  The
+ * test flight takes off at Corowa.
+ */
+static void
+TestTakeoffField(xcs_core *core)
+{
+  const auto path = std::filesystem::absolute(
+    std::filesystem::path{DATA_PATH} / "fields.cup").string();
+  const auto write = [core, &path](const char *corowa_elevation){
+    std::ofstream{path}
+      << "name,code,country,lat,lon,elev,style,rwdir,rwlen,freq,desc\n"
+      << "\"Test Far Field\",FAR,AU,3633.083S,14600.333E,174m,5,,,,\n"
+      << "\"Test Corowa Field\",COR,AU,3559.617S,14621.200E,"
+      << corowa_elevation << ",5,,,,\n";
+    xcs_set_data_file(core, XCS_DATA_WAYPOINTS, path.c_str());
+  };
+
+  /* the field is at the height of the take-off */
+  write("122m");
+  ok1(xcs_home_set(core, FieldId(core, "Test Far")) == XCS_OK &&
+      WaitForHome(core, "Test Far Field"));
+  ok1(ReplayPastTakeoff(core));
+  ok1(WaitForHome(core, "Test Corowa Field"));
+  /* the replay takes its local field with it */
+  ok1(xcs_replay_stop(core) == XCS_OK);
+  ok1(WaitForHome(core, "Test Far Field"));
+
+  /* a field far from the height of the take-off is not where the
+     glider took off from: a take-off detected in the air */
+  write("1000m");
+  ok1(WaitForHome(core, "Test Far Field"));
+  ok1(ReplayPastTakeoff(core));
+  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+  ok1(HomeName(core) == "Test Far Field");
+  ok1(xcs_replay_stop(core) == XCS_OK);
+
+  xcs_set_data_file(core, XCS_DATA_WAYPOINTS, nullptr);
+}
+
 static void
 TestStarted(xcs_core *core, Recorder &recorder)
 {
@@ -2129,7 +2229,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1);
+  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 9);
 
   Recorder recorder;
   TestCreateArguments(recorder);
@@ -2174,6 +2274,7 @@ main()
   TestReplayControls(core);
   TestReplaySeek(core, recorder);
   TestReplayToEnd(core, recorder);
+  TestTakeoffField(core);
   TestProfiles(core);
 
   /* the task is kept: saved as Default.tsk, loaded at the next start */

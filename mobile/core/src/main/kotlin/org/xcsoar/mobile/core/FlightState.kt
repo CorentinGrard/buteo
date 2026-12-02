@@ -97,7 +97,10 @@ data class FlightState(
     val thermal: GeoPosition? = null,
     /** XCSoar's best alternate: where to land if the day ends here. */
     val alternate: Alternate? = null,
-    /** The local field the pilot flies from; null until one is chosen. */
+    /**
+     * The local field the pilot flies from: the field of the take-off (D42),
+     * or the one chosen; null until there is one.
+     */
     val home: Home? = null,
 ) {
     companion object {

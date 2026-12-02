@@ -237,7 +237,17 @@ struct xcs_core final : CoreListener {
   /* the task mode before xcs_replay_start(), while a replay runs */
   std::optional<TaskType> task_mode_before_replay;
 
+  /* the flying state of the last snapshot: its rise is a take-off */
+  bool was_flying = false;
+
+  /* the local field before a replay's take-off chose another, while it
+     runs: a replay leaves nothing of itself behind, as the task mode
+     above */
+  std::optional<PlacesOfInterestSettings> poi_before_replay;
+
   void EndReplay() noexcept;
+  void CheckTakeoff() noexcept;
+  void RestoreHomeAfterReplay() noexcept;
 
   /* sensors merge many times per second (the phone's barometer,
      accelerometer and gyroscope each), and every merge updates GPS and
@@ -570,10 +580,124 @@ FillSnapshot(xcs_flight_snapshot &s) noexcept
   s.flags = flags;
 }
 
+/**
+ * Make a landable waypoint the local field, XCSoar's home, like "Set as
+ * home" in WaypointCommandsWidget.
+ *
+ * @param persist keep it in the profile, for the next start
+ */
+static void
+SetLocalField(const Waypoint &waypoint, bool persist)
+{
+  auto &settings = CommonInterface::SetComputerSettings();
+  settings.poi.SetHome(waypoint);
+  {
+    const ScopeSuspendAllThreads suspend;
+    WaypointGlue::SetHome(*data_components->waypoints, settings.poi,
+                          settings.team_code, false);
+  }
+  if (persist) {
+    WaypointGlue::SaveHome(Profile::map, settings.poi, settings.team_code);
+    Profile::Save();
+  }
+
+  /* the new local field on the screen now, also without a GPS fix */
+  backend_components->calculation_thread->ForceTrigger();
+}
+
+/** How far from where the glider took off a field is the one it flew from:
+    as XCSoar's own take-off goto (TaskManager::TakeoffAutotask()) */
+static constexpr double TAKEOFF_FIELD_RANGE = 5000;
+
+/** How far the altitude of the take-off may be from the field's elevation
+    (a barometer with the wrong QNH, a phone's GPS altitude) */
+static constexpr double TAKEOFF_FIELD_HEIGHT_TOLERANCE = 300;
+
+static bool
+IsTakeoffField(const Waypoint &waypoint) noexcept
+{
+  /* not the "(takeoff)" point XCSoar adds where no field is near (no
+     origin): it is no field, and its number would not outlive the
+     waypoint files */
+  return waypoint.IsLandable() && waypoint.origin != WaypointOrigin::NONE;
+}
+
+/**
+ * A take-off makes the field it was from the local field (D42): the one
+ * the pilot flies from today, whatever was chosen before.  A choice made
+ * in flight stands until the next take-off.
+ */
+void
+xcs_core::CheckTakeoff() noexcept
+{
+  const auto &flight = CommonInterface::Calculated().flight;
+  const bool took_off = flight.flying && !was_flying;
+  was_flying = flight.flying;
+
+  /* xcs_replay_run() has the calculation thread suspended already, and
+     is for tools, which need no local field */
+  if (!took_off || replay_run_active ||
+      data_components->waypoints == nullptr ||
+      !flight.HasTakenOff() || !flight.takeoff_location.IsValid())
+    return;
+
+  const auto field =
+    data_components->waypoints->GetNearestIf(flight.takeoff_location,
+                                             TAKEOFF_FIELD_RANGE,
+                                             IsTakeoffField);
+  if (field == nullptr)
+    return;
+
+  /* a take-off detected in the air (the app started in flight) is no
+     field's: where it was must be at the height of the field */
+  if (field->HasElevation() &&
+      !(std::abs(field->elevation - flight.takeoff_altitude) <=
+        TAKEOFF_FIELD_HEIGHT_TOLERANCE))
+    return;
+
+  const auto &settings = CommonInterface::GetComputerSettings();
+  if (settings.poi.home_waypoint >= 0 &&
+      field->id == unsigned(settings.poi.home_waypoint))
+    return;
+
+  /* a replay is not the pilot's flight: it keeps the profile as it is,
+     and the local field comes back with its end */
+  const bool replay = CommonInterface::Basic().gps.replay;
+  if (replay && !poi_before_replay)
+    poi_before_replay = settings.poi;
+
+  try {
+    LogFmt("Take-off from {}: local field", field->name.c_str());
+    SetLocalField(*field, !replay);
+  } catch (...) {
+    LogError(std::current_exception(), "Local field");
+  }
+}
+
+void
+xcs_core::RestoreHomeAfterReplay() noexcept
+{
+  if (!poi_before_replay)
+    return;
+
+  auto &settings = CommonInterface::SetComputerSettings();
+  settings.poi = *poi_before_replay;
+  poi_before_replay.reset();
+  {
+    const ScopeSuspendAllThreads suspend;
+    WaypointGlue::SetHome(*data_components->waypoints, settings.poi,
+                          settings.team_code, false);
+  }
+  backend_components->calculation_thread->ForceTrigger();
+}
+
 void
 xcs_core::PublishSnapshot() noexcept
 {
   last_snapshot = std::chrono::steady_clock::now();
+
+  /* before the snapshot, so that it has the new local field */
+  CheckTakeoff();
 
   xcs_flight_snapshot s{};
   s.struct_size = sizeof(s);
@@ -2502,25 +2626,15 @@ xcs_home_set(xcs_core *core, uint32_t waypoint_id)
   if (core == nullptr)
     return XCS_ERROR_INVALID_ARGUMENT;
 
-  return RunOnMain(*core, [waypoint_id]{
-    auto &waypoints = *data_components->waypoints;
-    const auto waypoint = waypoints.LookupId(waypoint_id);
+  return RunOnMain(*core, [core, waypoint_id]{
+    const auto waypoint =
+      data_components->waypoints->LookupId(waypoint_id);
     if (waypoint == nullptr || !waypoint->IsLandable())
       return XCS_ERROR_INVALID_ARGUMENT;
 
-    /* like "Set as home" in WaypointCommandsWidget */
-    auto &settings = CommonInterface::SetComputerSettings();
-    settings.poi.SetHome(*waypoint);
-    {
-      const ScopeSuspendAllThreads suspend;
-      WaypointGlue::SetHome(waypoints, settings.poi, settings.team_code,
-                            false);
-    }
-    WaypointGlue::SaveHome(Profile::map, settings.poi, settings.team_code);
-    Profile::Save();
-
-    /* the new local field on the screen now, also without a GPS fix */
-    backend_components->calculation_thread->ForceTrigger();
+    /* the pilot's choice stands, also over a replay's take-off */
+    core->poi_before_replay.reset();
+    SetLocalField(*waypoint, true);
     return XCS_OK;
   });
 }
@@ -3487,6 +3601,7 @@ xcs_core::EndReplay() noexcept
   if (replay_watch)
     replay_watch->Cancel();
   replay_end = TimeStamp::Undefined();
+  RestoreHomeAfterReplay();
   if (!task_mode_before_replay)
     return;
 

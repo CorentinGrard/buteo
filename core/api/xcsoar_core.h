@@ -570,7 +570,14 @@ xcs_goto_waypoint(xcs_core *core, uint32_t waypoint_id);
 /** Make a waypoint the local field, XCSoar's home (like "Set as home" in
     its waypoint dialog): saved in the profile, the home_* fields of
     the snapshot follow it.  XCS_ERROR_INVALID_ARGUMENT for an unknown
-    waypoint, or one that is not landable. */
+    waypoint, or one that is not landable.
+
+    A take-off sets it too, to the landable waypoint within 5 km of
+    where the glider took off (the nearest one, at the height of the
+    take-off); none, and it stays as it was.  A choice made in flight
+    stands until the next take-off.  A replay's take-off is not kept: the
+    profile is not written, and the local field from before comes back
+    when the replay ends. */
 XCS_EXPORT xcs_status
 xcs_home_set(xcs_core *core, uint32_t waypoint_id);
 

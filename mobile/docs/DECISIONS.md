@@ -928,7 +928,8 @@ doesn't enable this, create it."
 - Easy to change: a button at the end of the row opens the landable
   waypoints to pick from ("Set"); a field's page has "Set as local
   field".  A tap on the row itself opens the field's page.  With no local
-  field yet the row asks for one.
+  field yet the row asks for one (in the air only, and a take-off chooses
+  the field it was from: D42).
 - A tap on the circuit row opens the Route page (switch, edit, stop; with a
   Go to it says "Route paused" and offers Resume), not the waypoint list
   (the pilot, 2026-12-02: tapping the circuit "doesn't open the circuit
@@ -1058,3 +1059,46 @@ address (the pages were not opened), the licence's current text (the one
 found is from 2020); and nothing in the core reads AIXM, so airspace would
 need a converter to OpenAir, run by a workflow like the regions': not
 started, and worth it only for France.
+
+## D42 — The take-off chooses the local field; on the ground nothing asks for one
+**Status:** Proposed (2026-12-02), the pilot to confirm
+
+The pilot (2026-12-02): "make the choose your local field hidden on the
+ground, and use the takeoff point/airfield as local field when on flight, at
+least the first one, then the user can change it during the flight if
+needed."
+
+- On the ground, with no local field chosen, the top card has no row for
+  it (D40's "Choose your local field"); with a route the card is the
+  circuit alone, without one there is no card.  A field already chosen stays
+  on the card, on the ground too.  In the air with none, the row asks for
+  one as before.
+- A take-off sets the local field: the core (`xcs_core::CheckTakeoff()`,
+  on the snapshot that first shows the glider flying) takes the nearest
+  landable waypoint of a waypoint file within 5 km of where the glider took
+  off, the range of XCSoar's own take-off goto (`TakeoffAutotask()`), and
+  makes it XCSoar's home like `xcs_home_set()` does, profile included.  This
+  is at every take-off, not the first of the app's life: the field the pilot
+  chose yesterday is not today's, and a choice made in flight (the button on
+  the row, a field's "Set as local field") stands until the next take-off.
+  No field in range: the local field stays as it was, and the row asks for
+  one in the air.
+- XCSoar's "(takeoff)" point, added where no field is near, is not a
+  field: it has no origin (a file's waypoints have), and its number would
+  not outlive the waypoint files.
+- A take-off detected in the air (the app killed and started again in
+  flight) must not replace the pilot's field with whatever is below: the
+  field's elevation must be within 300 m of the altitude of the take-off
+  (a barometer with the wrong QNH is 250 m out at 30 hPa); a field without
+  an elevation is taken.
+- A replay is not the pilot's flight.  Its take-off sets the local field so
+  that it can be seen working, but nothing is written to the profile, and
+  the local field from before comes back when the replay ends; a field the
+  pilot chooses during the replay is kept.  The headless `xcs_replay_run()`
+  (tools) leaves it alone.
+- `TestCoreApi` flies the test flight from a generated waypoint file: the
+  field at the take-off (Corowa) becomes the local field over another, the
+  other one is back after the replay, and a field at another height is not
+  taken.  Not tested: the live take-off (needs a GPS), the profile written.
+- Not done: asking the pilot (a toast "Local field: Corowa") when it
+  changes; a take-off from a strip that is in no file.

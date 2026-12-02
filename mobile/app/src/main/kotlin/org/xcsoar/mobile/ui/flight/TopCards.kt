@@ -51,6 +51,9 @@ import org.xcsoar.mobile.ui.upperStringResource
  * route is flown (the pilot's circuit), over the local field, XCSoar's
  * home, with the height left on getting there on the safety glide ratio.
  *
+ * @param flying in the air: with no local field chosen the row asks for
+ *        one; on the ground it is left out (the take-off chooses the field
+ *        the glider took off from, D42)
  * @param onNext the next point's card: the route's page (switch, stop)
  * @param onHome the local field's page
  * @param onChangeHome choose another local field
@@ -59,6 +62,7 @@ import org.xcsoar.mobile.ui.upperStringResource
 fun TopCards(
     next: NextWaypoint?,
     home: Home?,
+    flying: Boolean,
     timeRemaining: Double?,
     onNext: () -> Unit,
     onHome: (id: Int) -> Unit,
@@ -66,16 +70,22 @@ fun TopCards(
     modifier: Modifier = Modifier,
     elevated: Boolean = true,
 ) {
+    // No field chosen, on the ground: nothing asks for one, the take-off
+    // makes the field it was from the local field (D42).
+    val field = home != null || flying
+    if (next == null && !field) return
     FloatingCard(modifier, elevated = elevated) {
         Column(Modifier.weight(1f)) {
             // no route, no row: the local field alone
             if (next != null) {
                 NextRow(next, timeRemaining, Modifier.fillMaxWidth().rowButton(
                     stringResource(R.string.flight_open_route), nextSpoken(next), onNext))
-                HorizontalDivider(color = XcsTheme.colors.panelBorder,
-                                  modifier = Modifier.padding(horizontal = 12.dp))
+                if (field)
+                    HorizontalDivider(color = XcsTheme.colors.panelBorder,
+                                      modifier = Modifier.padding(horizontal = 12.dp))
             }
-            LocalFieldRow(home, onHome, onChangeHome, Modifier.fillMaxWidth())
+            if (field)
+                LocalFieldRow(home, onHome, onChangeHome, Modifier.fillMaxWidth())
         }
     }
 }

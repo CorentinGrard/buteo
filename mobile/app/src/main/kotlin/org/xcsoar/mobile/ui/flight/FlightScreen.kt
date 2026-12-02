@@ -454,7 +454,8 @@ fun FlightContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         if (taskPanel == null)
-                            TopCards(state?.next, state?.home, state?.nextTimeRemaining,
+                            TopCards(state?.next, state?.home, state?.flying == true,
+                                     state?.nextTimeRemaining,
                                      onNextWaypoint, onField, onChangeField,
                                      Modifier.fillMaxWidth(), elevated = false)
                         instruments()
@@ -577,7 +578,8 @@ private fun MapArea(
                           replay.window, replay.seeking, replay.onPause, replay.onSeek,
                           replay.onSpeed, replay.onStop)
             if (showNext && !taskOnMap)
-                TopCards(state?.next, state?.home, state?.nextTimeRemaining,
+                TopCards(state?.next, state?.home, state?.flying == true,
+                         state?.nextTimeRemaining,
                          onNextWaypoint, onField, onChangeField, Modifier.fillMaxWidth())
             if (!taskOnMap) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
