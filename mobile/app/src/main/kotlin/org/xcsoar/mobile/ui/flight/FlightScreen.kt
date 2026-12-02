@@ -209,7 +209,8 @@ fun FlightScreen(
         onNoPolar = onOpenCrew,
         windowInsets = flightInsets(covered),
         replay = ReplayControls(replaySpeed, viewModel::pauseReplay, viewModel::stopReplay,
-                                replayWindow, replaySeek, viewModel::seekReplay),
+                                replayWindow, replaySeek, viewModel::seekReplay,
+                                viewModel::setReplaySpeed),
         menuOpen = menuOpen,
         onMenuOpen = onMenuOpen,
         menu = flightMenu(
@@ -272,6 +273,7 @@ class ReplayControls(
     /** Where the replay is going while the core gets there. */
     val seeking: Double? = null,
     val onSeek: (Double) -> Unit = {},
+    val onSpeed: (Double) -> Unit = {},
 )
 
 /**
@@ -571,8 +573,9 @@ private fun MapArea(
                                       Modifier.fillMaxWidth(), hideTimer)
             }
             if (state?.replay == true && replay != null)
-                ReplayBar(state.timeUtc, replay.speed.paused, replay.window, replay.seeking,
-                          replay.onPause, replay.onSeek, replay.onStop)
+                ReplayBar(state.timeUtc, replay.speed.paused, replay.speed.timeScale,
+                          replay.window, replay.seeking, replay.onPause, replay.onSeek,
+                          replay.onSpeed, replay.onStop)
             if (showNext && !taskOnMap)
                 TopCards(state?.next, state?.home, state?.nextTimeRemaining,
                          onNextWaypoint, onField, onChangeField, Modifier.fillMaxWidth())

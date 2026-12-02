@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -43,24 +44,29 @@ import org.xcsoar.mobile.ui.upperStringResource
 
 /**
  * Over the map while a flight is replayed, as a video's bar: pause or
- * play, the replayed time (UTC) and how far into the flight, stop, and
- * a slider over the flight from its take-off to its landing ([window])
- * that follows the replay and goes anywhere in it when let go.  It
- * takes the place of the "REPLAY" chip.
+ * play, the replayed time (UTC) and how far into the flight, stop, a
+ * slider over the flight from its take-off to its landing ([window])
+ * that follows the replay and goes anywhere in it when let go, and
+ * beside it the speed (a tap goes to the next of
+ * [ReplaySpeed.CHOICES]).  It takes the place of the "REPLAY" chip.
  *
  * @param timeUtc the replayed time, seconds since 1970
+ * @param timeScale how many times real time the replay runs
  * @param window what the replay spans; null: no slider (a file without
  * a take-off)
  * @param seeking where the replay is going while the core gets there
+ * @param onSpeed gets the speed to go to
  */
 @Composable
 fun ReplayBar(
     timeUtc: Double?,
     paused: Boolean,
+    timeScale: Double,
     window: ReplayWindow?,
     seeking: Double?,
     onPause: (Boolean) -> Unit,
     onSeek: (Double) -> Unit,
+    onSpeed: (Double) -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,24 +108,32 @@ fun ReplayBar(
                          color = colors.textSecondary, style = XcsTheme.numberStyle,
                          fontSize = 14.sp, maxLines = 1, modifier = Modifier.alignByBaseline())
             }
-            if (window != null) {
-                val description = stringResource(R.string.replay_position)
-                Slider(
-                    value = (position ?: window.start).toFloat()
-                        .coerceIn(window.start.toFloat(), window.end.toFloat()),
-                    onValueChange = { dragged = it.toDouble() },
-                    onValueChangeFinished = {
-                        dragged?.let(onSeek)
-                        dragged = null
-                    },
-                    valueRange = window.start.toFloat()..window.end.toFloat(),
-                    colors = SliderDefaults.colors(
-                        thumbColor = colors.text, activeTrackColor = colors.text,
-                        inactiveTrackColor = colors.panelBorder),
-                    modifier = Modifier.height(32.dp).semantics { contentDescription = description },
-                )
-            } else
-                Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (window != null) {
+                    val description = stringResource(R.string.replay_position)
+                    Slider(
+                        value = (position ?: window.start).toFloat()
+                            .coerceIn(window.start.toFloat(), window.end.toFloat()),
+                        onValueChange = { dragged = it.toDouble() },
+                        onValueChangeFinished = {
+                            dragged?.let(onSeek)
+                            dragged = null
+                        },
+                        valueRange = window.start.toFloat()..window.end.toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.text, activeTrackColor = colors.text,
+                            inactiveTrackColor = colors.panelBorder),
+                        modifier = Modifier.weight(1f).height(32.dp)
+                            .semantics { contentDescription = description },
+                    )
+                } else
+                    Spacer(Modifier.weight(1f))
+                val speed = "${speedText(timeScale)}×"
+                BarButton(stringResource(R.string.replay_speed, speed),
+                          { onSpeed(nextSpeed(timeScale)) }, size = 48.dp) {
+                    BarText(speed)
+                }
+            }
         }
         BarButton(stringResource(R.string.replay_stop), onStop) {
             BarText(stringResource(R.string.stop))
@@ -127,13 +141,14 @@ fun ReplayBar(
     }
 }
 
-/** A 56 dp button of the bar; [label] is what a screen reader says. */
+/** A [size] (56 dp) button of the bar; [label] is what a screen reader says. */
 @Composable
-private fun BarButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun BarButton(label: String, onClick: () -> Unit, size: Dp = 56.dp,
+                      content: @Composable () -> Unit) {
     Box(
         Modifier
-            .height(56.dp)
-            .widthIn(min = 56.dp)
+            .height(size)
+            .widthIn(min = size)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label }
             .padding(horizontal = 8.dp),
@@ -146,6 +161,15 @@ private fun BarText(text: String) {
     Text(text, color = XcsTheme.colors.text, style = XcsTheme.numberStyle, fontSize = 18.sp,
          fontWeight = FontWeight.Bold, maxLines = 1)
 }
+
+/** The next faster speed, back to the slowest after the fastest. */
+internal fun nextSpeed(timeScale: Double): Double =
+    ReplaySpeed.CHOICES.firstOrNull { it > timeScale } ?: ReplaySpeed.CHOICES.first()
+
+/** "10", "0.5": no ".0" on whole speeds. */
+internal fun speedText(timeScale: Double): String =
+    if (timeScale % 1.0 == 0.0) timeScale.toLong().toString()
+    else String.format(Locale.ROOT, "%.1f", timeScale)
 
 /** "1:05": hours and minutes of flight. */
 internal fun flightTime(seconds: Double): String {
@@ -164,9 +188,9 @@ internal fun utcTime(seconds: Double): String {
 private fun ReplayBarPreview() {
     XcsTheme(dark = false) {
         Box(Modifier.padding(12.dp)) {
-            ReplayBar(1_791_000_000.0, paused = false,
+            ReplayBar(1_791_000_000.0, paused = false, timeScale = 10.0,
                       ReplayWindow(1_790_985_600.0, 9_000.0, 27_000.0), seeking = null,
-                      {}, {}, {})
+                      {}, {}, {}, {})
         }
     }
 }

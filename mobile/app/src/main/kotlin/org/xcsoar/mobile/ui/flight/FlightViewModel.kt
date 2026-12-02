@@ -518,8 +518,18 @@ class FlightViewModel(
         }
     }
 
+    /** The replay's speed, one of [ReplaySpeed.CHOICES]; a paused replay stays paused. */
+    fun setReplaySpeed(timeScale: Double) {
+        replaySpeedFlow.value = replaySpeedFlow.value.copy(timeScale = timeScale)
+        applyReplaySpeed()
+    }
+
     fun pauseReplay(paused: Boolean) {
         replaySpeedFlow.value = replaySpeedFlow.value.copy(paused = paused)
+        applyReplaySpeed()
+    }
+
+    private fun applyReplaySpeed() {
         val speed = replaySpeedFlow.value
         // only a running replay: the speed is also the next one's
         if (flightState.value?.replay != true) return
@@ -706,9 +716,15 @@ private const val UI_INTERVAL_MS = 1000L
 
 /**
  * How fast a replay runs: [timeScale] times real time, unless [paused].
- * Its slider goes anywhere in the flight: no other speed.
+ * Its slider goes anywhere in the flight; its speed button goes
+ * through [CHOICES].
  */
-data class ReplaySpeed(val timeScale: Double = 10.0, val paused: Boolean = false)
+data class ReplaySpeed(val timeScale: Double = 10.0, val paused: Boolean = false) {
+    companion object {
+        /** The speeds offered: real time to a long flight in minutes. */
+        val CHOICES = listOf(1.0, 2.0, 5.0, 10.0, 20.0, 50.0)
+    }
+}
 
 /** What a replay shows after the landing, s: the roll to a stop. */
 private const val REPLAY_AFTER_LANDING = 60.0

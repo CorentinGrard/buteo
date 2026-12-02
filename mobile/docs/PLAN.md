@@ -1017,6 +1017,16 @@ page, checklists, a widget, a message after landing away).
 
 ## Log
 
+- 2026-12-02 — The pilot: "add on the replay tile a speed (x1,2,5,10...)
+  button, next to the sliding bar."  The speed button the slider's bar
+  dropped on 2026-11-27 ("10x always") is back, on the slider's own row:
+  a tap goes 1×, 2×, 5×, 10×, 20×, 50× and round to 1×
+  (`xcs_replay_set_time_scale`, nothing new in the core); a paused replay
+  stays paused and goes on at the new speed.  The row grows to a 48 dp
+  target, so the bar is a little taller.  Checked by the unit tests
+  (steps, touch targets, French) and the replay screenshots at 360 and
+  390 dp; not yet run on a phone.
+
 - 2026-12-02 (evening) — The pilot: "create a new release with this
   code".  Buteo 1.5.0: the circuit and the local field on top (D40), the
   map under a recorded flight (D39), the two quick settings and the

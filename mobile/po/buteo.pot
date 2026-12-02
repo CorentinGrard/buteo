@@ -165,6 +165,10 @@ msgstr ""
 msgid "Pause replay"
 msgstr ""
 
+#. replay_speed
+msgid "Replay speed %1$s, faster"
+msgstr ""
+
 #. replay_position
 msgid "Where in the flight"
 msgstr ""
