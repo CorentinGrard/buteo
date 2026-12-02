@@ -378,6 +378,7 @@ class MainActivity : ComponentActivity() {
                         }
                     })
                 val flightDataState by app.flightData.state.collectAsState()
+                var fillHoles by remember { mutableStateOf(app.fillHoles) }
                 var mapMobileData by remember { mutableStateOf(app.mapMobileData) }
                 val weatherViewModel: WeatherViewModel = viewModel(
                     factory = viewModelFactory {
@@ -836,6 +837,11 @@ class MainActivity : ComponentActivity() {
                                 },
                                 sizing = flightDataState.sizing,
                                 onDistance = app.flightData::changeDistance,
+                                fillHoles = fillHoles,
+                                onFillHoles = {
+                                    fillHoles = it
+                                    app.flightData.setFillHoles(it)
+                                },
                                 onOpenUnits = {
                                     unitsBack = Screen.MAP_SETTINGS
                                     screen = Screen.UNITS

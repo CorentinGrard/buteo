@@ -318,6 +318,28 @@ class OfflineMapTest {
     }
 
     @Test
+    fun aFlightsHolesLeaveTheFilesOfBefore() = kotlinx.coroutines.runBlocking {
+        val dir = folder.newFolder("holes")
+        val before = FlightTiles.of(listOf(listOf(GeoPosition(45.2, 5.7))), 10_000.0)
+        val ahead = FlightTiles.of(listOf(listOf(GeoPosition(45.2, 6.8))), 10_000.0)
+        val region = served(pmtiles("r", (before + ahead).associate {
+                                        Tile(it.z, it.x, it.y) to "$it".toByteArray()
+                                    }, maxZoom = 11, dir = folder.newFolder()), "2026-11-24", 4.5, 7.3)
+        val plan = MapPlan.of(before, null, listOf(region), true) { prefix(it) }!!
+        TileStore(dir).fetch(plan, { r, o, l -> slice(r, o, l) })
+        val file = dir.listFiles()!!.single()
+        val bytes = file.readBytes()
+
+        val holes = OfflineMap.open(dir)!!.use {
+            MapPlan.of(ahead, it, listOf(region), false) { r -> prefix(r) }!!
+        }
+        TileStore(dir, maxBytes = 1, flight = true).fetch(holes, { r, o, l -> slice(r, o, l) })
+        assertEquals(2, dir.list()!!.size)
+        assertArrayEquals(bytes, file.readBytes())
+        OfflineMap.open(dir)!!.use { assertTrue(it.missing(before + ahead).isEmpty()) }
+    }
+
+    @Test
     fun aDamagedTileIsNotKept() = kotlinx.coroutines.runBlocking {
         val wanted = FlightTiles.of(listOf(listOf(GeoPosition(45.2, 5.7))), 10_000.0)
         val region = served(pmtiles("r", wanted.associate { Tile(it.z, it.x, it.y) to "$it".toByteArray() },

@@ -474,6 +474,14 @@ msgstr "La carte du vol vient seule, avant le vol, sur tout réseau."
 msgid "The map comes on Wi-Fi only."
 msgstr "La carte ne vient qu’en Wi-Fi."
 
+#. map_fill_holes
+msgid "Fill map holes in flight"
+msgstr "Compléter la carte en vol"
+
+#. map_fill_holes_detail
+msgid "The map missing ahead, on mobile data: 20 MB a flight at most, none on a low battery or while roaming. Not the terrain."
+msgstr "La carte manquante devant vous, en données mobiles : 20 Mo par vol au plus, rien si la batterie est faible ni en itinérance. Pas le relief."
+
 #. preflight_last_check
 msgid "Last looked at %1$s"
 msgstr "Dernière vérification à %1$s"

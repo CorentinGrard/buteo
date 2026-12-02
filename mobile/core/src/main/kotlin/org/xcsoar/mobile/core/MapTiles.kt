@@ -204,9 +204,11 @@ class MapPlan internal constructor(
  *
  * @param vector the vector map's tiles; else the terrain's ([TerrainGrid]),
  *   in a folder of their own
+ * @param flight in files of their own, small: each fetch writes its file
+ *   again, and in flight that is often
  */
 class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
-                private val vector: Boolean = true) {
+                private val vector: Boolean = true, private val flight: Boolean = false) {
     /**
      * Fetch [plan]'s tiles with [read] (exactly the bytes of a region's
      * file) and keep them.  When it fails, or is cancelled, the tiles
@@ -215,7 +217,7 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
     suspend fun fetch(plan: MapPlan, read: suspend (MapRegion, Long, Int) -> ByteArray,
                       progress: (Float) -> Unit = {}) {
         dir.mkdirs()
-        val spool = File(dir, "tiles.part")
+        val spool = File(dir, if (flight) "flight.part" else "tiles.part")
         val fetched = HashMap<String, HashMap<MapTile, Source>>()
         try {
             RandomAccessFile(spool, "rw").use { out ->
@@ -251,7 +253,8 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
                     for ((date, tiles) in fetched) merge(date, tiles)
                 }
             }
-            prune()
+            // in flight the files of before it stay
+            if (!flight) prune()
         } finally {
             spool.delete()
         }
@@ -280,7 +283,7 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
         // where the map starts without a position; the tiles above are of no use for it
         val boxes = tiles.keys.filter { vector && it.z == FlightTiles.ZOOM }.map(FlightTiles::box)
             .toMutableList()
-        val file = File(dir, "$PREFIX$date.pmtiles")
+        val file = File(dir, "$PREFIX$date${if (flight) "-flight" else ""}.pmtiles")
         val all = TreeMap<Long, Source>()
         if (file.exists())
             try {
@@ -294,7 +297,7 @@ class TileStore(private val dir: File, private val maxBytes: Long = MAX_BYTES,
         for ((tile, source) in tiles) all[tile.id] = source
         val bounds = if (boxes.isEmpty()) doubleArrayOf(-180.0, -85.0, 180.0, 85.0)
                      else DoubleArray(4) { i -> if (i < 2) boxes.minOf { it[i] } else boxes.maxOf { it[i] } }
-        val partial = File(dir, "$PREFIX$date.part")
+        val partial = File(dir, "${file.name}.part")
         try {
             write(partial, date, all, bounds)
             if (!partial.renameTo(file)) throw IOException("cannot write $file")

@@ -16,7 +16,7 @@ import org.xcsoar.mobile.ui.theme.XcsTheme
 /** L4: the map settings screen (mobile/docs/ARCHITECTURE.md §6). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+@Config(sdk = [36], qualifiers = "w390dp-h1000dp-xxhdpi")
 class MapSettingsScreenshotTest {
     @Test
     fun pastelShortTrail() = captureRoboImage("src/test/screenshots/map_settings.png") {

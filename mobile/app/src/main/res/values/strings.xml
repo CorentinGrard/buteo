@@ -178,6 +178,8 @@
     <string name="map_mobile_data_always_detail">The map for the flight comes by itself, before the flight, on any network.</string>
     <string name="map_mobile_data_never_detail">The map comes on Wi-Fi only.</string>
     <!-- %1$s: a time of day -->
+    <string name="map_fill_holes">Fill map holes in flight</string>
+    <string name="map_fill_holes_detail">The map missing ahead, on mobile data: 20 MB a flight at most, none on a low battery or while roaming. Not the terrain.</string>
     <string name="preflight_last_check">Last looked at %1$s</string>
     <string name="theme_system">System</string>
     <string name="theme_white">White</string>

@@ -26,6 +26,7 @@ import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.FakeXcsoarCore
 import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
+import org.xcsoar.mobile.core.HoleFill
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.RepositoryFile
 import org.xcsoar.mobile.core.XcsoarCore
@@ -155,6 +156,11 @@ class XcsoarApp : Application() {
             it.name == uiPreferences.getString("mapMobileData", null)
         } ?: MapMobileData.ASK
         set(value) = uiPreferences.edit().putString("mapMobileData", value.name).apply()
+
+    /** Whether the map's holes are filled in flight ([HoleFill]); on the phone, like the theme. */
+    var fillHoles: Boolean
+        get() = uiPreferences.getBoolean("fillHoles", false)
+        set(value) = uiPreferences.edit().putBoolean("fillHoles", value).apply()
 
     /**
      * Metres around the glider the map and the terrain download for,

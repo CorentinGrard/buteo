@@ -3,6 +3,10 @@
 
 package org.xcsoar.mobile
 
+import android.os.BatteryManager
+import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.util.Log
@@ -38,6 +42,8 @@ import org.xcsoar.mobile.core.TerrainFile
 import org.xcsoar.mobile.core.TerrainPlan
 import org.xcsoar.mobile.core.metresTo
 import org.xcsoar.mobile.core.GeoPosition
+import org.xcsoar.mobile.core.HoleFill
+import org.xcsoar.mobile.ui.flight.MapNetwork
 import org.xcsoar.mobile.core.TileStore
 import org.xcsoar.mobile.core.dataDayMillis
 import org.xcsoar.mobile.ui.MessageException
@@ -131,7 +137,24 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
     /** Where the vector map's region files are. */
     val regionDir: File get() = File(app.xcsoarDataDir, "maps")
 
+    private val holeFill = HoleFill()
+
     init {
+        MapNetwork.fillHoles = app.fillHoles
+        scope.launch {
+            while (true) {
+                delay(FILL_INTERVAL_MS)
+                if (!app.fillHoles) continue
+                try {
+                    fillHoles()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.d(TAG, "map holes: ${e.message}")
+                    holeFill.failed(SystemClock.elapsedRealtime())
+                }
+            }
+        }
         scope.launch {
             delay(START_DELAY_MS)
             while (true) {
@@ -362,7 +385,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             val plan = try {
                 if (index == null || mapFetch == MapFetch.NEEDS_WIFI) null
                 else MapPlan.of(area.fetchTiles, map, area.mapRegions(index),
-                                refresh = unmetered, ::directory)
+                                refresh = unmetered) { directory(it) {} }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -387,6 +410,82 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         }
     }
 
+    /** The pilot lets the map's holes be filled in flight, or not. */
+    fun setFillHoles(fill: Boolean) {
+        app.fillHoles = fill
+        MapNetwork.fillHoles = fill
+        // the map opens again, with or without its files' bounds
+        stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
+    }
+
+    /**
+     * In flight, over any network the phone has: the vector map's tiles
+     * ahead that it lacks ([HoleFill]).  Not the terrain's: the core
+     * would stop for seconds to load it.
+     */
+    private suspend fun fillHoles() {
+        val state = app.anyCore.flightState.value ?: return
+        // a replay is on the ground: not at the cost of mobile data
+        if (state.replay && !unmetered) return
+        val network = capabilities
+        val phone = HoleFill.Phone(
+            SystemClock.elapsedRealtime(),
+            online = network != null && network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+                network.notRoaming,
+            battery = app.getSystemService(BatteryManager::class.java)
+                ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 },
+            batterySaver = app.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true)
+        val position = state.position
+        val lines = holeFill.next(state.flying, position, state.track.takeUnless { state.circling },
+                                  phone) ?: return
+        if (position == null || !downloads.tryLock()) return
+        try {
+            withContext(Dispatchers.IO) { fillHoles(lines, position) }
+        } finally {
+            downloads.unlock()
+        }
+    }
+
+    private suspend fun fillHoles(lines: List<List<GeoPosition>>, position: GeoPosition) {
+        val wanted = FlightTiles.of(lines, HoleFill.MARGIN)
+        val map = openMap()
+        val plan = try {
+            if (map?.missing(wanted)?.isEmpty() == true) {
+                holeFill.filled(position)
+                return
+            }
+            val index = app.downloader.index(BuildConfig.MAP_REGIONS_URL, "map-regions.json")
+            val regions = MapPlan.regionsNear(
+                MapRegion.parseIndex(index.readText(), BuildConfig.MAP_REGIONS_URL),
+                lines, HoleFill.MARGIN)
+            MapPlan.of(wanted, map, regions, refresh = false) { region ->
+                directory(region) { holeFill.count(it) }
+            }
+        } finally {
+            map?.close()
+        }
+        if (plan == null) {
+            holeFill.filled(position)  // no region there
+            return
+        }
+        if (plan.size > holeFill.left) {
+            holeFill.exhausted()
+            Log.i(TAG, "map holes: no more in this flight")
+            return
+        }
+        try {
+            TileStore(regionDir, flight = true).fetch(plan, { region, offset, length ->
+                holeFill.count(length.toLong())
+                app.downloader.range(region.url, offset, length, region.size)
+            })
+            holeFill.filled(position)
+        } finally {
+            // also the part that came; the map reads it without being made again
+            MapNetwork.setFetched(openMap())
+        }
+        Log.i(TAG, "map holes: ${plan.size} bytes, ${holeFill.used} in this flight")
+    }
+
     /** Buteo's terrain against [area], and the tiles to fetch for it. */
     private suspend fun storedTerrain(area: FlightArea?, inUse: List<String>,
                                       blocks: List<TerrainBlock>?): StoredTerrain {
@@ -400,7 +499,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             val plan = try {
                 TerrainPlan.of(area.terrainTiles, area.focus, stored, contents,
                                blocks.takeIf { mapFetch != MapFetch.NEEDS_WIFI },
-                               refresh = unmetered, ::directory)
+                               refresh = unmetered) { directory(it) {} }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -417,7 +516,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         OfflineMap.open(regionDir) { file, e -> Log.w(TAG, "region map $file", e) }
 
     /** The beginning of a region's file, kept in the cache. */
-    private suspend fun directory(region: MapRegion): File {
+    private suspend fun directory(region: MapRegion, count: (Long) -> Unit): File {
         val dir = File(app.cacheDir, "map-directories").apply { mkdirs() }
         val file = File(dir, "${region.name}-${region.date}-${region.sha256?.take(8)}")
         if (file.exists()) return file
@@ -425,6 +524,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         dir.listFiles { f -> f.lastModified() < old }?.forEach { it.delete() }
         val header = app.downloader.range(region.url, 0, PmTiles.HEADER_LENGTH, region.size)
         val bytes = app.downloader.range(region.url, 0, PmTiles.prefixLength(header), region.size)
+        count((header.size + bytes.size).toLong())
         val partial = File(dir, "${file.name}.part")
         partial.writeBytes(bytes)
         if (!partial.renameTo(file)) throw IOException("cannot write $file")
@@ -554,6 +654,11 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         /** Metres: elsewhere the pilot is asked again. */
         private const val DECLINED_NEAR = 50_000.0
         private const val TAG = "XCSoar"
+        private const val FILL_INTERVAL_MS = 60_000L
+        /** Android 8 (API 26-27) does not say. */
+        private val NetworkCapabilities.notRoaming
+            get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+                hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING)
         private const val START_DELAY_MS = 20_000L
         private const val CHECK_INTERVAL_MS = 5 * 60_000L
         private const val DIRECTORY_MAX_AGE_MS = 60 * 24 * 3600_000L

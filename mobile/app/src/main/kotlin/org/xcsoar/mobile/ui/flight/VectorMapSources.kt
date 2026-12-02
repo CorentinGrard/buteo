@@ -42,10 +42,12 @@ fun vectorMapStyle(json: String, offline: OfflineMap?): String {
     val style = JSONObject(json)
     if (offline != null) {
         val b = offline.bounds
-        style.getJSONObject("sources").getJSONObject("osm")
+        val osm = style.getJSONObject("sources").getJSONObject("osm")
             .put("minzoom", offline.minZoom)
             .put("maxzoom", offline.maxZoom)
-            .put("bounds", JSONArray().put(b[0]).put(b[1]).put(b[2]).put(b[3]))
+        // beyond the files, tiles may come in flight
+        if (!MapNetwork.fillHoles)
+            osm.put("bounds", JSONArray().put(b[0]).put(b[1]).put(b[2]).put(b[3]))
     }
     // MapLibre keeps the relief's tiles for minutes: not those of another
     // terrain file, when the map opens again for it
@@ -108,6 +110,21 @@ object MapNetwork {
     @Volatile
     var offline: OfflineMap? = null
 
+    /** The pilot lets the map's holes be filled in flight: a tile may come later. */
+    @Volatile
+    var fillHoles = false
+
+    /** The files again, with the tiles that came since the map opened [offline]. */
+    @Volatile
+    private var fetched: OfflineMap? = null
+
+    @Synchronized
+    fun setFetched(map: OfflineMap?) {
+        val old = fetched
+        fetched = map
+        old?.close()  // a tile read from it now is drawn at the next try
+    }
+
     /** In flight: only what is on the phone. */
     @Volatile
     var inFlight = false
@@ -134,7 +151,9 @@ object MapNetwork {
                 when {
                     request.url.host == TERRAIN_HOST -> terrainTile(request)
                     request.url.host == TILES_HOST ->
-                        vectorTile(request) { z, x, y -> offline?.tile(z, x, y) }
+                        vectorTile(request) { z, x, y ->
+                            offline?.tile(z, x, y) ?: fetched?.tile(z, x, y)
+                        }
                     request.url.host == OVERVIEW_HOST ->
                         vectorTile(request) { z, x, y -> overview?.tile(z, x, y) }
                     inFlight -> throw IOException("no network for the map in flight")
@@ -174,6 +193,8 @@ object MapNetwork {
         val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
         if (tile == null || tile.isEmpty())
             return response.code(204).message("No tile")
+                // asked again, also when it was first on the ground
+                .apply { if (fillHoles) header("Cache-Control", "max-age=60") }
                 .body(ByteArray(0).toResponseBody(null)).build()
         return response.code(200).message("OK")
             .body(tile.toResponseBody("application/x-protobuf".toMediaType()))

@@ -1209,3 +1209,26 @@ smallest box gives Grenoble the Swiss file, 22 km from its edge.
 - The coverage check looks at the tiles of Buteo's file (an entry in it
   lists them); `xcs_data_coverage` tests the box of the pilot's files.
 - The map's fetched tiles may take 1 GB (500 MB before).
+
+## D45 — The map's holes filled in flight, if the pilot wants it
+**Status:** Accepted, built (2026-12-02); off by default until a battery test on a phone with a SIM
+
+The map is the pre-flight's to guarantee.  With "Fill map holes in flight"
+on, the vector map's tiles missing ahead are fetched (`HoleFill`, the rules
+in the core module, tested; `FlightData.fillHoles`).
+
+- Once a minute, when the glider has gone 10 km since the last look: 15 km
+  around it and the line 40 km ahead on its track (around it alone while
+  circling), in one batch.
+- 20 MB a flight, the region files' directories included; a batch that
+  would go over ends it.  After 2, 5, 15, 15... minutes when one fails.
+  Nothing under 20 % battery, in battery saver, while roaming or without a
+  validated network.  Five minutes on the ground make a new flight.
+- Not the terrain: the core would stop for seconds to load it (D44), so
+  glide range and height above ground stay those of the pre-flight.
+- The tiles go in `fetched-<date>-flight.pmtiles`, so the large file of
+  before the flight is neither written again nor pruned in the air.
+- The map is not made again: `MapNetwork` reads the new file beside the
+  opened ones, the source loses its bounds, and "no tile" is asked again
+  after a minute.
+- A replay counts as a flight, but only on an unmetered network.

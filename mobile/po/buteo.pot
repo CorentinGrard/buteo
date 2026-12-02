@@ -473,6 +473,14 @@ msgstr ""
 msgid "The map comes on Wi-Fi only."
 msgstr ""
 
+#. map_fill_holes
+msgid "Fill map holes in flight"
+msgstr ""
+
+#. map_fill_holes_detail
+msgid "The map missing ahead, on mobile data: 20 MB a flight at most, none on a low battery or while roaming. Not the terrain."
+msgstr ""
+
 #. preflight_last_check
 msgid "Last looked at %1$s"
 msgstr ""

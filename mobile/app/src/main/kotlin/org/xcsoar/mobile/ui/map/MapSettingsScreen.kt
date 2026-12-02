@@ -62,13 +62,14 @@ import org.xcsoar.mobile.ui.theme.XcsTheme
 @Composable
 fun MapSettingsScreen(viewModel: MapSettingsViewModel, mobileData: MapMobileData,
                       onMobileData: (MapMobileData) -> Unit, distance: Int, sizing: Boolean,
-                      onDistance: (Int) -> Unit, onOpenUnits: () -> Unit,
+                      onDistance: (Int) -> Unit, fillHoles: Boolean,
+                      onFillHoles: (Boolean) -> Unit, onOpenUnits: () -> Unit,
                       onBack: () -> Unit) {
     val options by viewModel.options.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     BackHandler(onBack = onBack)
     MapSettingsContent(options, viewModel::set, onBack, onOpenUnits, mobileData, onMobileData,
-                       distance, sizing, onDistance)
+                       distance, sizing, onDistance, fillHoles, onFillHoles)
 }
 
 /**
@@ -88,6 +89,8 @@ fun MapSettingsContent(
     /** the size of the distance is being worked out */
     sizing: Boolean = false,
     onDistance: (Int) -> Unit = {},
+    fillHoles: Boolean = false,
+    onFillHoles: (Boolean) -> Unit = {},
 ) {
     val colors = XcsTheme.colors
     Column(
@@ -148,6 +151,12 @@ fun MapSettingsContent(
                  MapMobileData.ALWAYS -> R.string.map_mobile_data_always_detail
                  MapMobileData.NEVER -> R.string.map_mobile_data_never_detail
              }), Modifier.padding(horizontal = 4.dp), color = colors.textSecondary, fontSize = 15.sp)
+
+        SettingsGroup {
+            SwitchRow(stringResource(R.string.map_fill_holes),
+                      stringResource(R.string.map_fill_holes_detail), fillHoles,
+                      onChange = onFillHoles)
+        }
 
         if (onOpenUnits != null)
             SettingsGroup(Modifier.padding(top = 8.dp)) {
