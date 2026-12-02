@@ -252,6 +252,20 @@ CoreStartup(OperationEnvironment &operation, bool open_devices)
   }
 
   auto &settings = CommonInterface::SetComputerSettings();
+  /* the home is stored by its number in the waypoint files, and
+     XCSoar trusts it: with a file added or removed while the app was
+     away, the number is another field.  The stored location says which
+     field the pilot chose, so a number that is somewhere else is
+     dropped, and the location looked up instead (D40, the local field
+     of the flight screen) */
+  if (settings.poi.home_waypoint >= 0 &&
+      settings.poi.home_location_available) {
+    const auto home =
+      data_components->waypoints->LookupId(settings.poi.home_waypoint);
+    if (home == nullptr ||
+        home->location.Distance(settings.poi.home_location) > 100)
+      settings.poi.home_waypoint = -1;
+  }
   WaypointGlue::SetHome(*data_components->waypoints,
                         settings.poi, settings.team_code,
                         false);

@@ -928,6 +928,16 @@ doesn't enable this, create it."
   fields `home_*` (struct_size 624; `XCS_VALID_HOME`).  The id is read from
   the snapshot each time: waypoint ids are renumbered when the files reload,
   so the app never keeps one.
+- It is kept like XCSoar's home: `HomeWaypoint` (a number in the waypoint
+  files) and `HomeLocation` in the profile.  A reload of the files looks
+  it up by its location again; at start XCSoar trusted the number, so with
+  a file added or removed while the app was away the local field became
+  another one, and the core now drops a number that points more than 100 m
+  from the stored location (TestCoreApi changes the number and restarts).
+- The margin follows the Safety glide ratio, a few seconds after a change
+  (the safety polar, then the route planner's reach): over 69 km the
+  height needed grew by about 3900 m going from 30 to 10 (4586 m by
+  distance over ratio).
 - The best alternate leaves the cards: D38's Rows, Pages and Chip and the
   Display page's Field row are gone.  `alternate_*` stays in the snapshot
   and the D36 warning when the glider leaves the cone still uses it.

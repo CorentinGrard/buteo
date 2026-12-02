@@ -1727,6 +1727,73 @@ TestReplayControls(xcs_core *core)
     xcs_set_data_file(core, XCS_DATA_AIRSPACE, nullptr);
   }
 
+  /* the local field's margin follows the safety glide ratio (D36):
+     the height the glider still needs to get there grows by about
+     the distance times the difference of 1/ratio */
+  {
+    const auto map = std::filesystem::absolute(MAP).string();
+    xcs_set_data_file(core, XCS_DATA_MAP, map.c_str());
+
+    double ratio_before = 0;
+    xcs_safety_get_option(core, XCS_SAFETY_GLIDE_RATIO, &ratio_before);
+
+    /* the field's distance, and the height the glider needs above it:
+       its own less the margin; -1 without a margin yet */
+    using Home = std::pair<double, double>;
+    const auto read_home = [core]() -> Home {
+      xcs_flight_snapshot s{};
+      s.struct_size = sizeof(s);
+      if (xcs_get_snapshot(core, &s) != XCS_OK ||
+          !(s.valid & XCS_VALID_HOME) || !(s.valid & XCS_VALID_NAV_ALTITUDE))
+        return {-1, 0};
+      return {s.home_distance, s.nav_altitude - s.home_altitude_difference};
+    };
+
+    /* the safety polar and the route planner's reach follow the setting
+       within a few passes of the calculations: wait for [done] */
+    const auto set_ratio = [core, read_home](double ratio, auto done) {
+      xcs_safety_set_option(core, XCS_SAFETY_GLIDE_RATIO, ratio);
+      Home home{-1, 0};
+      for (unsigned i = 0; i < 60; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        home = read_home();
+        if (done(home))
+          break;
+      }
+      return home;
+    };
+
+    /* a field some way off, or the shift is too small to tell */
+    Home at_30{-1, 0};
+    for (const auto id : WaypointIds(core, 5, XCS_WAYPOINTS_LANDABLE)) {
+      xcs_home_set(core, id);
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      at_30 = set_ratio(30, [](Home h){ return h.first > 0; });
+      if (at_30.first > 5000 && at_30.first < 150000)
+        break;
+      at_30.first = -1;
+    }
+
+    ok1(at_30.first > 0);
+    if (at_30.first > 0) {
+      const double expected = at_30.first * (1. / 10 - 1. / 30);
+      const auto at_10 = set_ratio(10, [&](Home h){
+        return h.first > 0 && h.second - at_30.second > 0.25 * expected;
+      });
+      diag("home %.0f m away: needs %.0f m at 30, %.0f m at 10 (%.0f m "
+           "more expected)", at_30.first, at_30.second, at_10.second,
+           expected);
+      ok1(at_10.first > 0);
+      ok1(at_10.second - at_30.second > 0.25 * expected &&
+          at_10.second - at_30.second < 2 * expected);
+    } else {
+      skip(2, 0, "no landable waypoint 5 to 150 km from the replay");
+    }
+
+    xcs_safety_set_option(core, XCS_SAFETY_GLIDE_RATIO, ratio_before);
+    xcs_set_data_file(core, XCS_DATA_MAP, nullptr);
+  }
+
   /* 0 pauses */
   ok1(xcs_replay_set_time_scale(core, 0) == XCS_OK);
   ok1(xcs_replay_set_time_scale(core, 20) == XCS_OK);
@@ -2062,7 +2129,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4);
+  plan_tests(9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1);
 
   Recorder recorder;
   TestCreateArguments(recorder);
@@ -2120,6 +2187,15 @@ main()
     ok1(xcs_task_edit(core, XCS_TASK_COMMIT, 0, 0) == XCS_OK &&
         Count(TaskJson(core, XCS_TASK_ACTIVE), "\"waypoint_id\"") == 3);
   }
+  /* the local field, by its name, for after the restart */
+  std::string home_name;
+  for (unsigned i = 0; i < 30 && home_name.empty(); ++i) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    xcs_flight_snapshot s{};
+    s.struct_size = sizeof(s);
+    if (xcs_get_snapshot(core, &s) == XCS_OK)
+      home_name = s.home_name;
+  }
   ok1(xcs_stop(core) == XCS_OK);
 
   /* the same core can be started again; a profile saved before
@@ -2129,14 +2205,35 @@ main()
     const auto prf = std::filesystem::path{DATA_PATH} / "profiles" / "default.prf";
     std::ifstream in{prf};
     std::string text, line;
-    while (std::getline(in, line))
+    while (std::getline(in, line)) {
+      /* the waypoint files changed while the app was away: the number
+         the local field was stored by is another field's now */
+      if (line.rfind("HomeWaypoint=\"", 0) == 0) {
+        const int id = std::atoi(line.c_str() + 14);
+        line = "HomeWaypoint=\"" + std::to_string(id > 0 ? id - 1 : 1) + "\"";
+      }
       if (line.rfind("MobileTiles", 0) != 0)
         text += line + "\n";
+    }
     in.close();
     std::ofstream{prf} << text << "MobileTilesCruise=\"94,1,43,38,6,7\"\n"
                        << "MobileTilesCircling=\"21,10,117,94,1,25\"\n";
   }
   ok1(xcs_start(core) == XCS_OK);
+  /* still the same field: it is looked up by its place, not its number */
+  if (home_name.empty()) {
+    skip(1, 0, "no local field before the restart");
+  } else {
+    std::string home_now;
+    for (unsigned i = 0; i < 30 && home_now.empty(); ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      xcs_flight_snapshot s{};
+      s.struct_size = sizeof(s);
+      if (xcs_get_snapshot(core, &s) == XCS_OK)
+        home_now = s.home_name;
+    }
+    ok1(home_now == home_name);
+  }
   {
     using namespace InfoBoxFactory;
     const auto layouts = GetJson([core](char *b, size_t s, size_t *l){
