@@ -225,6 +225,10 @@ msgstr ""
 msgid "Map data © OpenStreetMap contributors, Protomaps"
 msgstr ""
 
+#. menu_terrain_credit
+msgid "Terrain produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+msgstr ""
+
 #. menu_map_glider_outside
 msgid "The glider is beyond the stored map"
 msgstr ""

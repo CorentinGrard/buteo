@@ -634,7 +634,12 @@ lose the map in flight".  Nothing in the air may depend on a network.
 - No map from the network any more (OpenFreeMap's was another schema):
   without regions, the relief and the core's layers on a blank ground.
   The regions around the glider (or the phone) download too, 50 km
-  around, beside the task's.
+  around, beside the task's.  With neither a route nor a position (no
+  location permission, no fix yet) the phone's country's regions come
+  (the index lists each region's countries: `countries.json` from
+  Geofabrik's tree), so the map is not blank at the first start; not for a
+  country whose regions weigh over 500 MB (the United States), where the
+  position decides.
 - Not done: running without the app open (WorkManager), deleting
   regions no flight needs, adding a second airspace file (the core takes
   one list per kind; with several files, an update loads at the next
@@ -947,3 +952,95 @@ doesn't enable this, create it."
   and the D36 warning when the glider leaves the cone still uses it.
 - Not done: the glide ratio needed to the field, or the ratio in use, on
   the row.
+
+## D41 — The terrain from Buteo's server, per country; airspace and waypoints stay on XCSoar's
+**Status:** Proposed (2026-12-02), the pilot to confirm
+
+The pilot (2026-12-02): is it not possible to stop depending on XCSoar for
+the terrain, and have "just a map for the altitude"?  The first start
+asked for XCSoar's map (a `.xcm` with the terrain, and topography the
+vector map of D33 does not use), a download of a hundred megabytes to
+several hundred for nothing the pilot sees.
+
+- The terrain files are made by `mobile/tools/terrain_regions.py` from the
+  Copernicus DEM (GLO-90, 3 arc seconds, AWS' open data), one file a
+  country as Geofabrik groups them, and published in the release "maps"
+  beside the vector map's regions, with `terrain.json` (name, title, URL,
+  size, SHA-256, day, box, countries, `main`).  One a country, not a
+  region: the core opens one terrain file at a time (the profile's
+  `MapFile`), and a country's box, with half a degree and out to whole
+  degrees, holds the border a task crosses.  Regions of a country more
+  than a degree apart (Guyane, Reunion) are files of their own, not
+  `main`; where the box would exceed 150 million samples at 3" the step
+  is 6" or 9" (France, Germany, Spain, Italy, the United Kingdom: 6");
+  where it is over 1500 degree tiles or 150 million samples at 9" (the
+  United States, Russia: by the code, only Europe was planned), the
+  regions are the files, and none is `main`.  Europe: 60 files, 48 of them
+  a country's own.
+- The file is what the core reads of XCSoar's own maps: a zip with
+  `terrain.jp2` stored (not deflated; the core reads it by offsets), a
+  tiled 16 bit JPEG2000 (256 pixel tiles, 6 resolutions, 64 pixel code
+  blocks, lossless), and its world file `terrain.j2w` (corner origin).
+  Below sea level is 0.  Pillow's own JPEG2000 writer corrupts a 16 bit
+  image as soon as it is tiled (Pillow 12.3, OpenJPEG 2.5.4: the tiles
+  after the first column read back wrong, with OpenJPEG's decoder and the
+  core's JasPer alike, and no error), so `opj_compress` writes it, and
+  each file is decoded again and compared with its heights before it is
+  kept.  `TestTerrainFile` (core, `test/data/terrain-gradient.xcm`) opens a
+  generated degree with the core and checks each corner, so that a
+  mirrored, shifted or half-tile file shows; on the Swiss file the core
+  finds Zurich at 409 m, Lugano 270 m, Sion 505 m.
+- The pre-flight check (D31) reads `terrain.json` like `regions.json`.
+  The terrain of the flight is kept as it is when it holds the task and
+  its margin.  Otherwise Buteo's smallest file that holds the margin around
+  every sample, as the core tests its own (`xcs_data_coverage`), so that
+  the file shows no gap once in use: it downloads by itself on Wi-Fi (and
+  on the page's button) when the phone has no map file, or the one in use
+  is Buteo's own, and the one it replaces is deleted.  A map the pilot
+  chose (XCSoar's, imported) stays: it may hold waypoints (`waypoints.xcw`
+  in the archive is loaded), so Buteo's file is offered, not swapped.
+  Without a route or a position, the phone's country's `main` file.  A
+  newer day in the index than the file's: it comes again.  An index that
+  cannot be read (not published, no network): the check is what it was,
+  XCSoar's repository maps.
+- The first start no longer offers a map: its list is the repository's
+  airspace and waypoints, and a sentence says the map and the terrain
+  download by themselves.  Publish the files before a release that has
+  this: until then a new install has no terrain beyond the page's offer of
+  the repository's map.
+- The licence asks for the notice "Produced using Copernicus WorldDEM-90
+  © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018
+  provided under COPERNICUS by the European Union and ESA; all rights
+  reserved" with adapted data: the menu shows it under the map's credit
+  (not translated, so as to be what it asks for).
+- What it costs in accuracy: a 90 m surface model (trees and buildings
+  included) lowers sharp summits, as the core reads them: the Matterhorn
+  4263 m for 4478, the Jungfrau 4082 for 4158, the Bernina 3931 for 4049;
+  the Mont Blanc and the plains are within 15 m.  At 6" it is more.  The
+  glide computer's reach over a summit is a little optimistic by that
+  much; not for obstacle clearance.  GLO-30 would be nine times the
+  samples.
+- Not done: running the workflow (`terrain-regions`, by hand: Actions, Run
+  workflow, the area "europe"; a push of `.github/workflows` is the
+  pilot's); Norway is five files by region (Svalbard's box joins the
+  mainland's, which is too large), Portugal's box holds the Atlantic with
+  the Azores and Madeira; a max rather than a mean when a step is
+  coarsened; the other continents.
+
+**Airspace and waypoints (the same review).**  They stay on XCSoar's
+repository (OpenAIP's files, `FR-ASP-National-OpenAIP.txt`,
+`FR-WPT-Airports-OpenAIP.cupx`), with D31's updates, and the pre-flight page
+now says when airspace is older than an AIRAC cycle (28 days from the day of
+the data, so without a network): a file older than that is not ok, and the
+pilot is told to update it.  The terrain is data that does not change; the
+airspace does, and its licence is the thing to read before Buteo relies on
+OpenAIP's files for good (not read yet).  The official French source, to
+study on the model of the approach charts (`Vac.kt`): the SIA's "Données
+aéronautiques XML AIRAC", one page and one archive a cycle under
+`sia.aviation-civile.gouv.fr/produits-numeriques-en-libre-disposition/les-bases-de-donnees-sia/`,
+free, under the SIA's open licence, the metropolitan AIP and the four
+overseas, in the SIA's XML and in AIXM 4.5.  Not checked: the archive's
+address (the pages were not opened), the licence's current text (the one
+found is from 2020); and nothing in the core reads AIXM, so airspace would
+need a converter to OpenAir, run by a workflow like the regions': not
+started, and worth it only for France.

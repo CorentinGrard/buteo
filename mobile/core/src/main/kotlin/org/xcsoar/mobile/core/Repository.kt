@@ -82,7 +82,7 @@ data class RepositoryFile(
  * What a first start offers for the region the pilot flies in: airspace
  * and waypoints from XCSoar's repository (either may be missing).  The
  * map and the terrain are not: they come from Buteo's own server, by
- * themselves, once there is a flight to cover (D36).
+ * themselves, once there is a flight to cover (D41).
  */
 data class RegionFiles(
     /** Lower case country code, as the repository's areas. */

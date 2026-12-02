@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# The terrain files (mobile/docs/DECISIONS.md D41).  By hand, not on a
+# schedule: the Copernicus DEM does not change, so the files only need
+# making again when mobile/tools/terrain_regions.py makes them differently
+# (then bump its DATA_DATE: the phones compare it with their copy's).
+#
+# For each country of a Geofabrik area (one job an area): the Copernicus
+# GLO-90 tiles of its box are cut and joined into one .xcm, the file the
+# core reads (terrain_regions.py), checked by decoding it again, and
+# published with terrain.json, the index Buteo reads, in the release
+# "maps" beside the vector map's regions:
+# https://github.com/<this repository>/releases/download/maps/terrain.json
+#
+# Actions -> terrain-regions -> Run workflow, with areas: "europe" (the
+# default), or one to try.  The published index keeps the other files.
+# The boxes of the countries of the other continents are bigger than a
+# runner's disk holds the tiles of: those are cut by region, or left out
+# (terrain_regions.py MAX_TILES).
+
+name: terrain-regions
+
+on:
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: 'Geofabrik areas, space-separated'
+        required: false
+        default: 'europe'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terrain-regions
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      areas: ${{ steps.areas.outputs.json }}
+    steps:
+      - name: The areas, one job each
+        id: areas
+        env:
+          AREAS: ${{ inputs.areas }}
+        run: |
+          areas="${AREAS:-europe}"
+          echo "json=$(python3 -c 'import json, sys; print(json.dumps(sys.argv[1].split()))' "$areas")" >> "$GITHUB_OUTPUT"
+
+      - name: Geofabrik's regions
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 30 \
+            -o index-v1.json https://download.geofabrik.de/index-v1.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: geofabrik
+          path: index-v1.json
+
+      - name: The release
+        run: |
+          gh release view maps --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 ||
+            gh release create maps --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Map data" \
+              --notes "The data files of Buteo's map: the vector map's regions (map-regions workflow, mobile/docs/DECISIONS.md D31; map data © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright) and the terrain (terrain-regions workflow, D41; produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved)."
+
+  terrain:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        area: ${{ fromJSON(needs.prepare.outputs.areas) }}
+    steps:
+      - name: Checkout the tools
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            mobile/tools/map_regions.py
+            mobile/tools/terrain_regions.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: geofabrik
+
+      # Pillow 12 is the one the tool was tried with; Ubuntu's is older
+      - name: The tools' programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenjp2-tools
+          python3 -m venv .venv
+          .venv/bin/pip install pillow
+
+      - name: The countries' outlines and the files to make
+        run: |
+          python3 mobile/tools/map_regions.py geofabrik index-v1.json \
+            --under "${{ matrix.area }}" --out work
+          .venv/bin/python -I mobile/tools/terrain_regions.py plan work > plan.json
+
+      # one file after the other: the tiles of one take most of the disk
+      - name: Make the files
+        run: |
+          mkdir out
+          .venv/bin/python -I -c '
+          import json
+          print(*[a["name"] for a in json.load(open("plan.json"))["areas"]], sep="\n")' |
+          while read -r name; do
+            .venv/bin/python -I mobile/tools/terrain_regions.py build plan.json "$name" out \
+              --cache "dem/$name"
+            rm -rf "dem/$name"
+          done
+
+      - name: The area's index
+        run: |
+          .venv/bin/python -I mobile/tools/terrain_regions.py index out --plan plan.json \
+            > "index-${{ matrix.area }}.json"
+          du -sh out >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the files
+        run: gh release upload maps out/*.xcm --clobber --repo "$GITHUB_REPOSITORY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: index-${{ matrix.area }}
+          path: index-${{ matrix.area }}.json
+
+  index:
+    needs: [prepare, terrain]
+    # also when an area failed: its files stay as last published
+    if: always() && needs.prepare.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout the tool
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: mobile/tools/terrain_regions.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: index-*
+          merge-multiple: true
+
+      - name: Publish the index
+        run: |
+          gh release download maps --repo "$GITHUB_REPOSITORY" --pattern terrain.json \
+            --output previous.json || true
+          python3 -I mobile/tools/terrain_regions.py merge index-*.json --previous previous.json \
+            > terrain.json
+          python3 -I -c 'import json; r = json.load(open("terrain.json"))["terrain"]; print(len(r), "terrain files,", round(sum(x["size"] for x in r) / 1e9, 1), "GB")' \
+            >> "$GITHUB_STEP_SUMMARY"
+          gh release upload maps terrain.json --clobber --repo "$GITHUB_REPOSITORY"

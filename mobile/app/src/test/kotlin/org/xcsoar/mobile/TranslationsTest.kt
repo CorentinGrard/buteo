@@ -87,6 +87,8 @@ class TranslationsTest {
             "home_tag",
             // a brand name
             "menu_map_xcsoar",
+            // the Copernicus DEM licence's notice, in the words it asks for
+            "menu_terrain_credit",
             // the same word, or XCSoar's own (po/fr.po) is the same
             "airalerts_vibration", "airdetails_base", "airdetails_station", "airdetails_type",
             "atc_east", "crew_solo", "data_waypoints", "map_trail_long", "notam_permanent",

@@ -196,10 +196,14 @@ fun FlightMenuSheet(visible: Boolean, menu: FlightMenu, onClose: () -> Unit,
                         }
                         // the licence's credit, here rather than an "i" on the map
                         if (menu.mapCoverage != null)
-                            Text(stringResource(R.string.menu_map_credit),
-                                 color = colors.textSecondary, fontSize = 12.sp,
-                                 modifier = Modifier.padding(start = 4.dp, top = 16.dp,
-                                                             bottom = 12.dp))
+                            Column(Modifier.padding(start = 4.dp, top = 16.dp, bottom = 12.dp),
+                                   verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(stringResource(R.string.menu_map_credit),
+                                     color = colors.textSecondary, fontSize = 12.sp)
+                                // the Copernicus DEM's licence asks for this notice (D41)
+                                Text(stringResource(R.string.menu_terrain_credit),
+                                     color = colors.textSecondary, fontSize = 12.sp)
+                            }
                         else Spacer(Modifier.height(12.dp))
                     }
                     if (scroll.canScrollForward)

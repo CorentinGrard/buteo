@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""The terrain files for Buteo's map server (mobile/docs/DECISIONS.md D36).
+"""The terrain files for Buteo's map server (mobile/docs/DECISIONS.md D41).
 
 The core reads its terrain from one XCSoar map file (.xcm): a zip with
 terrain.jp2, a tiled 16 bit JPEG2000 of the heights in metres, and
 terrain.j2w, its world file (src/Terrain/Loader.cpp).  This makes such
 files from the Copernicus DEM, so that Buteo no longer needs XCSoar's
-repository for them.  It needs Pillow, and opj_compress of OpenJPEG
-(Debian: libopenjp2-tools): Pillow's own JPEG2000 writer corrupts a 16 bit
-image as soon as it is tiled (Pillow 12.3 with OpenJPEG 2.5.4 reads back
-the tile after the first column wrong), and the core needs it tiled.
+repository for them.  It needs Pillow (12.3 is the one tried), and
+opj_compress and opj_decompress of OpenJPEG (Debian: libopenjp2-tools):
+Pillow's own JPEG2000 writer corrupts a 16 bit image as soon as it is
+tiled (Pillow 12.3 with OpenJPEG 2.5.4 reads back the tiles after the
+first column wrong), and the core needs it tiled.  Each file is decoded
+again and compared with the heights it was made from.
 
 Like the vector map's regions (map_regions.py) the files are per country
 as Geofabrik groups them, a country's box and a margin; a country too big
@@ -36,11 +38,11 @@ file at a time, so a file is the whole of a country, not of a region.
 The workflow .github/workflows/terrain-regions.yml does all of it and
 publishes the files and terrain.json in the release "maps".
 
-Contains Copernicus data: "Produced using Copernicus WorldDEM-30
+Contains Copernicus data: "Produced using Copernicus WorldDEM-90
 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018
 provided under COPERNICUS by the European Union and ESA; all rights
-reserved" (the DEM's licence asks for this notice; Buteo shows it in its
-credits).
+reserved" (the licence asks for this notice with data that was adapted,
+as it is here; Buteo shows it in its menu, under the map's credit).
 """
 import argparse
 import concurrent.futures
@@ -48,6 +50,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -75,6 +78,9 @@ STEPS = (1, 2, 3)
 MARGIN = 0.5
 # samples in a file at most: the phone decodes its overview when it opens it
 MAX_SAMPLES = 150_000_000
+# degree tiles of the DEM a file is made from, 3-5 MB each: the disk of a
+# GitHub runner (14 GB) holds them
+MAX_TILES = 1500
 # the day of the data and of this way of making it: it changes the files, so
 # the phones download them again
 DATA_DATE = '2026-12-02'
@@ -121,6 +127,8 @@ def samples(bbox, step):
 
 def finest_step(bbox):
     """The finest step at which [bbox] fits in a file, None if none does."""
+    if (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) > MAX_TILES:
+        return None
     return next((x for x in STEPS if samples(bbox, x) <= MAX_SAMPLES), None)
 
 
@@ -147,6 +155,8 @@ def plan(work):
         step = finest_step(box)
         if step is None:
             return None
+        # Geofabrik breaks some names over two lines ("Nord-Norge<br />(Northern Norway)")
+        title = re.sub(r'\s*<br\s*/?>\s*', ' ', title)
         return {'name': name, 'title': title, 'bbox': box, 'step': step,
                 'regions': sorted(regions), 'main': main,
                 'countries': sorted({c for r in regions for c in countries.get(r, [])})}
@@ -248,16 +258,29 @@ def world_file(box, per_degree):
 def write_xcm(canvas, box, per_degree, path):
     """The map file: terrain.jp2 stored as it is (the core reads it by
     offsets) and its world file."""
-    opj = os.environ.get('OPJ_COMPRESS') or shutil.which('opj_compress')
-    if opj is None:
-        sys.exit('opj_compress not found (apt install libopenjp2-tools, or set OPJ_COMPRESS)')
+    opj = {}
+    for tool in ('opj_compress', 'opj_decompress'):
+        opj[tool] = os.environ.get(tool.upper()) or shutil.which(tool)
+        if opj[tool] is None:
+            sys.exit(f'{tool} not found (apt install libopenjp2-tools, or set {tool.upper()})')
     # the 16 bit PNG is the one input of opj_compress that keeps all of them
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(path))) as tmp:
         png, jp2 = os.path.join(tmp, 'terrain.png'), os.path.join(tmp, 'terrain.jp2')
         canvas.save(png, compress_level=1)
-        subprocess.run([opj, '-i', png, '-o', jp2, '-t', f'{TILE},{TILE}', '-n', str(LEVELS),
-                        '-b', f'{CODE_BLOCK},{CODE_BLOCK}'],
+        subprocess.run([opj['opj_compress'], '-i', png, '-o', jp2, '-t', f'{TILE},{TILE}',
+                        '-n', str(LEVELS), '-b', f'{CODE_BLOCK},{CODE_BLOCK}'],
                        check=True, stdout=subprocess.DEVNULL)
+        # lossless: what comes back is what went in (an encoder once wrote the
+        # tiles after the first column wrong, with no error)
+        back = os.path.join(tmp, 'back.png')
+        subprocess.run([opj['opj_decompress'], '-i', jp2, '-o', back],
+                       check=True, stdout=subprocess.DEVNULL)
+        with Image.open(back) as decoded:
+            decoded.load()
+            if decoded.mode != canvas.mode or decoded.tobytes() != canvas.tobytes():
+                sys.exit(f'{path}: the JPEG2000 does not decode to the heights it was made from')
+        os.remove(back)
+        os.remove(png)
         with zipfile.ZipFile(path + '.part', 'w', zipfile.ZIP_STORED) as z:
             z.write(jp2, 'terrain.jp2')
             z.writestr('terrain.j2w', world_file(box, per_degree))
