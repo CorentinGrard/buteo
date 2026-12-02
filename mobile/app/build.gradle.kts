@@ -43,6 +43,10 @@ android {
         val mapRegionsUrl = findProperty("buteo.mapRegionsUrl") as String?
             ?: "https://github.com/CorentinGrard/buteo/releases/download/maps/regions.json"
         buildConfigField("String", "MAP_REGIONS_URL", "\"$mapRegionsUrl\"")
+        /* the terrain files (D36), listed in an index beside the regions' */
+        val terrainRegionsUrl = findProperty("buteo.terrainRegionsUrl") as String?
+            ?: "https://github.com/CorentinGrard/buteo/releases/download/maps/terrain.json"
+        buildConfigField("String", "TERRAIN_REGIONS_URL", "\"$terrainRegionsUrl\"")
     }
 
     buildFeatures {

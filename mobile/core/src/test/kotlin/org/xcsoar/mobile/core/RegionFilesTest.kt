@@ -73,22 +73,18 @@ class RegionFilesTest {
     }
 
     @Test
-    fun suggestsTheClosestMapAndTheNationalFiles() {
-        val here = RegionFiles.suggest(files, "fr", grenoble)
-        assertEquals("FRA_ALPS.xcm", here.map?.name)
-        assertEquals("FR-ASP-National-OpenAIP.txt", here.airspace?.name)
-        assertEquals("FR-WPT-National-XCSoar.cup", here.waypoints?.name)
-        assertEquals(3, here.files.size)
-
-        // the region chosen by hand, elsewhere: the country's largest map
-        assertEquals("FRA_FULL.xcm", RegionFiles.suggest(files, "FR", berlin).map?.name)
-        assertEquals("FRA_FULL.xcm", RegionFiles.suggest(files, "fr", null).map?.name)
+    fun suggestsTheNationalFilesAndNoMap() {
+        // the map and the terrain come from Buteo's server, not the first start's list
+        val fr = RegionFiles.suggest(files, "fr")
+        assertEquals("FR-ASP-National-OpenAIP.txt", fr.airspace?.name)
+        assertEquals("FR-WPT-National-XCSoar.cup", fr.waypoints?.name)
+        assertEquals(listOf(DataFile.AIRSPACE, DataFile.WAYPOINTS), fr.files.map { it.dataFile })
+        assertEquals(fr, RegionFiles.suggest(files, "FR"))
     }
 
     @Test
     fun fallsBackToOpenAipAirports() {
-        val de = RegionFiles.suggest(files, "de", berlin)
-        assertEquals("GER.xcm", de.map?.name)
+        val de = RegionFiles.suggest(files, "de")
         assertEquals("DE-ASP-National-OpenAIP.txt", de.airspace?.name)
         assertEquals("DE-WPT-Airports-OpenAIP.cupx", de.waypoints?.name)
         assertEquals(listOf("de", "fr", "nz"), RegionFiles.countries(files))

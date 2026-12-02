@@ -332,4 +332,168 @@ class PreflightTest {
             it.kind == DataKind.VECTOR_MAP
         })
     }
+
+    private fun terrain(name: String, vararg bbox: Double, main: Boolean = true,
+                        countries: List<String> = listOf("fr"), date: String = "2026-12-02") =
+        TerrainRegion(name, name, "https://maps.example.org/$name.xcm", size = 40_000_000,
+                      sha256 = "ab12", date = date, bbox = bbox.toList(),
+                      countries = countries, main = main)
+
+    private val france = terrain("terrain-france", -7.0, 40.0, 11.0, 52.0)
+    private val switzerland = terrain("terrain-switzerland", 5.0, 45.0, 11.0, 49.0,
+                                      countries = listOf("ch"))
+    private val buteoIndex = listOf(france, switzerland)
+
+    private val noMap = DataStatus(MapStatus(emptyList(), false), status.airspace, status.waypoints)
+
+    private fun terrainCheck(data: PreflightData, area: FlightArea? = this.area) =
+        PreflightCheck.of(area, data).checks.first { it.kind == DataKind.TERRAIN }
+
+    @Test
+    fun buteosTerrainWhereThereIsNone() {
+        val check = terrainCheck(data(DataCoverage(null), status = noMap)
+                                     .copy(terrainIndex = buteoIndex))
+        assertFalse(check.ok)
+        // the smallest file holding the task and its margin: Switzerland starts at 5 E
+        val file = check.updates.single()
+        assertEquals("terrain-france.xcm", file.name)
+        assertEquals(DataFile.MAP, file.use)
+        assertEquals("maps", file.folder)
+        assertEquals("https://maps.example.org/terrain-france.xcm", file.url)
+        assertEquals("ab12", file.sha256)
+        assertEquals("2026-12-02", file.date)
+        assertTrue(file.supersedes.isEmpty())
+        // by itself, on Wi-Fi, and on the page's button; nothing left to choose
+        assertNull(check.suggestion)
+        val all = PreflightCheck.of(area, data(DataCoverage(null), status = noMap)
+                                        .copy(terrainIndex = buteoIndex))
+        assertTrue(file in all.automatic)
+
+        // a file on the phone's record but gone from the disk is no file
+        val gone = DataStatus(MapStatus(listOf("/x/XCSoarData/maps/FRA_ALPS.xcm"), false),
+                              status.airspace, status.waypoints)
+        val missing = terrainCheck(data(DataCoverage(null), status = gone, fileDates = emptyMap())
+                                       .copy(terrainIndex = buteoIndex))
+        assertEquals(listOf("terrain-france.xcm"), missing.updates.map { it.name })
+    }
+
+    @Test
+    fun withoutButeosIndexTheRepositorysMaps() {
+        // not published yet, or no network: as before
+        val unread = terrainCheck(data(DataCoverage(null), status = noMap))
+        assertTrue(unread.updates.isEmpty())
+        assertEquals("FRA_ALPS.xcm", unread.suggestion?.name)
+        // an index with no file for the task: the same
+        val none = terrainCheck(data(DataCoverage(null), status = noMap)
+                                    .copy(terrainIndex = listOf(switzerland)))
+        assertTrue(none.updates.isEmpty())
+        assertEquals("FRA_ALPS.xcm", none.suggestion?.name)
+    }
+
+    @Test
+    fun theFileThatCoversStays() {
+        // XCSoar's map reaching the whole task: no switch, however small Buteo's would be
+        val check = terrainCheck(data().copy(terrainIndex = buteoIndex))
+        assertTrue(check.ok)
+        assertTrue(check.updates.isEmpty())
+        assertNull(check.suggestion)
+    }
+
+    @Test
+    fun thePilotsFileIsOnlySuggestedReplaced() {
+        // it may hold waypoints: Buteo's file is the pilot's choice, before the repository's
+        val gap = DataCoverage(listOf(3.5, 43.5, 9.0, 46.5), GeoPosition(46.4, 4.92), 40, 120, 25)
+        val check = terrainCheck(data(gap).copy(terrainIndex = buteoIndex))
+        assertFalse(check.ok)
+        assertTrue(check.updates.isEmpty())
+        assertEquals("terrain-france.xcm", check.suggestion?.name)
+        assertEquals(DataFile.MAP, check.suggestion?.use)
+    }
+
+    @Test
+    fun buteosFileIsSwitchedAndTheOldOneGoes() {
+        val own = DataStatus(MapStatus(listOf("/x/XCSoarData/maps/terrain-switzerland.xcm"), true),
+                             status.airspace, status.waypoints)
+        val dates = dates + ("terrain-switzerland.xcm" to "2026-12-02")
+        // the task leaves Switzerland's file
+        val gap = DataCoverage(listOf(5.0, 45.0, 11.0, 49.0), GeoPosition(44.6, 4.74), 40, 120, 25)
+        val check = terrainCheck(data(gap, status = own, fileDates = dates)
+                                     .copy(terrainIndex = buteoIndex))
+        assertFalse(check.ok)
+        val file = check.updates.single()
+        assertEquals("terrain-france.xcm", file.name)
+        assertEquals(listOf("terrain-switzerland.xcm"), file.supersedes)
+        assertNull(check.suggestion)
+
+        // a newer build of the file in use: the same name, nothing to delete
+        val ownFrance = DataStatus(MapStatus(listOf("/x/XCSoarData/maps/terrain-france.xcm"), true),
+                                   status.airspace, status.waypoints)
+        val index = listOf(france.copy(date = "2027-01-10"), switzerland)
+        val newer = terrainCheck(data(status = ownFrance,
+                                      fileDates = dates + ("terrain-france.xcm" to "2026-12-02"))
+                                     .copy(terrainIndex = index))
+        assertTrue(newer.ok)
+        val update = newer.updates.single()
+        assertEquals("terrain-france.xcm", update.name)
+        assertEquals("2027-01-10", update.date)
+        assertTrue(update.supersedes.isEmpty())
+        // the same day: up to date
+        assertTrue(terrainCheck(data(status = ownFrance,
+                                     fileDates = dates + ("terrain-france.xcm" to "2026-12-02"))
+                                    .copy(terrainIndex = buteoIndex)).updates.isEmpty())
+    }
+
+    @Test
+    fun aFileMustHoldTheMarginAroundTheTask() {
+        // holds the points of the task, not 10 km around Montélimar: the core would show a gap
+        val tight = terrain("terrain-tight", 4.7, 44.5, 5.0, 46.7)
+        assertTrue(tight.holds(montelimar.position, 0.0))
+        assertFalse(tight.holds(montelimar.position, FlightArea.TASK_MARGIN))
+        val check = terrainCheck(data(DataCoverage(null), status = noMap)
+                                     .copy(terrainIndex = listOf(tight, france)))
+        assertEquals("terrain-france.xcm", check.updates.single().name)
+        // a degree of longitude is shorter in the north: the margin grows in degrees
+        val box = terrain("terrain-box", 5.0, 60.0, 6.0, 61.0)
+        assertTrue(box.holds(GeoPosition(60.5, 5.5), 20_000.0))
+        assertFalse(box.holds(GeoPosition(60.5, 5.2), 20_000.0))
+        assertTrue(box.holds(GeoPosition(60.5, 5.2), 10_000.0))
+    }
+
+    @Test
+    fun withoutAPositionTheCountrysOwnTerrain() {
+        val guyane = terrain("terrain-france-guyane", -56.0, 1.0, -50.0, 7.0, main = false,
+                             countries = listOf("gf"))
+        val index = buteoIndex + guyane
+        fun files(hints: List<String>) = terrainCheck(
+            data(DataCoverage(null), status = noMap).copy(terrainIndex = index, regionHints = hints),
+            area = null).updates.map { it.name }
+        assertEquals(listOf("terrain-france.xcm"), files(listOf("FR", "ch")))
+        assertEquals(listOf("terrain-switzerland.xcm"), files(listOf("ch")))
+        // none for a country without a file of its own, or without a hint: a position will say
+        assertTrue(files(listOf("gf")).isEmpty())
+        assertTrue(files(listOf("de")).isEmpty())
+        assertTrue(files(emptyList()).isEmpty())
+        // terrain already there: nothing
+        assertTrue(terrainCheck(data(DataCoverage(null)).copy(terrainIndex = index,
+                                                               regionHints = listOf("ch")),
+                                area = null).updates.isEmpty())
+    }
+
+    @Test
+    fun theTerrainIndex() {
+        val files = TerrainRegion.parseIndex(
+            """{"terrain":[{"name":"terrain-france","title":"France","url":"terrain-france.xcm",""" +
+                """"size":78000000,"sha256":"ab","date":"2026-12-02","bbox":[-7,40,11,52],""" +
+                """"resolution":6,"countries":["fr"],"main":true},""" +
+                """{"name":"terrain-x","url":"x.xcm","date":"2026-12-02","bbox":[0,0,1,1]}]}""",
+            "https://maps.example.org/fr/terrain.json")
+        assertEquals("https://maps.example.org/fr/terrain-france.xcm", files[0].url)
+        assertEquals("terrain-france.xcm", files[0].fileName)
+        assertEquals(listOf(-7.0, 40.0, 11.0, 52.0), files[0].bbox)
+        assertTrue(files[0].main)
+        // an entry without the optional fields
+        assertFalse(files[1].main)
+        assertTrue(files[1].countries.isEmpty())
+        assertEquals("terrain-x", files[1].title)
+    }
 }

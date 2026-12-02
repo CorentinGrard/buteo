@@ -559,11 +559,11 @@ msgid "Without one, Buteo shows \"NO POLAR\" and leaves final glide out; %1$s ad
 msgstr ""
 
 #. welcome_data_title
-msgid "Maps for where you fly"
+msgid "Data for where you fly"
 msgstr ""
 
 #. welcome_data_intro
-msgid "Terrain, airspace and airfields from XCSoar's file repository."
+msgid "Airspace and airfields from XCSoar's file repository."
 msgstr ""
 
 #. welcome_repository_error
@@ -598,12 +598,8 @@ msgstr ""
 msgid "XCSoar's repository has no files for this region."
 msgstr ""
 
-#. welcome_maps_large
-msgid "Maps are large downloads: Wi-Fi is best. %1$s has the others."
-msgstr ""
-
-#. welcome_file_map
-msgid "Map: terrain and topography"
+#. welcome_map_by_itself
+msgid "The map and the terrain download by themselves on Wi-Fi."
 msgstr ""
 
 #. welcome_file_waypoints

@@ -29,6 +29,7 @@ import org.xcsoar.mobile.core.PreflightData
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.StoredRegions
 import org.xcsoar.mobile.core.TaskOutline
+import org.xcsoar.mobile.core.TerrainRegion
 import org.xcsoar.mobile.core.dataDayMillis
 import org.xcsoar.mobile.ui.UiText
 import org.xcsoar.mobile.ui.toText
@@ -155,6 +156,15 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
             Log.d(TAG, "map regions index: ${e.message}")
             null
         }
+        // not published yet, or no network: the check goes on with the repository's maps
+        val terrainIndex = try {
+            val index = app.downloader.index(BuildConfig.TERRAIN_REGIONS_URL, "terrain-regions.json", fresh)
+            TerrainRegion.parseIndex(withContext(Dispatchers.IO) { index.readText() },
+                                     BuildConfig.TERRAIN_REGIONS_URL)
+        } catch (e: Exception) {
+            Log.d(TAG, "terrain index: ${e.message}")
+            null
+        }
         val fileDates = withContext(Dispatchers.IO) {
             (status.map.files + status.airspace.files + status.waypoints.files)
                 .map(::File).filter { it.isFile }
@@ -169,7 +179,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
                                                      regions, regionIndex, charts,
-                                                     regionHints = app.regionHints()))
+                                                     regionHints = app.regionHints(),
+                                                     terrainIndex = terrainIndex))
     }
 
     /**
@@ -208,6 +219,9 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
                 stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
             } else if (use(use, target)) {
                 app.anyCore.setDataFile(use, target.path)
+                // Buteo's earlier terrain file: the new one covers the flight instead
+                for (old in file.supersedes)
+                    File(target.parentFile, old).takeIf { it != target }?.delete()
             }
             Log.i(TAG, "downloaded ${file.name}")
         } catch (e: CancellationException) {

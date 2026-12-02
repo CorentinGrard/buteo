@@ -79,17 +79,18 @@ data class RepositoryFile(
 }
 
 /**
- * What a first start offers for the region the pilot flies in: a map,
- * airspace and waypoints from XCSoar's repository (any may be missing).
+ * What a first start offers for the region the pilot flies in: airspace
+ * and waypoints from XCSoar's repository (either may be missing).  The
+ * map and the terrain are not: they come from Buteo's own server, by
+ * themselves, once there is a flight to cover (D36).
  */
 data class RegionFiles(
     /** Lower case country code, as the repository's areas. */
     val country: String,
-    val map: RepositoryFile? = null,
     val airspace: RepositoryFile? = null,
     val waypoints: RepositoryFile? = null,
 ) {
-    val files: List<RepositoryFile> get() = listOfNotNull(map, airspace, waypoints)
+    val files: List<RepositoryFile> get() = listOfNotNull(airspace, waypoints)
 
     companion object {
         /**
@@ -112,22 +113,13 @@ data class RegionFiles(
         }
 
         /**
-         * The files to offer for [country]: the map that covers
-         * [position] most closely if the pilot is in that country, else
-         * the country's largest; its airspace from OpenAIP and the
-         * XCSoar waypoint file of its airfields (else OpenAIP's
+         * The files to offer for [country]: its airspace from OpenAIP and
+         * the XCSoar waypoint file of its airfields (else OpenAIP's
          * airports), as XCSoar's repository names them.
          */
-        fun suggest(files: List<RepositoryFile>, country: String,
-                    position: GeoPosition?): RegionFiles {
+        fun suggest(files: List<RepositoryFile>, country: String): RegionFiles {
             val c = country.lowercase()
             val own = files.filter { it.country == c }
-            val here = position != null && own.any { it.isNational && it.covers(position) }
-            // the plain maps: the "HighRes" ones are much larger downloads
-            val maps = files.filter { it.type == "map" && !it.name.contains("HighRes") }
-            val map = (if (here) maps.filter { it.covers(position!!) }.minByOrNull { it.bboxSize }
-                       else null)
-                ?: maps.filter { it.country == c }.maxByOrNull { it.bboxSize }
 
             fun pick(type: String, vararg preferred: String) = own
                 .filter { it.type == type }
@@ -138,7 +130,7 @@ data class RegionFiles(
                 }
 
             return RegionFiles(
-                c, map,
+                c,
                 airspace = pick("airspace", "-ASP-National-OpenAIP.txt"),
                 waypoints = pick("waypoint", "-WPT-National-XCSoar.cup",
                                  "-WPT-Airports-OpenAIP.cupx"),

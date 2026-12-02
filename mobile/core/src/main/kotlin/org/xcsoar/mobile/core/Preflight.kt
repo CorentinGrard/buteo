@@ -174,6 +174,66 @@ data class MapRegion(
 }
 
 /**
+ * A terrain file on Buteo's map server: a country's relief from the
+ * Copernicus DEM, as the .xcm the core reads, listed in the server's
+ * terrain index (terrain.json, made by mobile/tools/terrain_regions.py).
+ */
+@Serializable
+data class TerrainRegion(
+    /** The file's name without ".xcm", e.g. "terrain-france". */
+    val name: String,
+    /** As the pilot reads it, e.g. "France". */
+    val title: String = name,
+    /** Absolute once the index is parsed. */
+    val url: String,
+    /** Bytes. */
+    val size: Long? = null,
+    val sha256: String? = null,
+    /** The day of the file's data, "2026-12-02"; a file made again gets a later one. */
+    val date: String,
+    /** West, south, east, north: the country's, and a margin. */
+    val bbox: List<Double>,
+    /** The countries it is in, lower case ("fr"). */
+    val countries: List<String> = emptyList(),
+    /** The country's own file: not an overseas part, nor one part of a country cut in several. */
+    val main: Boolean = false,
+) {
+    val fileName get() = "$name.xcm"
+
+    /**
+     * Whether the file holds everything within [margin] metres of [p]:
+     * the core's test of its own terrain (`xcs_data_coverage`), so that
+     * a file chosen for the flight shows no gap once in use.
+     */
+    fun holds(p: GeoPosition, margin: Double): Boolean {
+        val (west, south, east, north) = bbox.takeIf { it.size == 4 } ?: return false
+        val dlat = margin / METRES_PER_DEGREE
+        val dlon = dlat / max(cos(Math.toRadians(p.latitude)), 0.01)
+        return p.longitude - dlon >= west && p.longitude + dlon <= east &&
+            p.latitude - dlat >= south && p.latitude + dlat <= north
+    }
+
+    /** The size of [bbox] in square degrees, to find the closest fit. */
+    internal val bboxSize: Double
+        get() = bbox.takeIf { it.size == 4 }?.let { (west, south, east, north) ->
+            (east - west) * (north - south)
+        } ?: Double.POSITIVE_INFINITY
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
+        @Serializable
+        private data class Index(val terrain: List<TerrainRegion>)
+
+        /** The files of the index at [base], their URLs made absolute. */
+        fun parseIndex(text: String, base: String): List<TerrainRegion> =
+            json.decodeFromString(Index.serializer(), text).terrain.map {
+                it.copy(url = URI(base).resolve(it.url).toString())
+            }
+    }
+}
+
+/**
  * Where a flight goes, for the check before it: along the task, else
  * around the glider (or the phone's last position).
  */
@@ -234,6 +294,8 @@ data class DataDownload(
     val use: DataFile?,
     /** The day of its data. */
     val date: String?,
+    /** The files of [folder] it replaces: deleted once it is in use. */
+    val supersedes: List<String> = emptyList(),
 )
 
 /** One kind of data against the flight. */
@@ -289,6 +351,8 @@ data class PreflightData(
     val today: java.time.LocalDate = java.time.LocalDate.now(java.time.ZoneOffset.UTC),
     /** The phone's country codes, best first ("fr"): the map's regions without a position. */
     val regionHints: List<String> = emptyList(),
+    /** Buteo's terrain files; null when its index could not be read (not published, no network). */
+    val terrainIndex: List<TerrainRegion>? = null,
 )
 
 /**
@@ -321,14 +385,33 @@ data class PreflightCheck(
 
             val mapFiles = status.map.files
             val terrainGap = coverage?.terrainGap
+            val terrainOk = status.map.terrain && terrainGap == null
+            // Buteo's own terrain files among those in use; the others are the
+            // pilot's (XCSoar's, imported): they may hold waypoints, so they
+            // are never replaced without the pilot's say
+            val ownFiles = mapFiles.map(::fileName).filter { name ->
+                data.terrainIndex.orEmpty().any { it.fileName == name }
+            }
+            val mayReplace = mapFiles.none { fileName(it) in data.fileDates } ||
+                (mapFiles.isNotEmpty() && ownFiles.size == mapFiles.size)
+            val covering = if (terrainOk) null else data.terrainFor(area, mapFiles)
+            // the file to switch to by itself, and the Buteo file it takes the place of
+            val switchTo = covering?.takeIf { mayReplace }
             checks += DataCheck(
                 DataKind.TERRAIN, mapFiles.map(::fileName),
-                ok = status.map.terrain && terrainGap == null,
+                ok = terrainOk,
                 gap = terrainGap != null, gapNear = terrainGap?.let { area?.nearest(it) },
-                date = mapFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
-                updates = mapFiles.mapNotNull { data.update(it, DataFile.MAP) },
-                suggestion = if (status.map.terrain && terrainGap == null) null
-                             else data.suggest(area, mapFiles, "map"))
+                date = mapFiles.firstNotNullOfOrNull { data.repositoryDate(it) }
+                    ?: mapFiles.firstNotNullOfOrNull { data.fileDates[fileName(it)] },
+                updates = mapFiles.mapNotNull { data.update(it, DataFile.MAP) } +
+                    mapFiles.mapNotNull { data.terrainUpdate(it) } +
+                    listOfNotNull(switchTo?.download(ownFiles.filter { it != switchTo.fileName })),
+                suggestion = when {
+                    terrainOk -> null
+                    // the pilot's own file stays unless they choose
+                    covering != null -> covering.takeIf { !mayReplace }?.download()
+                    else -> data.suggest(area, mapFiles, "map")
+                })
 
             data.regions?.let { stored ->
                 val gap = stored.gap.takeIf { area != null }
@@ -435,6 +518,33 @@ data class PreflightCheck(
             } ?: covering.minByOrNull { it.bboxSize }
             return best?.download(best.dataFile ?: return null)
         }
+
+        /** Buteo's file of the same name as [path], when newer than the phone's. */
+        private fun PreflightData.terrainUpdate(path: String): DataDownload? {
+            val name = fileName(path)
+            val file = terrainIndex?.firstOrNull { it.fileName == name } ?: return null
+            val local = fileDates[name] ?: return null
+            return if (file.date > local) file.download() else null
+        }
+
+        /**
+         * Buteo's terrain file for the flight, not one in use: the smallest
+         * that holds the whole area and its margin, as the core will test
+         * it; without an area, the phone's country's own file.
+         */
+        private fun PreflightData.terrainFor(area: FlightArea?, inUse: List<String>): TerrainRegion? {
+            val used = inUse.map(::fileName).toSet()
+            val files = terrainIndex.orEmpty().filter { it.fileName !in used }
+            if (area == null) {
+                val country = regionHints.firstOrNull()?.lowercase() ?: return null
+                return files.filter { it.main && country in it.countries }.minByOrNull { it.bboxSize }
+            }
+            return files.filter { f -> area.samples.all { f.holds(it, area.margin) } }
+                .minByOrNull { it.bboxSize }
+        }
+
+        private fun TerrainRegion.download(supersedes: List<String> = emptyList()) = DataDownload(
+            fileName, title, url, sha256, size, "maps", DataFile.MAP, date, supersedes)
 
         private fun RepositoryFile.download(use: DataFile): DataDownload? = DataDownload(
             name = name, title = name, url = uri, sha256 = sha256, size = null,

@@ -89,9 +89,8 @@ class WelcomeScreenshotTest {
         RepositoryFile(name, "https://example.org/$name", type, "fr", description)
 
     private val files = listOf(
-        RegionFileState(file("FRA_ALPS.xcm", "map", "Map of the French Alps"), progress = 0.4f),
         RegionFileState(file("FR-ASP-National-OpenAIP.txt", "airspace",
-                             "France Airspace from OpenAIP"), done = true),
+                             "France Airspace from OpenAIP"), progress = 0.4f),
         RegionFileState(file("FR-WPT-National-XCSoar.cup", "waypoint", ""), chosen = false),
     )
 

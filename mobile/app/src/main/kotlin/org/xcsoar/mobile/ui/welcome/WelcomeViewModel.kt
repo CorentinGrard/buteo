@@ -210,7 +210,7 @@ class WelcomeViewModel(
                 val country = RegionFiles.country(files, here, regionHints())
                 stateFlow.update {
                     it.copy(repository = files, country = country,
-                            files = suggestions(files, country, here),
+                            files = suggestions(files, country),
                             choosingCountry = country == null)
                 }
             } catch (e: Exception) {
@@ -221,11 +221,9 @@ class WelcomeViewModel(
         }
     }
 
-    private suspend fun suggestions(files: List<RepositoryFile>, country: String?,
-                                    here: GeoPosition? = null): List<RegionFileState> =
+    private fun suggestions(files: List<RepositoryFile>, country: String?): List<RegionFileState> =
         if (country == null) emptyList()
-        else RegionFiles.suggest(files, country, here ?: position()).files
-            .map { RegionFileState(it) }
+        else RegionFiles.suggest(files, country).files.map { RegionFileState(it) }
 
     fun openCountries(open: Boolean) = stateFlow.update { it.copy(choosingCountry = open) }
 

@@ -228,7 +228,7 @@ private fun CrewStep(state: WelcomeState, onPilot: (String) -> Unit, onPlane: (S
                             menuPath(R.string.menu, R.string.menu_crew)))
 }
 
-/** The map, airspace and waypoints for the region, to download. */
+/** The airspace and waypoints for the region, to download (the map comes by itself). */
 @Composable
 private fun DataStep(state: WelcomeState, onCountries: (Boolean) -> Unit,
                      onToggleFile: (String) -> Unit, onRetry: () -> Unit) {
@@ -264,6 +264,7 @@ private fun DataStep(state: WelcomeState, onCountries: (Boolean) -> Unit,
 
     if (state.files.isEmpty()) {
         Hint(stringResource(R.string.welcome_no_files))
+        Hint(stringResource(R.string.welcome_map_by_itself))
         return
     }
     Caption(stringResource(R.string.files), Modifier.padding(start = 4.dp))
@@ -276,9 +277,7 @@ private fun DataStep(state: WelcomeState, onCountries: (Boolean) -> Unit,
             FileChoice(entry, enabled = !state.downloading) { onToggleFile(entry.file.name) }
         }
     }
-    if (state.files.any { it.file.dataFile == DataFile.MAP && it.chosen && !it.done })
-        Hint(stringResource(R.string.welcome_maps_large,
-                            menuPath(R.string.menu, R.string.menu_data_files)))
+    Hint(stringResource(R.string.welcome_map_by_itself))
 }
 
 @Composable
@@ -286,7 +285,6 @@ private fun FileChoice(entry: RegionFileState, enabled: Boolean, onToggle: () ->
     val colors = XcsTheme.colors
     val file = entry.file
     val kind = when (file.dataFile) {
-        DataFile.MAP -> stringResource(R.string.welcome_file_map)
         DataFile.AIRSPACE -> stringResource(R.string.airspace)
         DataFile.WAYPOINTS -> stringResource(R.string.welcome_file_waypoints)
         else -> file.type
