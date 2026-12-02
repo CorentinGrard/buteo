@@ -1,5 +1,19 @@
 # Buteo
 
+<p>
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.corentin.buteo%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FCorentinGrard%2Fbuteo%22%2C%22author%22%3A%22CorentinGrard%22%2C%22name%22%3A%22Buteo%22%7D"><img
+src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png"
+alt="Get it on Obtainium" height="54"></a>
+<a href="https://github.com/CorentinGrard/buteo/releases/latest"><img
+src="https://img.shields.io/badge/Download-APK-2ea44f?style=for-the-badge&logo=github&logoColor=white"
+alt="Download the APK from GitHub" height="54"></a>
+</p>
+
+[![Latest release](https://img.shields.io/github/v/release/CorentinGrard/buteo?label=release)](https://github.com/CorentinGrard/buteo/releases/latest)
+[![Android 8 or newer, 64-bit](https://img.shields.io/badge/Android-8%2B%20(64--bit)-3DDC84?logo=android&logoColor=white)](#install)
+[![No account, no ads, no analytics](https://img.shields.io/badge/privacy-no%20account%2C%20no%20ads%2C%20no%20analytics-2ea44f)](../mobile/docs/PRIVACY.md)
+[![License GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](../COPYING)
+
 **A glide computer for your Android phone.** Buteo helps a glider pilot
 fly cross-country: a moving map with airspace and the airfields in
 reach, final glide, thermals, a route to follow and an automatic flight
