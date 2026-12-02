@@ -47,7 +47,7 @@ class PmTiles private constructor(
         GZIP -> true
         else -> throw IOException("$file: directories compressed other than by gzip")
     }
-    private val tileGzip = when (header.get(98).toInt()) {
+    internal val tileGzip = when (header.get(98).toInt()) {
         NONE, UNKNOWN -> false
         GZIP -> true
         else -> throw IOException("$file: tiles compressed other than by gzip")
@@ -73,9 +73,10 @@ class PmTiles private constructor(
     val name: String get() = file.nameWithoutExtension
 
     /** The day of the OpenStreetMap data ("2026-11-24"), as Planetiler writes it. */
-    val date: String? get() =
+    val date: String? by lazy {
         metadata?.get("planetiler:osm:osmosisreplicationtime")?.jsonPrimitive?.contentOrNull
             ?.takeIf { it.length >= 10 }?.substring(0, 10)
+    }
 
     /** A tile as MapLibre reads it (uncompressed), null if the file has none there. */
     fun tile(z: Int, x: Int, y: Int): ByteArray? {
@@ -84,6 +85,24 @@ class PmTiles private constructor(
     }
 
     fun has(z: Int, x: Int, y: Int) = find(z, x, y) != null
+
+    /** Where a tile's (compressed) bytes are in the file, null without. */
+    internal fun locate(t: MapTile): MapPlan.Place? = find(t.z, t.x, t.y)?.let { (offset, length) ->
+        MapPlan.Place(tileOffset + offset, length)
+    }
+
+    /** Every tile's ID, and where its bytes are in the file. */
+    internal fun forEachTile(action: (id: Long, offset: Long, length: Int) -> Unit) {
+        fun walk(dir: Directory, depth: Int) {
+            for (i in dir.ids.indices)
+                if (dir.runLengths[i] > 0)
+                    for (k in 0 until dir.runLengths[i])
+                        action(dir.ids[i] + k, tileOffset + dir.offsets[i], dir.lengths[i])
+                else if (depth < 4)
+                    walk(leaf(dir.offsets[i], dir.lengths[i]), depth + 1)
+        }
+        walk(root, 1)
+    }
 
     override fun close() = channel.close()
 
@@ -191,6 +210,27 @@ class PmTiles private constructor(
         private const val NONE = 1
         private const val GZIP = 2
         private const val LEAVES_KEPT = 64
+        /** Of a file's beginning, enough for [prefixLength]. */
+        const val HEADER_LENGTH = 127
+        /** Directories are far smaller: 350 kB for the largest region. */
+        private const val MAX_PREFIX = 8L shl 20
+
+        /**
+         * How much of a file's beginning holds its directories (all but
+         * the tiles), from its [header]: that much alone can be opened
+         * to find where tiles are.
+         */
+        fun prefixLength(header: ByteArray): Int {
+            if (header.size < HEADER_LENGTH || header[7].toInt() != 3 ||
+                String(header, 0, 7, Charsets.US_ASCII) != "PMTiles")
+                throw IOException("not PMTiles version 3")
+            val b = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
+            val tiles = b.getLong(56)
+            // the tiles last, as written by every tool
+            if (tiles !in 1..MAX_PREFIX || listOf(8, 24, 40).any { b.getLong(it) + b.getLong(it + 8) > tiles })
+                throw IOException("directories not before the tiles")
+            return tiles.toInt()
+        }
         /** No tile or directory comes near this. */
         private const val MAX_READ = 64 shl 20
 
@@ -265,8 +305,19 @@ class OfflineMap(val regions: List<PmTiles>) : Closeable {
     /** The oldest region's data, the date the map is as up to date as. */
     val date: String? get() = regions.mapNotNull { it.date }.minOrNull()
 
+    /** An empty tile is one no region has ([TileStore]): none here either. */
     fun tile(z: Int, x: Int, y: Int): ByteArray? =
-        regions.firstNotNullOfOrNull { it.tile(z, x, y) }
+        regions.firstNotNullOfOrNull { r -> r.tile(z, x, y)?.takeIf { it.isNotEmpty() } }
+
+    /** The file a tile comes from (a newer one that knows it empty, too), null without. */
+    internal fun holder(t: MapTile): PmTiles? = regions.firstOrNull { it.has(t.z, t.x, t.y) }
+
+    /** Those of [tiles] not on the phone. */
+    fun missing(tiles: Set<MapTile>): Set<MapTile> = tiles.filterTo(HashSet()) { holder(it) == null }
+
+    /** The day of the oldest data among [tiles]. */
+    fun date(tiles: Set<MapTile>): String? = tiles.mapNotNull { holder(it) }.distinct()
+        .mapNotNull { it.date }.minOrNull()
 
     /**
      * The first place along [lines] near which the map has a hole: a
@@ -325,8 +376,8 @@ class OfflineMap(val regions: List<PmTiles>) : Closeable {
         private const val MAX_LATITUDE = 85.05
 
         /**
-         * The region files in [dir] (by name, so the order stays), null
-         * without any.  A file that is not PMTiles is left out and told
+         * The region files in [dir] (the newest data first, then by
+         * name, so the order stays), null without any.  A file that is not PMTiles is left out and told
          * to [onError].
          */
         fun open(dir: File?, onError: (File, Exception) -> Unit = { _, _ -> }): OfflineMap? {
@@ -340,6 +391,7 @@ class OfflineMap(val regions: List<PmTiles>) : Closeable {
                         null
                     }
                 }
+                ?.sortedByDescending { it.date.orEmpty() }
             return if (regions.isNullOrEmpty()) null else OfflineMap(regions)
         }
 

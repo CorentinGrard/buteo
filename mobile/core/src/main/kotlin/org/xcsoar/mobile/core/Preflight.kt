@@ -245,12 +245,28 @@ data class FlightArea(
     /** The task's points, to name where data is missing; empty around a position. */
     val points: List<MapPoint>,
     /**
-     * Along a task, where the glider (or the phone) is: its region's map
+     * Along a task, where the glider (or the phone) is: the map there
      * downloads too, [AROUND_MARGIN] around, though the check is the task's.
      */
     val here: GeoPosition? = null,
 ) {
     val isTask get() = points.isNotEmpty()
+
+    /** The vector map's own margin: it is checked, and fetched, further out. */
+    val mapMargin get() = if (isTask) MAP_TASK_MARGIN else MAP_AROUND_MARGIN
+
+    /** The vector map's tiles the flight needs. */
+    val mapTiles: Set<MapTile> by lazy { FlightTiles.of(lines, mapMargin) }
+
+    /** Those to fetch: the flight's, and around the glider when it is elsewhere. */
+    val fetchTiles: Set<MapTile>
+        get() = here?.let { mapTiles + FlightTiles.of(listOf(listOf(it)), AROUND_MARGIN) } ?: mapTiles
+
+    /** The regions of [index] that may have [fetchTiles]. */
+    fun mapRegions(index: List<MapRegion>): List<MapRegion> =
+        (MapPlan.regionsNear(index, lines, mapMargin) +
+            here?.let { MapPlan.regionsNear(index, listOf(listOf(it)), AROUND_MARGIN) }.orEmpty())
+            .distinctBy { it.name }
 
     /** Along the lines, closely enough for the [margin] around them. */
     val samples: List<GeoPosition> by lazy { sampleLines(lines, max(margin / 2, 1000.0)) }
@@ -263,6 +279,9 @@ data class FlightArea(
         const val TASK_MARGIN = 10_000.0
         /** A local flight without a task. */
         const val AROUND_MARGIN = 50_000.0
+        /** The vector map along a task, and without one. */
+        const val MAP_TASK_MARGIN = 50_000.0
+        const val MAP_AROUND_MARGIN = 150_000.0
 
         /** Along [task] when it has points, else around [position]; null without either. */
         fun of(task: TaskOutline?, position: GeoPosition?): FlightArea? = when {
@@ -296,6 +315,8 @@ data class DataDownload(
     val date: String?,
     /** The files of [folder] it replaces: deleted once it is in use. */
     val supersedes: List<String> = emptyList(),
+    /** Tiles of the vector map rather than a file; [url] is empty. */
+    val map: MapPlan? = null,
 )
 
 /** One kind of data against the flight. */
@@ -328,6 +349,10 @@ data class StoredRegions(
     val dates: Map<String, String?>,
     /** The first place along the area the files do not reach. */
     val gap: GeoPosition?,
+    /** The day of the oldest data along the area. */
+    val date: String? = dates.values.filterNotNull().minOrNull(),
+    /** The tiles to fetch for the area; null when none, or not known (no network). */
+    val plan: MapPlan? = null,
 )
 
 /** What the check reads besides the area. */
@@ -430,8 +455,9 @@ data class PreflightCheck(
                     },
                     ok = stored.dates.isNotEmpty() && gap == null,
                     gap = gap != null, gapNear = gap?.let { area?.nearest(it) },
-                    date = stored.dates.values.filterNotNull().minOrNull(),
-                    updates = data.neededRegions(area))
+                    date = stored.date,
+                    updates = if (area == null) data.hintedRegions()
+                              else listOfNotNull(stored.plan?.let(::mapDownload)))
             }
 
             val airspaceFiles = status.airspace.files
@@ -559,27 +585,9 @@ data class PreflightCheck(
             name = name, title = name, url = uri, sha256 = sha256, size = null,
             folder = folder ?: return null, use = use, date = updated)
 
-        /**
-         * The server's regions the area reaches (and the glider's
-         * surroundings), missing on the phone or older there.
-         */
-        private fun PreflightData.neededRegions(area: FlightArea?): List<DataDownload> {
-            val stored = regions?.dates ?: return emptyList()
-            val wanted = if (area == null) hintedRegions() else {
-                val samples = area.samples
-                regionIndex.orEmpty().filter { r ->
-                    samples.any { r.near(it, area.margin) } ||
-                        area.here?.let { r.near(it, FlightArea.AROUND_MARGIN) } == true
-                }
-            }
-            return wanted
-                // an undated file (no Planetiler metadata) stays: it would come again and again
-                .filter { r -> r.name !in stored || stored[r.name]?.let { it < r.date } == true }
-                .map { r ->
-                    DataDownload(r.fileName, r.title, r.url, r.sha256, r.size, "maps",
-                                 use = null, date = r.date)
-                }
-        }
+        private fun mapDownload(plan: MapPlan) = DataDownload(
+            "map", "map", url = "", sha256 = null, size = plan.size, folder = "maps",
+            use = null, date = plan.date, map = plan)
 
         /**
          * With neither a route nor a position (no location permission,
@@ -588,11 +596,18 @@ data class PreflightCheck(
          * more than [HINT_MAX_BYTES] (the United States): there the
          * route and the glider's position choose.
          */
-        private fun PreflightData.hintedRegions(): List<MapRegion> {
+        private fun PreflightData.hintedRegions(): List<DataDownload> {
+            val stored = regions?.dates ?: return emptyList()
             val country = regionHints.firstOrNull()?.lowercase() ?: return emptyList()
             val inCountry = regionIndex.orEmpty().filter { country in it.countries }
-            return if (inCountry.sumOf { it.size ?: 0L } <= HINT_MAX_BYTES) inCountry
-                   else emptyList()
+            if (inCountry.sumOf { it.size ?: 0L } > HINT_MAX_BYTES) return emptyList()
+            return inCountry
+                // an undated file (no Planetiler metadata) stays: it would come again and again
+                .filter { r -> r.name !in stored || stored[r.name]?.let { it < r.date } == true }
+                .map { r ->
+                    DataDownload(r.fileName, r.title, r.url, r.sha256, r.size, "maps",
+                                 use = null, date = r.date)
+                }
         }
 
         /** The most the phone's country may weigh to download without a position. */

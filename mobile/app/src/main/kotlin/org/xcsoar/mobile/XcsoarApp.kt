@@ -148,6 +148,13 @@ class XcsoarApp : Application() {
                 .apply()
         }
 
+    /** Whether the map may download on metered networks; on the phone, like the theme. */
+    var mapMobileData: MapMobileData
+        get() = MapMobileData.entries.firstOrNull {
+            it.name == uiPreferences.getString("mapMobileData", null)
+        } ?: MapMobileData.ASK
+        set(value) = uiPreferences.edit().putString("mapMobileData", value.name).apply()
+
     /** Rows of tiles on the flight screen ([TILE_ROWS]); on the phone, like the theme. */
     var tileRows: Int
         get() = uiPreferences.getInt("tileRows", TILE_ROWS.first).coerceIn(TILE_ROWS)

@@ -311,8 +311,28 @@ msgid "Ends within %1$s"
 msgstr "S'arrête à moins de %1$s"
 
 #. preflight_no_regions
-msgid "None on the phone yet: downloads on Wi-Fi"
-msgstr "Aucune sur le téléphone pour l'instant : se télécharge en Wi-Fi"
+msgid "None on the phone yet"
+msgstr "Aucune sur le téléphone"
+
+#. preflight_map_tiles
+msgid "Map downloaded for flights"
+msgstr "Carte téléchargée pour les vols"
+
+#. preflight_map_to_get
+msgid "Downloads by itself: %1$s"
+msgstr "Se télécharge seule : %1$s"
+
+#. preflight_map_ask
+msgid "Map missing: %1$s"
+msgstr "Carte manquante : %1$s"
+
+#. preflight_map_needs_wifi
+msgid "Map missing: connect to Wi-Fi"
+msgstr "Carte manquante : connectez-vous en Wi-Fi"
+
+#. preflight_map_unknown
+msgid "Map missing: check again later"
+msgstr "Carte manquante : vérifiez à nouveau plus tard"
 
 #. preflight_data_of
 msgid "Data of %1$s"
@@ -389,6 +409,34 @@ msgstr "Téléchargement de %1$s…"
 #. preflight_automatic
 msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
 msgstr "En Wi-Fi et au sol, Buteo télécharge seul les fichiers plus récents et la carte du circuit tant qu'il est ouvert."
+
+#. map_mobile_data
+msgid "Map on mobile data"
+msgstr "Carte en données mobiles"
+
+#. map_mobile_data_ask
+msgid "Ask"
+msgstr "Demander"
+
+#. map_mobile_data_always
+msgid "Always"
+msgstr "Toujours"
+
+#. map_mobile_data_never
+msgid "Never"
+msgstr "Jamais"
+
+#. map_mobile_data_ask_detail
+msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself."
+msgstr "La vérification avant vol affiche la taille ; vous téléchargez. En Wi-Fi, la carte vient seule."
+
+#. map_mobile_data_always_detail
+msgid "The map for the flight comes by itself, before the flight, on any network."
+msgstr "La carte du vol vient seule, avant le vol, sur tout réseau."
+
+#. map_mobile_data_never_detail
+msgid "The map comes on Wi-Fi only."
+msgstr "La carte ne vient qu’en Wi-Fi."
 
 #. preflight_last_check
 msgid "Last looked at %1$s"

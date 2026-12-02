@@ -21,23 +21,42 @@ import kotlinx.coroutines.withContext
 import org.xcsoar.mobile.core.DataDownload
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.FlightArea
+import org.xcsoar.mobile.core.FlightTiles
 import org.xcsoar.mobile.core.MapFeatures
+import org.xcsoar.mobile.core.MapPlan
 import org.xcsoar.mobile.core.MapRegion
 import org.xcsoar.mobile.core.OfflineMap
+import org.xcsoar.mobile.core.PmTiles
 import org.xcsoar.mobile.core.PreflightCheck
 import org.xcsoar.mobile.core.PreflightData
 import org.xcsoar.mobile.core.REPOSITORY_URI
 import org.xcsoar.mobile.core.StoredRegions
 import org.xcsoar.mobile.core.TaskOutline
 import org.xcsoar.mobile.core.TerrainRegion
+import org.xcsoar.mobile.core.TileStore
 import org.xcsoar.mobile.core.dataDayMillis
+import org.xcsoar.mobile.ui.MessageException
 import org.xcsoar.mobile.ui.UiText
+import org.xcsoar.mobile.ui.text
 import org.xcsoar.mobile.ui.toText
 import java.io.File
+import java.io.IOException
 import java.time.LocalDate
 import org.xcsoar.mobile.core.Vac
 import java.time.Instant
 import java.time.ZoneId
+
+/** The map before a flight, on a metered network (mobile data, a phone's hotspot). */
+enum class MapMobileData {
+    /** Its size is shown; the pilot downloads it. */
+    ASK,
+    /** By itself, as on Wi-Fi. */
+    ALWAYS,
+    NEVER,
+}
+
+/** How the map can come now: the network, and [MapMobileData]. */
+enum class MapFetch { AUTOMATIC, ASK, NEEDS_WIFI }
 
 /**
  * The data a flight needs (D31): checked against the task, or the area
@@ -45,7 +64,8 @@ import java.time.ZoneId
  * up to date.  On an unmetered network, on the ground, while the app
  * runs, it downloads without asking what the check finds: newer
  * versions of the files in use from XCSoar's repository, and the
- * vector map's regions the flight reaches.  Another file to cover the
+ * vector map's tiles for the flight (those on a metered network too,
+ * if the pilot allows: [MapMobileData]).  Another file to cover the
  * flight (a larger map) is the pilot's choice, on the page.
  */
 class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) {
@@ -64,6 +84,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
          * there was terrain are empty).
          */
         val regionsVersion: Int = 0,
+        /** At the last check. */
+        val mapFetch: MapFetch = MapFetch.AUTOMATIC,
     )
 
     private val stateFlow = MutableStateFlow(State())
@@ -110,20 +132,37 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         scope.launch { download(files) }
     }
 
+    private val capabilities
+        get() = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
+    private val unmetered
+        get() = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
+    private val mapFetch
+        get() = when {
+            unmetered -> MapFetch.AUTOMATIC
+            capabilities == null -> MapFetch.NEEDS_WIFI
+            else -> when (app.mapMobileData) {
+                MapMobileData.ASK -> MapFetch.ASK
+                MapMobileData.ALWAYS -> MapFetch.AUTOMATIC
+                MapMobileData.NEVER -> MapFetch.NEEDS_WIFI
+            }
+        }
+
     /**
-     * On an unmetered network and on the ground, unless downloading
-     * already: what the check finds to download.
+     * On the ground, unless downloading already: what the check finds
+     * to download, on an unmetered network; the map alone on another
+     * where the pilot allows it.
      */
     private suspend fun automatic() {
-        val capabilities = connectivity?.getNetworkCapabilities(connectivity.activeNetwork)
-        if (capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) != true ||
+        val unmetered = unmetered
+        if (mapFetch != MapFetch.AUTOMATIC ||
             app.anyCore.flightState.value?.flying == true || downloads.isLocked)
             return
         val check = check()
         stateFlow.update { it.copy(lastCheck = System.currentTimeMillis()) }
-        if (check.automatic.isNotEmpty()) {
-            Log.i(TAG, "downloading for the flight: ${check.automatic.map { it.name }}")
-            download(check.automatic)
+        val files = if (unmetered) check.automatic else check.automatic.filter { it.map != null }
+        if (files.isNotEmpty()) {
+            Log.i(TAG, "downloading for the flight: ${files.map { it.name }}")
+            download(files)
         }
     }
 
@@ -174,17 +213,86 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
                 .map(::File).filter { it.isFile }
                 .associate { it.name to day(it.lastModified()) }
         }
-        val regions = withContext(Dispatchers.IO) {
-            OfflineMap.open(regionDir) { file, e -> Log.w(TAG, "region map $file", e) }?.use { map ->
-                StoredRegions(map.regions.associate { it.name to it.date },
-                              gap = area?.let { map.firstGap(it.lines, it.margin) })
-            } ?: StoredRegions(emptyMap(), gap = null)
-        }
+        stateFlow.update { it.copy(mapFetch = mapFetch) }
+        val regions = withContext(Dispatchers.IO) { storedRegions(area, regionIndex) }
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
                                                      regions, regionIndex, charts,
                                                      regionHints = app.regionHints(),
                                                      terrainIndex = terrainIndex))
+    }
+
+    /** The map on the phone against [area], and the tiles to fetch for it. */
+    private suspend fun storedRegions(area: FlightArea?, index: List<MapRegion>?): StoredRegions {
+        val map = openMap()
+        try {
+            val dates = map?.regions.orEmpty().associate { it.name to it.date }
+            if (area == null) return StoredRegions(dates, gap = null)
+            val missing = map?.missing(area.mapTiles) ?: area.mapTiles
+            val plan = try {
+                if (index == null || mapFetch == MapFetch.NEEDS_WIFI) null
+                else MapPlan.of(area.fetchTiles, map, area.mapRegions(index),
+                                refresh = unmetered, ::directory)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "map plan", e)
+                null
+            }
+            // open sea: nothing to download, only to note
+            if (plan?.noDownload == true && downloads.tryLock())
+                try {
+                    fetchMap(plan)
+                    return storedRegions(area, null)
+                } finally {
+                    downloads.unlock()
+                }
+            return StoredRegions(dates,
+                                 gap = FlightTiles.firstGap(area.lines, area.mapMargin, missing),
+                                 date = map?.date(area.mapTiles),
+                                 plan = plan?.takeUnless { it.noDownload })
+        } finally {
+            map?.close()
+        }
+    }
+
+    private fun openMap() =
+        OfflineMap.open(regionDir) { file, e -> Log.w(TAG, "region map $file", e) }
+
+    /** The beginning of a region's file, kept in the cache. */
+    private suspend fun directory(region: MapRegion): File {
+        val dir = File(app.cacheDir, "map-directories").apply { mkdirs() }
+        val file = File(dir, "${region.name}-${region.date}-${region.sha256?.take(8)}")
+        if (file.exists()) return file
+        val old = System.currentTimeMillis() - DIRECTORY_MAX_AGE_MS
+        dir.listFiles { f -> f.lastModified() < old }?.forEach { it.delete() }
+        val header = app.downloader.range(region.url, 0, PmTiles.HEADER_LENGTH, region.size)
+        val bytes = app.downloader.range(region.url, 0, PmTiles.prefixLength(header), region.size)
+        val partial = File(dir, "${file.name}.part")
+        partial.writeBytes(bytes)
+        if (!partial.renameTo(file)) throw IOException("cannot write $file")
+        return file
+    }
+
+    private suspend fun fetchMap(plan: MapPlan) {
+        val title = app.getString(R.string.preflight_vector_map)
+        if (!plan.noDownload && mapFetch == MapFetch.NEEDS_WIFI)
+            throw MessageException(text(R.string.preflight_map_needs_wifi), "no network for the map")
+        val unmeteredAtStart = unmetered
+        try {
+            withContext(Dispatchers.IO) {
+                TileStore(regionDir).fetch(plan, { region, offset, length ->
+                    // out of the Wi-Fi: not on with mobile data
+                    if (unmeteredAtStart && !unmetered)
+                        throw MessageException(text(R.string.preflight_map_needs_wifi), "Wi-Fi gone")
+                    app.downloader.range(region.url, offset, length, region.size)
+                }) { p -> stateFlow.update { it.copy(downloading = Progress(title, p)) } }
+            }
+        } finally {
+            // also the part that came
+            stateFlow.update { it.copy(regionsVersion = it.regionsVersion + 1) }
+        }
+        Log.i(TAG, "map: ${plan.size} bytes")
     }
 
     /**
@@ -205,6 +313,10 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
     private suspend fun fetch(file: DataDownload) {
         stateFlow.update { it.copy(downloading = Progress(file.title, 0f), error = null) }
         try {
+            file.map?.let { plan ->
+                fetchMap(plan)
+                return
+            }
             // a chart: checked and the older edition dropped
             if (file.folder == Vac.FOLDER) {
                 val icao = Vac.icaoOf(file.name) ?: return
@@ -259,6 +371,7 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         const val TAG = "XCSoar"
         const val START_DELAY_MS = 20_000L
         const val CHECK_INTERVAL_MS = 5 * 60_000L
+        const val DIRECTORY_MAX_AGE_MS = 60 * 24 * 3600_000L
 
         /** "2026-11-24" in the phone's time zone. */
         fun day(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())

@@ -256,9 +256,8 @@ class PreflightTest {
         assertTrue(regionsFor(listOf("fr"), index).isEmpty())
         // a country of many regions (200 MB each, over the limit): the position decides
         assertTrue(regionsFor(listOf("fr"), france.map { it.copy(size = 200_000_000) }).isEmpty())
-        // with a route the hint does nothing: the task's regions
-        assertEquals(listOf("ra-sud.pmtiles", "bourgogne.pmtiles"),
-                     regionsFor(listOf("ch"), france, area))
+        // with a route the hint does nothing
+        assertTrue(regionsFor(listOf("fr"), france, area).isEmpty())
 
         val parsed = MapRegion.parseIndex(
             """{"regions":[{"name":"valais","url":"valais.pmtiles","date":"2026-11-24",""" +
@@ -298,35 +297,22 @@ class PreflightTest {
         assertFalse(map.ok)
         assertEquals("Sagy", map.gapNear)
         assertEquals(listOf("RA-NORD"), map.files)  // the index's title
-        // the task reaches the south and Burgundy, not Brittany
-        assertEquals(listOf("ra-sud.pmtiles", "bourgogne.pmtiles"), map.updates.map { it.name })
-        assertEquals(listOf("RA-SUD", "BOURGOGNE"), map.updates.map { it.title })
-        assertTrue(map.updates.all { it.use == null && it.folder == "maps" && it.size == 10_000_000L })
-        assertEquals(map.updates, check.automatic)
+        // no plan (no network): the gap alone
+        assertTrue(map.updates.isEmpty())
 
-        // a newer build of a stored region; an undated one is left alone
-        val newer = index.map { if (it.name == "ra-nord") it.copy(date = "2026-12-20") else it }
-        val all = StoredRegions(mapOf("ra-nord" to "2026-11-24", "ra-sud" to null,
-                                      "bourgogne" to "2026-11-24"), gap = null)
-        val updated = PreflightCheck.of(area, data(regions = all, index = newer))
-            .checks.single { it.kind == DataKind.VECTOR_MAP }
-        assertTrue(updated.ok)
-        assertEquals("2026-11-24", updated.date)
-        assertEquals(listOf("ra-nord.pmtiles"), updated.updates.map { it.name })
+        // the tiles to fetch, by themselves on Wi-Fi
+        val plan = MapPlan(listOf(MapPlan.Range(index[0], 0, 1200, emptyList())), emptyMap())
+        val planned = PreflightCheck.of(area, data(regions = stored.copy(plan = plan), index = index))
+        val update = planned.automatic.single()
+        assertEquals(plan, update.map)
+        assertEquals(1200L, update.size)
+        assertEquals("2026-11-24", update.date)
 
-        // the glider elsewhere (at home in Brittany): its region too, the check the task's
-        val home = FlightArea.of(task, GeoPosition(48.1, -1.7))!!
-        val withHome = PreflightCheck.of(home, data(regions = all, index = index))
-            .checks.single { it.kind == DataKind.VECTOR_MAP }
-        assertTrue(withHome.ok)
-        assertEquals(listOf("bretagne.pmtiles"), withHome.updates.map { it.name })
-
-        // none on the phone: not ok, all the task's regions to download
+        // none on the phone: not ok
         val none = PreflightCheck.of(area, data(regions = StoredRegions(emptyMap(), null),
                                                 index = index))
             .checks.single { it.kind == DataKind.VECTOR_MAP }
         assertFalse(none.ok)
-        assertEquals(3, none.updates.size)
         // the vector map not used: no check, no download
         assertTrue(PreflightCheck.of(area, data(index = index)).checks.none {
             it.kind == DataKind.VECTOR_MAP

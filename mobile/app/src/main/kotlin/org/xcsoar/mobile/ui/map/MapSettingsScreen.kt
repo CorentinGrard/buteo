@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.xcsoar.mobile.MapMobileData
 import org.xcsoar.mobile.R
 import org.xcsoar.mobile.core.MapOption
 import org.xcsoar.mobile.ui.ScreenHeader
@@ -57,12 +58,13 @@ import org.xcsoar.mobile.ui.SwitchRow
 import org.xcsoar.mobile.ui.theme.XcsTheme
 
 @Composable
-fun MapSettingsScreen(viewModel: MapSettingsViewModel, onOpenUnits: () -> Unit,
+fun MapSettingsScreen(viewModel: MapSettingsViewModel, mobileData: MapMobileData,
+                      onMobileData: (MapMobileData) -> Unit, onOpenUnits: () -> Unit,
                       onBack: () -> Unit) {
     val options by viewModel.options.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     BackHandler(onBack = onBack)
-    MapSettingsContent(options, viewModel::set, onBack, onOpenUnits)
+    MapSettingsContent(options, viewModel::set, onBack, onOpenUnits, mobileData, onMobileData)
 }
 
 /**
@@ -76,6 +78,8 @@ fun MapSettingsContent(
     onBack: () -> Unit,
     /** null hides the Units row */
     onOpenUnits: (() -> Unit)? = null,
+    mobileData: MapMobileData = MapMobileData.ASK,
+    onMobileData: (MapMobileData) -> Unit = {},
 ) {
     val colors = XcsTheme.colors
     Column(
@@ -111,37 +115,54 @@ fun MapSettingsContent(
 
 
         Caption(stringResource(R.string.map_trail), Modifier.padding(start = 4.dp))
-        Row(Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(colors.panel, RoundedCornerShape(12.dp))
-                .selectableGroup()) {
-            for ((label, value) in listOf(stringResource(R.string.off) to 0,
-                                        stringResource(R.string.map_trail_short) to 2,
-                                        stringResource(R.string.map_trail_long) to 1,
-                                        stringResource(R.string.map_trail_full) to 3)) {
-                val selected = options[MapOption.TRAIL] == value
-                Box(Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .selectable(selected, role = Role.RadioButton) {
-                            onSet(MapOption.TRAIL, value)
-                        }
-                        .padding(4.dp)
-                        .background(if (selected) colors.selected else Color.Transparent,
-                                    RoundedCornerShape(9.dp)),
-                    contentAlignment = Alignment.Center) {
-                    Text(label, color = if (selected) colors.onSelected else colors.text,
-                         fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
+        ChoiceRow(listOf(stringResource(R.string.off) to 0,
+                         stringResource(R.string.map_trail_short) to 2,
+                         stringResource(R.string.map_trail_long) to 1,
+                         stringResource(R.string.map_trail_full) to 3),
+                  options[MapOption.TRAIL]) { onSet(MapOption.TRAIL, it) }
+
+        Caption(stringResource(R.string.map_mobile_data), Modifier.padding(start = 4.dp))
+        ChoiceRow(listOf(stringResource(R.string.map_mobile_data_ask) to MapMobileData.ASK,
+                         stringResource(R.string.map_mobile_data_always) to MapMobileData.ALWAYS,
+                         stringResource(R.string.map_mobile_data_never) to MapMobileData.NEVER),
+                  mobileData, onMobileData)
+        Text(stringResource(when (mobileData) {
+                 MapMobileData.ASK -> R.string.map_mobile_data_ask_detail
+                 MapMobileData.ALWAYS -> R.string.map_mobile_data_always_detail
+                 MapMobileData.NEVER -> R.string.map_mobile_data_never_detail
+             }), Modifier.padding(horizontal = 4.dp), color = colors.textSecondary, fontSize = 15.sp)
 
         if (onOpenUnits != null)
             SettingsGroup(Modifier.padding(top = 8.dp)) {
                 LinkRow(stringResource(R.string.menu_units),
                         stringResource(R.string.menu_units_detail), onClick = onOpenUnits)
             }
+    }
+}
+
+/** One of a few values, side by side. */
+@Composable
+private fun <T> ChoiceRow(choices: List<Pair<String, T>>, value: T?, onChoose: (T) -> Unit) {
+    val colors = XcsTheme.colors
+    Row(Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .background(colors.panel, RoundedCornerShape(12.dp))
+            .selectableGroup()) {
+        for ((label, choice) in choices) {
+            val selected = value == choice
+            Box(Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .selectable(selected, role = Role.RadioButton) { onChoose(choice) }
+                    .padding(4.dp)
+                    .background(if (selected) colors.selected else Color.Transparent,
+                                RoundedCornerShape(9.dp)),
+                contentAlignment = Alignment.Center) {
+                Text(label, color = if (selected) colors.onSelected else colors.text,
+                     fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 

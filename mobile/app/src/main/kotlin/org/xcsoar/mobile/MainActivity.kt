@@ -377,6 +377,7 @@ class MainActivity : ComponentActivity() {
                         }
                     })
                 val flightDataState by app.flightData.state.collectAsState()
+                var mapMobileData by remember { mutableStateOf(app.mapMobileData) }
                 val weatherViewModel: WeatherViewModel = viewModel(
                     factory = viewModelFactory {
                         initializer {
@@ -823,6 +824,11 @@ class MainActivity : ComponentActivity() {
                                 onBack = { screen = Screen.FLIGHT })
                             Screen.MAP_SETTINGS -> MapSettingsScreen(
                                 mapViewModel,
+                                mobileData = mapMobileData,
+                                onMobileData = {
+                                    mapMobileData = it
+                                    app.mapMobileData = it
+                                },
                                 onOpenUnits = {
                                     unitsBack = Screen.MAP_SETTINGS
                                     screen = Screen.UNITS

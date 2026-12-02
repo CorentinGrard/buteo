@@ -310,7 +310,27 @@ msgid "Ends within %1$s"
 msgstr ""
 
 #. preflight_no_regions
-msgid "None on the phone yet: downloads on Wi-Fi"
+msgid "None on the phone yet"
+msgstr ""
+
+#. preflight_map_tiles
+msgid "Map downloaded for flights"
+msgstr ""
+
+#. preflight_map_to_get
+msgid "Downloads by itself: %1$s"
+msgstr ""
+
+#. preflight_map_ask
+msgid "Map missing: %1$s"
+msgstr ""
+
+#. preflight_map_needs_wifi
+msgid "Map missing: connect to Wi-Fi"
+msgstr ""
+
+#. preflight_map_unknown
+msgid "Map missing: check again later"
 msgstr ""
 
 #. preflight_data_of
@@ -387,6 +407,34 @@ msgstr ""
 
 #. preflight_automatic
 msgid "On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open."
+msgstr ""
+
+#. map_mobile_data
+msgid "Map on mobile data"
+msgstr ""
+
+#. map_mobile_data_ask
+msgid "Ask"
+msgstr ""
+
+#. map_mobile_data_always
+msgid "Always"
+msgstr ""
+
+#. map_mobile_data_never
+msgid "Never"
+msgstr ""
+
+#. map_mobile_data_ask_detail
+msgid "The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself."
+msgstr ""
+
+#. map_mobile_data_always_detail
+msgid "The map for the flight comes by itself, before the flight, on any network."
+msgstr ""
+
+#. map_mobile_data_never_detail
+msgid "The map comes on Wi-Fi only."
 msgstr ""
 
 #. preflight_last_check

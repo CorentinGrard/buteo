@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.xcsoar.mobile.FlightData
+import org.xcsoar.mobile.MapFetch
 import org.xcsoar.mobile.R
 import org.xcsoar.mobile.core.DataCheck
 import org.xcsoar.mobile.core.DataDownload
@@ -41,6 +42,7 @@ import org.xcsoar.mobile.core.FlightArea
 import org.xcsoar.mobile.core.GeoPosition
 import org.xcsoar.mobile.core.MapPoint
 import org.xcsoar.mobile.core.PreflightCheck
+import org.xcsoar.mobile.core.TileStore
 import org.xcsoar.mobile.ui.ActionButton
 import org.xcsoar.mobile.ui.Format
 import org.xcsoar.mobile.ui.PageLayout
@@ -96,7 +98,8 @@ fun PreflightContent(
         if (check != null) {
             Text(areaText(check.area), color = colors.textSecondary, fontSize = 16.sp)
             for (c in check.checks)
-                CheckCard(c, check.area, busy = downloads.downloading != null, onDownload)
+                CheckCard(c, check.area, busy = downloads.downloading != null,
+                          downloads.mapFetch, onDownload)
         }
         state.error?.let { Text(it.text(), color = colors.warning, fontSize = 16.sp) }
         DownloadsFooter(downloads)
@@ -115,7 +118,7 @@ private fun areaText(area: FlightArea?): String = when {
 private fun distance(m: Double) = Format.distance(m).let { "${it.text} ${it.unit}" }
 
 @Composable
-private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean,
+private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean, mapFetch: MapFetch,
                       onDownload: (List<DataDownload>) -> Unit) {
     val colors = XcsTheme.colors
     Column(
@@ -138,7 +141,9 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean,
                 DataKind.CHARTS -> R.string.preflight_charts
             }))
         }
-        val files = check.files.joinToString(" + ").ifEmpty { null }
+        val tiles = stringResource(R.string.preflight_map_tiles)
+        val files = check.files.map { if (TileStore.isStore(it)) tiles else it }.distinct()
+            .joinToString(" + ").ifEmpty { null }
         Text(files ?: stringResource(R.string.data_no_file),
              color = if (files != null) colors.text else colors.textSecondary,
              fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2,
@@ -156,8 +161,13 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean,
                      color = colors.textSecondary, fontSize = 15.sp)
         }
 
+        if (check.kind == DataKind.VECTOR_MAP && !check.ok && area != null &&
+            check.updates.isEmpty())
+            Text(stringResource(if (mapFetch == MapFetch.NEEDS_WIFI) R.string.preflight_map_needs_wifi
+                                else R.string.preflight_map_unknown),
+                 color = colors.caution, fontSize = 15.sp)
         if (check.updates.isNotEmpty()) {
-            Text(updatesText(check.updates), color = colors.textSecondary, fontSize = 15.sp)
+            Text(updatesText(check.updates, mapFetch), color = colors.textSecondary, fontSize = 15.sp)
             ActionButton(stringResource(R.string.preflight_download_now), outlined = true,
                          enabled = !busy, onClick = { onDownload(check.updates) })
         }
@@ -172,7 +182,9 @@ private fun CheckCard(check: DataCheck, area: FlightArea?, busy: Boolean,
 
 @Composable
 private fun statusText(check: DataCheck, area: FlightArea?): String {
-    val around = area?.let { distance(it.margin) }
+    val around = area?.let {
+        distance(if (check.kind == DataKind.VECTOR_MAP) it.mapMargin else it.margin)
+    }
     val task = area?.isTask == true
     return when (check.kind) {
         DataKind.TERRAIN, DataKind.VECTOR_MAP -> when {
@@ -217,8 +229,14 @@ private fun statusText(check: DataCheck, area: FlightArea?): String {
 }
 
 @Composable
-private fun updatesText(updates: List<DataDownload>): String {
+private fun updatesText(updates: List<DataDownload>, mapFetch: MapFetch): String {
     val context = LocalContext.current
+    // the flight's tiles: their size
+    updates.firstOrNull { it.map != null }?.let { map ->
+        val size = Formatter.formatShortFileSize(context, map.size ?: 0).replace(' ', ' ')
+        return stringResource(if (mapFetch == MapFetch.AUTOMATIC) R.string.preflight_map_to_get
+                              else R.string.preflight_map_ask, size)
+    }
     // charts: their fields
     if (updates.all { it.folder == Vac.FOLDER })
         return stringResource(R.string.preflight_charts_to_get,

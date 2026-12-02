@@ -126,7 +126,14 @@
     <!-- %1$s: the task point nearest to where the data ends -->
     <string name="preflight_stops_near">Ends before the route does, near %1$s</string>
     <string name="preflight_stops_around">Ends within %1$s</string>
-    <string name="preflight_no_regions">None on the phone yet: downloads on Wi-Fi</string>
+    <string name="preflight_no_regions">None on the phone yet</string>
+    <!-- the vector map's tiles downloaded for flights, in the list of its files -->
+    <string name="preflight_map_tiles">Map downloaded for flights</string>
+    <!-- %1$s: a size, "12 MB" -->
+    <string name="preflight_map_to_get">Downloads by itself: %1$s</string>
+    <string name="preflight_map_ask">Map missing: %1$s</string>
+    <string name="preflight_map_needs_wifi">Map missing: connect to Wi-Fi</string>
+    <string name="preflight_map_unknown">Map missing: check again later</string>
     <!-- %1$s: a date -->
     <string name="preflight_data_of">Data of %1$s</string>
     <string name="preflight_data_old">Data of %1$s, %2$d days old: airspace is revised every %3$d days. Update the file before flying.</string>
@@ -152,6 +159,14 @@
     <string name="preflight_checking">Checking…</string>
     <string name="preflight_downloading">Downloading %1$s…</string>
     <string name="preflight_automatic">On Wi-Fi and on the ground, Buteo downloads newer files and the map for the route by itself while it is open.</string>
+    <!-- the map before a flight on mobile data and other metered networks -->
+    <string name="map_mobile_data">Map on mobile data</string>
+    <string name="map_mobile_data_ask">Ask</string>
+    <string name="map_mobile_data_always">Always</string>
+    <string name="map_mobile_data_never">Never</string>
+    <string name="map_mobile_data_ask_detail">The pre-flight check shows the size; you download it. On Wi-Fi the map comes by itself.</string>
+    <string name="map_mobile_data_always_detail">The map for the flight comes by itself, before the flight, on any network.</string>
+    <string name="map_mobile_data_never_detail">The map comes on Wi-Fi only.</string>
     <!-- %1$s: a time of day -->
     <string name="preflight_last_check">Last looked at %1$s</string>
     <string name="theme_system">System</string>

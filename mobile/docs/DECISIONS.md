@@ -645,6 +645,21 @@ lose the map in flight".  Nothing in the air may depend on a network.
   one list per kind; with several files, an update loads at the next
   start).
 
+**Amended (2026-12-02, agreed with the pilot): tiles instead of regions.**
+With a route or a position, only the flight's tiles come, by HTTP range
+out of the region files: 50 km around the route, else 150 km around the
+pilot (Grenoble: 38 MB instead of 324 MB of regions).  They are kept in
+`fetched-<day>.pmtiles` in XCSoarData/maps, one file for each day of the
+map's data, 500 MB in all (the oldest go first, never the newest).  What
+is fetched and what is checked are the same tiles (`FlightTiles`).
+Without a position, the phone's country's regions come as before.
+Setting "Map on mobile data" (any metered network): Ask (default: the
+pre-flight page shows the size, the pilot downloads), Always, Never; older
+tiles are only refreshed on an unmetered network.  Under Ask the size
+costs the regions' directories (about 0.3 MB).
+Next: a world overview in the app; then filling holes in flight, a
+setting of its own, off by default, after a battery test.
+
 ## D32 — The task is the route; Back applies it, Go to pauses it
 **Status:** Proposed (2026-11-25), the pilot to confirm the name
 

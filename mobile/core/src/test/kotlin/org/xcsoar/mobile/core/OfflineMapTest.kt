@@ -189,6 +189,138 @@ class OfflineMapTest {
         assertTrue(TaskOutline.parse("""{"type":"FeatureCollection","features":[]}""").points.isEmpty())
     }
 
+    /** A region file as the server's index lists it. */
+    private fun served(file: File, date: String, west: Double, east: Double) = MapRegion(
+        file.nameWithoutExtension, url = file.path, size = file.length(), date = date,
+        bbox = listOf(west, 44.0, east, 46.6))
+
+    private suspend fun prefix(region: MapRegion): File {
+        val all = File(region.url).readBytes()
+        val length = PmTiles.prefixLength(all.copyOf(PmTiles.HEADER_LENGTH))
+        return File(folder.root, "${region.name}-${region.date}.dir")
+            .apply { writeBytes(all.copyOf(length)) }
+    }
+
+    private suspend fun slice(region: MapRegion, offset: Long, length: Int): ByteArray =
+        File(region.url).readBytes().copyOfRange(offset.toInt(), offset.toInt() + length)
+
+    @Test
+    fun aFlightsTilesReachTheWholeMargin() {
+        // 150 km at 60 degrees is over 15 tiles: more than firstGap's ring
+        val here = GeoPosition(60.0, 10.0)
+        val tiles = FlightTiles.around(here, 150_000.0).toSet()
+        fun tileAt(p: GeoPosition) = MapTile(11, OfflineMap.tileX(p.longitude, 11).toInt(),
+                                             OfflineMap.tileY(p.latitude, 11).toInt())
+        for (d in listOf(0.0, 80_000.0, 148_000.0)) {
+            val lat = d / METRES_PER_DEGREE
+            val lon = lat / kotlin.math.cos(Math.toRadians(60.0))
+            for (p in listOf(GeoPosition(60 + lat, 10.0), GeoPosition(60 - lat, 10.0),
+                             GeoPosition(60.0, 10 + lon), GeoPosition(60.0, 10 - lon)))
+                assertTrue("$d $p", tileAt(p) in tiles)
+        }
+        assertFalse(tileAt(GeoPosition(61.6, 10.0)) in tiles)
+        // across the antimeridian
+        val fiji = FlightTiles.around(GeoPosition(-17.0, 179.9), 50_000.0)
+        assertTrue(fiji.any { it.x < 4 } && fiji.any { it.x > 2043 })
+        // with every tile above
+        val all = FlightTiles.of(listOf(listOf(here)), 50_000.0)
+        for (t in all) if (t.z > 0) assertTrue(MapTile(t.z - 1, t.x / 2, t.y / 2) in all)
+        assertTrue(MapTile(0, 0, 0) in all)
+    }
+
+    @Test
+    fun fetchesAFlightsTiles() = kotlinx.coroutines.runBlocking {
+        val lines = listOf(listOf(GeoPosition(45.2, 5.7), GeoPosition(45.2, 6.3)))
+        val wanted = FlightTiles.of(lines, 20_000.0)
+        val middle = OfflineMap.tileX(6.0, 11).toInt()
+        fun data(t: MapTile) = "$t ".repeat(40).toByteArray()
+        // two regions that share a column and the tiles above; one tile in neither
+        val sea = wanted.last { it.z == 11 }
+        val west = wanted.filter { it != sea && (it.z < 11 || it.x <= middle) }
+        val east = wanted.filter { it != sea && (it.z < 11 || it.x >= middle) }
+        fun region(name: String, tiles: List<MapTile>, leaves: Boolean, w: Double, e: Double): MapRegion {
+            val file = pmtiles(name, tiles.associate { Tile(it.z, it.x, it.y) to data(it) },
+                               leaves = leaves, maxZoom = 11, dir = folder.newFolder())
+            return served(file, "2026-11-24", w, e)
+        }
+        val regions = listOf(region("west", west, true, 4.5, 6.0), region("east", east, false, 6.0, 7.3))
+        assertEquals(regions, MapPlan.regionsNear(regions, lines, 20_000.0))
+
+        val dir = folder.newFolder("phone")
+        val plan = MapPlan.of(wanted, null, regions, true) { prefix(it) }!!
+        // no more than the files, and the tiles of both only once
+        assertTrue(plan.size <= regions.sumOf { it.size!! })
+        // the network goes after the first range: what came is kept
+        var requests = 0
+        val failed = runCatching {
+            TileStore(dir).fetch(plan, { r, o, l ->
+                if (++requests > 1) throw IOException("gone")
+                slice(r, o, l)
+            })
+        }
+        assertTrue(failed.isFailure)
+        OfflineMap.open(dir)!!.use { assertTrue(it.missing(wanted).size < wanted.size) }
+        val rest = OfflineMap.open(dir)!!.use { MapPlan.of(wanted, it, regions, true) { r -> prefix(r) }!! }
+        assertTrue(rest.size < plan.size)
+        TileStore(dir).fetch(rest, { r, o, l -> slice(r, o, l) })
+
+        assertEquals(listOf("fetched-2026-11-24.pmtiles"), dir.list()!!.toList())
+        OfflineMap.open(dir)!!.use { map ->
+            assertEquals(0, map.minZoom)
+            assertEquals(11, map.maxZoom)
+            assertEquals("2026-11-24", map.date)
+            assertTrue(map.bounds[0] in 5.0..5.7 && map.bounds[2] in 6.3..7.0)
+            for (t in wanted)
+                if (t == sea) assertNull(map.tile(t.z, t.x, t.y))
+                else assertArrayEquals("$t", data(t), map.tile(t.z, t.x, t.y))
+            // the sea is no hole
+            assertTrue(map.missing(wanted).isEmpty())
+            assertNull(MapPlan.of(wanted, map, regions, true) { error("not read") })
+        }
+
+        // another flight joins, the first stays
+        val other = FlightTiles.of(listOf(listOf(GeoPosition(44.5, 5.7))), 10_000.0)
+        val south = listOf(region("south", other.toList(), false, 4.5, 7.3))
+        val more = OfflineMap.open(dir)!!.use { MapPlan.of(other, it, south, true) { r -> prefix(r) }!! }
+        TileStore(dir).fetch(more, { r, o, l -> slice(r, o, l) })
+        OfflineMap.open(dir)!!.use { assertTrue(it.missing(wanted + other).isEmpty()) }
+
+        // a month later: all of it again on Wi-Fi, nothing on mobile data
+        val newer = regions.map { it.copy(date = "2026-12-24") }
+        val gap = FlightTiles.firstGap(lines, 20_000.0, emptySet())
+        assertNull(gap)
+        val refresh = OfflineMap.open(dir)!!.use { map ->
+            assertNull(MapPlan.of(wanted, map, newer, false) { error("not read") })
+            MapPlan.of(wanted, map, newer, true) { r -> prefix(r) }!!
+        }
+        TileStore(dir, maxBytes = 1).fetch(refresh, { r, o, l -> slice(r, o, l) })
+        // the older data's tiles went: too many
+        assertEquals(listOf("fetched-2026-12-24.pmtiles"), dir.list()!!.toList())
+        OfflineMap.open(dir)!!.use { map ->
+            assertNull(MapPlan.of(wanted, map, newer, true) { error("not read") })
+            assertNotNull(FlightTiles.firstGap(listOf(listOf(GeoPosition(44.5, 5.7))), 10_000.0,
+                                               map.missing(other)))
+        }
+    }
+
+    @Test
+    fun aDamagedTileIsNotKept() = kotlinx.coroutines.runBlocking {
+        val wanted = FlightTiles.of(listOf(listOf(GeoPosition(45.2, 5.7))), 10_000.0)
+        val region = served(pmtiles("r", wanted.associate { Tile(it.z, it.x, it.y) to "$it".toByteArray() },
+                                    maxZoom = 11, dir = folder.newFolder()), "2026-11-24", 4.5, 7.3)
+        val plan = MapPlan.of(wanted, null, listOf(region), true) { prefix(it) }!!
+        val dir = folder.newFolder("damaged")
+        // the file on the server changed under the plan
+        assertTrue(runCatching {
+            TileStore(dir).fetch(plan, { _, _, l -> ByteArray(l) { 7 } })
+        }.exceptionOrNull() is IOException)
+        assertTrue(dir.list()!!.isEmpty())
+        // and an answer too short
+        assertTrue(runCatching {
+            TileStore(dir).fetch(plan, { _, _, l -> ByteArray(l - 1) })
+        }.exceptionOrNull() is IOException)
+    }
+
     private data class Tile(val z: Int, val x: Int, val y: Int) {
         val id get() = PmTiles.tileId(z, x, y)
     }

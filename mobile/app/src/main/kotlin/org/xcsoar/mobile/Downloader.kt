@@ -48,6 +48,50 @@ class Downloader(private val cacheDir: File) {
         fetch(uri, target, sha256, progress)
     }
 
+    /**
+     * Exactly [length] bytes of [uri] from [offset], of a file of
+     * [total] bytes (where known): never more, whatever the server does.
+     */
+    suspend fun range(uri: String, offset: Long, length: Int,
+                      total: Long?): ByteArray = withContext(Dispatchers.IO) {
+        val range = "bytes=$offset-${offset + length - 1}"
+        val known = resolved[uri]?.takeIf { System.currentTimeMillis() - it.second < RESOLVED_MS }
+        val connection = try {
+            known?.let { open(it.first, range) }
+        } catch (e: IOException) {
+            null  // the signed address ran out
+        } catch (e: MessageException) {
+            null
+        } ?: open(uri, range).also {
+            resolved[uri] = it.url.toString() to System.currentTimeMillis()
+        }
+        var complete = false
+        try {
+            val answer = connection.getHeaderField("Content-Range").orEmpty()
+            if (!answer.startsWith("bytes $offset-${offset + length - 1}/") ||
+                (total != null && !answer.endsWith("/$total")))
+                throw IOException("$uri: asked $range of $total, got $answer")
+            val bytes = ByteArray(length)
+            connection.inputStream.use { input ->
+                var done = 0
+                while (done < length) {
+                    coroutineContext.ensureActive()
+                    val n = input.read(bytes, done, length - done)
+                    if (n < 0) throw IOException("$uri: ends early")
+                    done += n
+                }
+            }
+            complete = true
+            bytes
+        } finally {
+            // else kept for the next range
+            if (!complete) connection.disconnect()
+        }
+    }
+
+    /** Where files' redirects (signed, a few minutes) led, and when. */
+    private val resolved = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+
     private suspend fun fetch(uri: String, target: File, sha256: String?,
                               progress: (Float) -> Unit) {
         val connection = open(uri)
@@ -88,8 +132,10 @@ class Downloader(private val cacheDir: File) {
      * Android blocks clear-text traffic.  Not to the phone itself: a
      * test server through `adb reverse`, which only the test app (l5)
      * may reach in clear text.
+     *
+     * @param range asked of every address, and the only answer taken
      */
-    private fun open(uri: String): HttpURLConnection {
+    private fun open(uri: String, range: String? = null): HttpURLConnection {
         var url = URL(if (uri.startsWith("http://127.0.0.1:")) uri
                       else uri.replaceFirst(Regex("^http://"), "https://"))
         repeat(MAX_REDIRECTS) {
@@ -97,8 +143,13 @@ class Downloader(private val cacheDir: File) {
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
+            if (range != null) {
+                connection.setRequestProperty("Range", range)
+                connection.setRequestProperty("Accept-Encoding", "identity")
+            }
             when (val code = connection.responseCode) {
-                HttpURLConnection.HTTP_OK -> return connection
+                if (range != null) HttpURLConnection.HTTP_PARTIAL
+                else HttpURLConnection.HTTP_OK -> return connection
                 in 300..399 -> {
                     val location = connection.getHeaderField("Location")
                         ?: throw MessageException(text(R.string.download_no_location, url.toString()),
@@ -120,6 +171,7 @@ class Downloader(private val cacheDir: File) {
     private companion object {
         const val DAY_MS = 24 * 3600 * 1000L
         const val MAX_REDIRECTS = 5
+        const val RESOLVED_MS = 4 * 60_000L
 
         fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
     }
