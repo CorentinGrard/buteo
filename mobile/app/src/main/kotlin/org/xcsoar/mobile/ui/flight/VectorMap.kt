@@ -1196,38 +1196,31 @@ private class StyleChanges {
 }
 
 /**
- * The bars of the landables' runways, pointing north and longer than
- * their rings are wide: in straw for grass and dark grey for paved,
- * away from the rings' colours of reach; in those where the file does
- * not tell the surface.
+ * The bars of the landables' runways, pointing north, in the colours of
+ * their rings (the style's); longer than the ring is wide.
  */
 private fun addRunwayImages(style: Style, density: Float) {
-    fun add(name: String, color: Long, edge: Long = 0xffffffff) {
+    for ((name, color) in listOf("runway" to 0xff8a8f8c, "runway-yes" to 0xff0b7a5c,
+                                 "runway-no" to 0xffc2410c)) {
         val width = 6 * density
         val height = 30 * density
         val image = Bitmap.createBitmap(width.roundToInt(), height.roundToInt(),
                                         Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
-        // an edge, against the map's own runway and roads
-        canvas.drawColor(edge.toInt())
+        // light around, against the map's own runway and roads
+        canvas.drawColor(android.graphics.Color.WHITE)
         val paint = Paint().apply { this.color = color.toInt() }
         canvas.drawRect(density, density, width - density, height - density, paint)
         style.addImage(name, image)
     }
-    add("runway-grass", 0xfff2c94c, edge = 0xff3c3420)
-    add("runway-paved", 0xff3c463e)
-    add("runway", 0xff8a8f8c)
-    add("runway-yes", 0xff0b7a5c)
-    add("runway-no", 0xffc2410c)
 }
 
 /**
- * A landable of the waypoint file: where, its name for the map, the
- * degrees its runway points to and its surface ("grass" or "paved"),
- * null where the file does not say.
+ * A landable of the waypoint file: where, its name for the map and the
+ * degrees its runway points to, null where the file does not say.
  */
 internal class Landable(val longitude: Double, val latitude: Double, val label: String,
-                        val runway: Int?, val surface: String?)
+                        val runway: Int?)
 
 /** The landables of the core's waypoints (GeoJSON), by id. */
 internal fun parseLandables(json: String): Map<Int, Landable> {
@@ -1241,8 +1234,7 @@ internal fun parseLandables(json: String): Map<Int, Landable> {
             val c = f.getJSONObject("geometry").getJSONArray("coordinates")
             result[properties.getInt("id")] =
                 Landable(c.getDouble(0), c.getDouble(1), properties.optString("label"),
-                         if (properties.has("runway")) properties.getInt("runway") else null,
-                         if (properties.has("surface")) properties.getString("surface") else null)
+                         if (properties.has("runway")) properties.getInt("runway") else null)
         }
     } catch (e: JSONException) {
         Log.w(TAG, "waypoints", e)
@@ -1273,7 +1265,6 @@ internal fun reachJson(nearby: List<WaypointInfo>, at: Map<Int, Landable>): Stri
                 .put("reach", when (w.reachable) { true -> "yes"; false -> "no"; null -> "" })
                 // a null value leaves the key out
                 .put("runway", where.runway)
-                .put("surface", where.surface)
                 .put("text", where.label + arrival)))
     }
     return JSONObject().put("type", "FeatureCollection").put("features", features).toString()

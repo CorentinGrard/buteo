@@ -1310,12 +1310,10 @@ airfields", and "show on the UI the airfield direction".
   bar).  It covers the strips OpenStreetMap does not have.  The ring's
   inside fades out between zooms 12 and 13, where the real runway is larger
   than the ring.
-- The bar's colour is the surface (the pilot: "why not the grass fields in
-  an other color ?"): straw with a dark edge for grass, dark grey for paved,
-  the ring's colour where the file does not say (gliding sites, outlandings).
-  The ring and the arrival height tell the reach.  Not green for grass: green
-  is "in reach".  From the CUP styles 2 and 5.  Also on the field's page.  The
-  map's own runways have it too (D49).
+- The bar has the ring's colour, the reach, whatever the surface (the pilot,
+  2026-12-03, after a try with a colour for grass and one for paved).  The
+  surface, from the CUP styles 2 and 5, is on the field's page; the map's own
+  runways are in its colour (D49).
 - The direction to a field is not changed: the local field's and the next
   point's arrows stay north up.
 
@@ -1334,6 +1332,7 @@ tells the reach only, nothing else changes it.
 - The file (9.4 MB, 64,484 runways, a quarter of unknown surface) is
   downloaded by the build and read in place as the overview (D43): upload a
   new one before pushing the build that names it.  It replaces the region files' runways on the map.
-- Straw with a dark edge, dark grey, and mid grey where the surface is not
-  known, as the bars of D48.  One layer a surface, filtered, no data-driven
+- Grass green with a dark edge (the pilot; straw at first), lighter and
+  yellower than the green of "in reach", dark grey for paved, and mid grey
+  where the surface is not known.  One layer a surface, filtered, no data-driven
   paint.
