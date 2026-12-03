@@ -58,7 +58,8 @@ class TilePagesScreenshotTest {
                 AirspaceDetailsState(read = true, details = AirspaceDetails(
                     name = "CTR Grenoble", airspaceClass = "D", type = "CTR",
                     top = "1981 m", base = "GND", frequency = "120.505",
-                    station = "Grenoble Info", distance = "3.2 km")),
+                    station = "Grenoble Info", distance = "3.2 km"),
+                    radioConnected = true),
                 {}, {}, {})
         }
     }

@@ -78,6 +78,8 @@ data class WaypointDetailsState(
     val chart: FieldChart = FieldChart.Idle,
     /** The slot its frequency was just set in, for a confirmation. */
     val frequencySet: RadioSlot? = null,
+    /** Whether there is a radio to set the frequency on. */
+    val radioConnected: Boolean = false,
 )
 
 class WaypointDetailsViewModel(
@@ -115,7 +117,15 @@ class WaypointDetailsViewModel(
             Log.w("XCSoar", "waypoint not read", e)
             null
         }
-        stateFlow.update { it.copy(read = true, details = details) }
+        val radio = try {
+            core.radio()?.connected == true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("XCSoar", "radio not read", e)
+            false
+        }
+        stateFlow.update { it.copy(read = true, details = details, radioConnected = radio) }
         if (stateFlow.value.weather == null)
             details?.icao?.let(::loadWeather)
     }
@@ -262,7 +272,7 @@ fun WaypointDetailsContent(
             ActionButton(stringResource(R.string.home_set), outlined = true,
                          modifier = Modifier.fillMaxWidth(), onClick = onSetLocal)
 
-        details.frequency?.let { frequency ->
+        details.frequency?.takeIf { state.radioConnected }?.let { frequency ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(stringResource(R.string.radio_set_active), outlined = true,
                              modifier = Modifier.weight(1f)) { onFrequency(RadioSlot.ACTIVE) }

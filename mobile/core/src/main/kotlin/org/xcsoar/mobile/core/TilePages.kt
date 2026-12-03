@@ -51,6 +51,8 @@ data class RadioChannel(val frequency: String = "", val name: String = "")
 data class RadioInfo(
     val active: RadioChannel = RadioChannel(),
     val standby: RadioChannel = RadioChannel(),
+    /** Whether a radio that can be tuned is connected. */
+    val connected: Boolean = false,
 ) {
     operator fun get(slot: RadioSlot) = when (slot) {
         RadioSlot.ACTIVE -> active

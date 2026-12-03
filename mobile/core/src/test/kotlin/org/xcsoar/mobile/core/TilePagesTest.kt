@@ -25,6 +25,8 @@ class TilePagesTest {
             "standby":{"frequency":"","name":""}}""")
         assertEquals(RadioChannel("122.500", "Tower"), radio[RadioSlot.ACTIVE])
         assertEquals("", radio[RadioSlot.STANDBY].frequency)
+        assertEquals(false, radio.connected)
+        assertEquals(true, RadioInfo.parse("""{"connected":true}""").connected)
     }
 
     @Test

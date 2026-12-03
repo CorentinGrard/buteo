@@ -14,6 +14,8 @@
 #include "Components.hpp"
 #include "BackendComponents.hpp"
 #include "DataComponents.hpp"
+#include "Device/Descriptor.hpp"
+#include "Device/MultipleDevices.hpp"
 #include "Airspace/ProtectedAirspaceWarningManager.hpp"
 #include "Engine/Airspace/AbstractAirspace.hpp"
 #include "Engine/Waypoint/Waypoints.hpp"
@@ -144,6 +146,20 @@ DescribeFrequency(RadioFrequency frequency, const char *name) noexcept
   };
 }
 
+static bool
+IsRadioConnected() noexcept
+{
+  if (backend_components == nullptr ||
+      backend_components->devices == nullptr)
+    return false;
+
+  for (const DeviceDescriptor *i : *backend_components->devices)
+    if (i->HasRadio())
+      return true;
+
+  return false;
+}
+
 std::string
 CoreTilePages::DescribeRadio() noexcept
 {
@@ -153,6 +169,7 @@ CoreTilePages::DescribeRadio() noexcept
                                    radio.active_name.c_str())},
       {"standby", DescribeFrequency(radio.standby_frequency,
                                     radio.standby_name.c_str())},
+      {"connected", IsRadioConnected()},
     });
 }
 

@@ -38,10 +38,21 @@ class WaypointDetailsScreenshotTest {
         XcsTheme(dark = false) {
             WaypointDetailsContent(
                 WaypointDetailsState(read = true, details = field,
-                                     weather = FieldWeather.Report(weather)),
+                                     weather = FieldWeather.Report(weather),
+                                     radioConnected = true),
                 {}, {}, {}, {})
         }
     }
+
+    /** Nothing to set its frequency on: it is only told. */
+    @Test
+    fun airfieldNoRadio() =
+        captureRoboImage("src/test/screenshots/waypoint_details_no_radio.png") {
+            XcsTheme(dark = false) {
+                WaypointDetailsContent(WaypointDetailsState(read = true, details = field),
+                                       {}, {}, {}, {})
+            }
+        }
 
     @Test
     @Config(qualifiers = "fr-w320dp-h1300dp-xxhdpi")

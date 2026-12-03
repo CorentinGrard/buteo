@@ -770,7 +770,8 @@ xcs_team_code_set_mate(xcs_core *core, const char *code);
 XCS_EXPORT xcs_status
 xcs_team_code_set_reference(xcs_core *core, int32_t waypoint_id);
 
-/** The active and standby radio frequencies and their names. */
+/** The active and standby radio frequencies and their names, and
+    whether a radio that can be tuned is connected ("connected"). */
 XCS_EXPORT xcs_status
 xcs_radio_get(xcs_core *core, char *buffer, size_t size, size_t *length_r);
 

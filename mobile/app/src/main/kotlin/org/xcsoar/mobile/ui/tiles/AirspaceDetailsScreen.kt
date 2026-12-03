@@ -44,6 +44,8 @@ data class AirspaceDetailsState(
     val details: AirspaceDetails? = null,
     /** The slot a frequency was just set in, for a confirmation. */
     val frequencySet: RadioSlot? = null,
+    /** Whether there is a radio to set the frequency on. */
+    val radioConnected: Boolean = false,
 )
 
 class AirspaceDetailsViewModel(private val core: XcsoarCore) : ViewModel() {
@@ -66,7 +68,9 @@ class AirspaceDetailsViewModel(private val core: XcsoarCore) : ViewModel() {
     private suspend fun read() {
         try {
             val details = core.airspaceDetails()
-            stateFlow.value = stateFlow.value.copy(read = true, details = details)
+            val radio = core.radio()?.connected == true
+            stateFlow.value = stateFlow.value.copy(read = true, details = details,
+                                                   radioConnected = radio)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -149,7 +153,7 @@ fun AirspaceDetailsContent(
             if (details.squawk.isNotEmpty()) add(stringResource(R.string.airdetails_squawk) to details.squawk)
         })
 
-        if (details.frequency.isNotEmpty()) {
+        if (state.radioConnected && details.frequency.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(stringResource(R.string.radio_set_active), outlined = true, modifier = Modifier.weight(1f)) {
                     onFrequency(RadioSlot.ACTIVE)

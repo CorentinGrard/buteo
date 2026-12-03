@@ -864,7 +864,8 @@ frequencies".
   that is there.  A page, not a dialog over the map (ARCHITECTURE §1).
 - The page (`xcs_waypoint_get`): Go to at the bottom, under the thumb;
   code, elevation, runway ("02/20 · 1200 m", both ends from the file's
-  direction), radio with Set active / standby as the airspace page,
+  direction), radio with Set active / standby as the airspace page
+  (on both only while a radio that can be tuned is connected, 2026-12-03),
   distance and bearing, reach on the safety polar (D36), the file's
   description and the waypoint details file's text.
 - Weather: a field with an ICAO code (four letters; "LF3852" has

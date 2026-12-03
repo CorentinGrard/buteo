@@ -200,7 +200,7 @@ class TouchTargetsTest {
     fun airspace() = check {
         AirspaceDetailsContent(AirspaceDetailsState(read = true, details = AirspaceDetails(
             name = "CTR", airspaceClass = "D", type = "CTR", top = "1981 m", base = "GND",
-            frequency = "120.505")), {}, {}, {})
+            frequency = "120.505"), radioConnected = true), {}, {}, {})
     }
 
     @Test
