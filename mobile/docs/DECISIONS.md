@@ -1296,3 +1296,19 @@ touches, without a question.  Replaces D41's one country.
   to choose; the list of countries is for a phone without a position.
 - Licence read (2026-12-02): CC BY-NC 4.0, the credit is in the menu.  Buteo
   is free; anything sold would need OpenAIP's agreement.
+
+## D48 — Airfields on the map: grounds, runways and a runway bar
+**Status:** Accepted, built (2026-12-03)
+
+The pilot: "the level of detail of the map is not big enough to show the
+airfields", and "show on the UI the airfield direction".
+
+- The region files already hold the aerodromes' grounds (`landuse`) and
+  runways (`roads`, `kind_detail`): the style draws them, from zoom 8 and 9.
+- From zoom 9 a landable's dot is a ring in its colour of reach, with a bar
+  along its runway, from the waypoint file's direction (no direction, no
+  bar).  It covers the strips OpenStreetMap does not have.  The ring's
+  inside fades out between zooms 12 and 13, where the real runway is larger
+  than the ring.
+- The direction to a field is not changed: the local field's and the next
+  point's arrows stay north up.

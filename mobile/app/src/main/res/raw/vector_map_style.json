@@ -80,6 +80,11 @@
      "filter": ["match", ["get", "kind"], ["residential", "commercial", "industrial"], true, false],
      "paint": {"fill-antialias": false, "fill-color": "#e2ded5", "fill-opacity": 0.8}},
 
+    {"id": "aerodrome", "type": "fill", "source": "osm", "source-layer": "landuse",
+     "minzoom": 8,
+     "filter": ["==", ["get", "kind"], "aerodrome"],
+     "paint": {"fill-antialias": false, "fill-color": "#cfd3d8", "fill-opacity": 0.8}},
+
     {"id": "hillshade", "type": "hillshade", "source": "dem",
      "paint": {
        "hillshade-shadow-color": "#3c463e",
@@ -118,6 +123,16 @@
      "minzoom": 10,
      "filter": ["==", ["get", "kind"], "rail"],
      "paint": {"line-color": "#aaa59c", "line-width": 0.8, "line-dasharray": [3, 2]}},
+    {"id": "runway-area", "type": "fill", "source": "osm", "source-layer": "landuse",
+     "minzoom": 9,
+     "filter": ["==", ["get", "kind"], "runway"],
+     "paint": {"fill-antialias": false, "fill-color": "#3c463e"}},
+    {"id": "runway", "type": "line", "source": "osm", "source-layer": "roads",
+     "minzoom": 9,
+     "filter": ["==", ["get", "kind_detail"], "runway"],
+     "paint": {"line-color": "#3c463e",
+               "line-width": ["interpolate", ["exponential", 1.6], ["zoom"],
+                              9, 1.2, 11, 2.5, 13, 5, 15, 14]}},
     {"id": "border", "type": "line", "source": "osm", "source-layer": "boundaries",
      "filter": ["==", ["get", "kind"], "country"],
      "paint": {"line-color": "#8a857c", "line-width": 1.2, "line-dasharray": [4, 2]}},
@@ -224,9 +239,21 @@
      "filter": ["get", "landable"],
      "paint": {
        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.5, 9, 4.5, 12, 7],
-       "circle-color": "#8a8f8c",
-       "circle-stroke-color": "#ffffff",
-       "circle-stroke-width": 1.5
+       "circle-color": ["step", ["zoom"], "#8a8f8c", 9, "#ffffff"],
+       "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12, 1, 13, 0],
+       "circle-stroke-color": ["step", ["zoom"], "#ffffff", 9, "#8a8f8c"],
+       "circle-stroke-width": ["step", ["zoom"], 1.5, 9, 2.5]
+     }},
+    {"id": "landable-runway", "type": "symbol", "source": "waypoints",
+     "minzoom": 9,
+     "filter": ["all", ["get", "landable"], ["has", "runway"]],
+     "layout": {
+       "icon-image": "runway",
+       "icon-rotate": ["get", "runway"],
+       "icon-rotation-alignment": "map",
+       "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 12, 1],
+       "icon-allow-overlap": true,
+       "icon-ignore-placement": true
      }},
     {"id": "landable-label", "type": "symbol", "source": "waypoints",
      "minzoom": 8,
@@ -236,7 +263,7 @@
        "text-font": ["NotoSans-Bold"],
        "text-size": 12,
        "text-anchor": "top",
-       "text-offset": [0, 0.7],
+       "text-offset": ["step", ["zoom"], ["literal", [0, 0.7]], 9, ["literal", [0, 1.1]]],
        "text-max-width": 9,
        "text-padding": 3,
        "symbol-sort-key": ["case", ["get", "airport"], 0, 1]
@@ -247,9 +274,21 @@
      "minzoom": 6,
      "paint": {
        "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 2.5, 9, 4.5, 12, 7],
-       "circle-color": ["match", ["get", "reach"], "yes", "#0b7a5c", "no", "#c2410c", "#8a8f8c"],
-       "circle-stroke-color": "#ffffff",
-       "circle-stroke-width": 1.5
+       "circle-color": ["step", ["zoom"], ["match", ["get", "reach"], "yes", "#0b7a5c", "no", "#c2410c", "#8a8f8c"], 9, "#ffffff"],
+       "circle-opacity": ["interpolate", ["linear"], ["zoom"], 12, 1, 13, 0],
+       "circle-stroke-color": ["step", ["zoom"], "#ffffff", 9, ["match", ["get", "reach"], "yes", "#0b7a5c", "no", "#c2410c", "#8a8f8c"]],
+       "circle-stroke-width": ["step", ["zoom"], 1.5, 9, 2.5]
+     }},
+    {"id": "reach-runway", "type": "symbol", "source": "reach",
+     "minzoom": 9,
+     "filter": ["has", "runway"],
+     "layout": {
+       "icon-image": ["match", ["get", "reach"], "yes", "runway-yes", "no", "runway-no", "runway"],
+       "icon-rotate": ["get", "runway"],
+       "icon-rotation-alignment": "map",
+       "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 12, 1],
+       "icon-allow-overlap": true,
+       "icon-ignore-placement": true
      }},
     {"id": "reach-label", "type": "symbol", "source": "reach",
      "minzoom": 8,
@@ -258,7 +297,7 @@
        "text-font": ["NotoSans-Bold"],
        "text-size": 12,
        "text-anchor": "top",
-       "text-offset": [0, 0.7],
+       "text-offset": ["step", ["zoom"], ["literal", [0, 0.7]], 9, ["literal", [0, 1.1]]],
        "text-max-width": 9,
        "text-padding": 3,
        "symbol-sort-key": ["case", ["get", "airport"], 0, 1]
