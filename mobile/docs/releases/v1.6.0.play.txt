@@ -1,0 +1,7 @@
+- Terrain, map, airspace and waypoints for your flight download by themselves, anywhere in the world
+- You choose the distance; mobile data only if you agree
+- Airspace of every country of the flight, looked for again every week
+- The pre-flight check says where there is no airspace data
+- Map holes filled in flight, if you want it
+- The take-off chooses your local field
+- Flights across 180° E, and fixes to the map
