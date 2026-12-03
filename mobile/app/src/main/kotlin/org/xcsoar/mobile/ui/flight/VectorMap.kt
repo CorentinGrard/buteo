@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -1096,8 +1097,14 @@ fun VectorMap(
         }
     }
 
+    // Android makes the map's surface when the window draws next; made again
+    // on the ground, where nothing else changes, the map waited for a touch
+    val window = LocalView.current
     AndroidView(factory = { mapView },
-                modifier = modifier.onSizeChanged { state.height = it.height })
+                modifier = modifier.onSizeChanged {
+                    state.height = it.height
+                    mapView.post { window.invalidate() }
+                })
 }
 
 /** MapLibre's own figures, every 50 frames (`setprop log.tag.VectorMap DEBUG`). */
