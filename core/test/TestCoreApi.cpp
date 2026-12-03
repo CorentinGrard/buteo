@@ -2054,6 +2054,14 @@ TestTakeoffField(xcs_core *core)
 
   /* the field is at the height of the take-off */
   write("122m");
+  {
+    /* its style in the file is a paved airfield's */
+    char buffer[4096];
+    size_t length;
+    ok1(xcs_waypoint_get(core, FieldId(core, "Test Corowa"), buffer,
+                         sizeof(buffer), &length) == XCS_OK &&
+        Has(buffer, "\"surface\":\"paved\""));
+  }
   ok1(xcs_home_set(core, FieldId(core, "Test Far")) == XCS_OK &&
       WaitForHome(core, "Test Far Field"));
   ok1(ReplayPastTakeoff(core));
@@ -2301,7 +2309,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(4 + 4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14 + 1);
+  plan_tests(4 + 4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14 + 1 + 1);
 
   Recorder recorder;
   TestCreateArguments(recorder);

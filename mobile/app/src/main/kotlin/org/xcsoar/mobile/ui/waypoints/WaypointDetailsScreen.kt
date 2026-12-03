@@ -326,8 +326,15 @@ private fun rows(details: WaypointDetails): List<Pair<String, String>> = buildLi
         val v = Format.altitude(it)
         add(stringResource(R.string.field_elevation) to "${v.text} ${v.unit}")
     }
-    details.runway?.let { add(stringResource(R.string.field_runway) to
-                              runwayText(it, details.runwayLength)) }
+    val runway = listOfNotNull(
+        details.runway?.let { runwayText(it, details.runwayLength) },
+        when (details.surface) {
+            "grass" -> stringResource(R.string.field_grass)
+            "paved" -> stringResource(R.string.field_paved)
+            else -> null
+        })
+    if (runway.isNotEmpty())
+        add(stringResource(R.string.field_runway) to runway.joinToString(" · "))
     details.frequency?.let { add(stringResource(R.string.radio_title) to "$it MHz") }
     val distance = details.distance
     if (distance != null) {

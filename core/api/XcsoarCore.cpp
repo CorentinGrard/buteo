@@ -3592,6 +3592,9 @@ xcs_waypoint_get(xcs_core *core, uint32_t waypoint_id, char *buffer,
       o["runway"] = waypoint.runway.GetDirectionDegrees();
     if (waypoint.runway.IsLengthDefined())
       o["runway_length"] = waypoint.runway.GetLength();
+    if (const char *surface =
+        CoreFeatures::RunwaySurface(waypoint.runway.GetSurface()))
+      o["surface"] = surface;
     char frequency[32];
     if (waypoint.radio_frequency.Format(frequency,
                                         sizeof(frequency)) != nullptr)

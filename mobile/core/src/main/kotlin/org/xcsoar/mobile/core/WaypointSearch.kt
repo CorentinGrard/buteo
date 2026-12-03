@@ -61,6 +61,8 @@ data class WaypointDetails(
     val runway: Int? = null,
     /** Metres. */
     @SerialName("runway_length") val runwayLength: Int? = null,
+    /** The runway's: "grass" or "paved". */
+    val surface: String? = null,
     /** MHz, formatted ("123.500"). */
     val frequency: String? = null,
     /** The file's description. */

@@ -1310,5 +1310,11 @@ airfields", and "show on the UI the airfield direction".
   bar).  It covers the strips OpenStreetMap does not have.  The ring's
   inside fades out between zooms 12 and 13, where the real runway is larger
   than the ring.
+- The bar's colour is the surface (the pilot: "why not the grass fields in
+  an other color ?"): straw with a dark edge for grass, dark grey for paved,
+  the ring's colour where the file does not say (gliding sites, outlandings).
+  The ring and the arrival height tell the reach.  Not green for grass: green
+  is "in reach".  From the CUP styles 2 and 5; the region files do not have
+  it, so the map's own runways stay in one colour.  Also on the field's page.
 - The direction to a field is not changed: the local field's and the next
   point's arrows stay north up.

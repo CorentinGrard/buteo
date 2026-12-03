@@ -1342,6 +1342,14 @@ msgstr ""
 msgid "Code"
 msgstr ""
 
+#. field_grass
+msgid "Grass"
+msgstr ""
+
+#. field_paved
+msgid "Paved"
+msgstr ""
+
 #. field_from_here
 msgid "From here"
 msgstr ""

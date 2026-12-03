@@ -302,6 +302,8 @@ Waypoints() noexcept
       properties["elevation"] = std::lround(waypoint.elevation);
     if (waypoint.runway.IsDirectionDefined())
       properties["runway"] = waypoint.runway.GetDirectionDegrees();
+    if (const char *surface = RunwaySurface(waypoint.runway.GetSurface()))
+      properties["surface"] = surface;
     char frequency[32];
     if (waypoint.radio_frequency.Format(frequency, sizeof(frequency)) != nullptr)
       properties["frequency"] = frequency;

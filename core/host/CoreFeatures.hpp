@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "Engine/Waypoint/Runway.hpp"
+
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -22,6 +24,24 @@ Airspaces() noexcept;
 /** The airspaces with a warning now: [[id, state, acknowledged], ...]. */
 std::string
 AirspaceStates() noexcept;
+
+/** "grass" or "paved", nullptr if unknown. */
+constexpr const char *
+RunwaySurface(Runway::Surface surface) noexcept
+{
+  switch (surface) {
+  case Runway::Surface::UNKNOWN:
+    break;
+
+  case Runway::Surface::GRASS:
+    return "grass";
+
+  case Runway::Surface::PAVED:
+    return "paved";
+  }
+
+  return nullptr;
+}
 
 /** Every waypoint, as points. */
 std::string

@@ -543,13 +543,14 @@ xcs_waypoints_search(xcs_core *core, const char *name, uint32_t filter,
  *   {"id": 42, "name": "LFLQ Montelimar Ancone", "code": "LFLQ",
  *    "landable": true, "airport": true, "latitude": 44.58,
  *    "longitude": 4.74, "elevation": 73.0, "runway": 20,
- *    "runway_length": 1200, "frequency": "123.500",
+ *    "runway_length": 1200, "surface": "paved",
+ *    "frequency": "123.500",
  *    "comment": "...", "details": "...", "distance": 23400.0,
  *    "bearing": 41.0, "reachable": true, "arrival": 340}
  *
  * "code" is the file's short name (may be ""); "runway" its direction
- * in degrees, "runway_length" metres; "details" the waypoint details
- * file's text.  Values the file does not give are left out; distance
+ * in degrees, "runway_length" metres; "surface" "grass" or "paved";
+ * "details" the waypoint details file's text.  Values the file does not give are left out; distance
  * and bearing need a GPS fix, "reachable" and "arrival" (as
  * xcs_waypoints_search()) a landable too.  XCS_ERROR_INVALID_ARGUMENT
  * for an unknown id.  Buffer rules as for xcs_get_data_status().
@@ -1612,8 +1613,8 @@ enum {
  *   is acknowledged.
  * - XCS_FEATURES_WAYPOINTS: "id", "name", "code" (the file's short
  *   name), "label" (the name without a leading code), "landable",
- *   "airport", "elevation", "runway" (degrees) and "frequency" when
- *   known.
+ *   "airport", "elevation", "runway" (degrees), "surface" ("grass" or
+ *   "paved") and "frequency" when known.
  * - XCS_FEATURES_TASK: "layer" is "leg" (with "done"), "zone" (the
  *   observation zone's outline) or "point" (the target, with "name");
  *   each has "index" and "active".

@@ -23,7 +23,7 @@ class WaypointDetailsScreenshotTest {
     private val field = WaypointDetails(
         id = 42, name = "LFLQ Montelimar Ancone", code = "LFLQ", landable = true,
         airport = true, latitude = 44.58, longitude = 4.74, elevation = 73.0, runway = 20,
-        runwayLength = 1200, frequency = "123.500",
+        runwayLength = 1200, surface = "paved", frequency = "123.500",
         comment = "LFLQ - Montélimar Ancône (26). AD Ouvert a la CAP",
         distance = 23400.0, bearing = 41.0, reachable = true, arrival = 340)
 
@@ -62,7 +62,7 @@ class WaypointDetailsScreenshotTest {
                 WaypointDetailsState(read = true, details = WaypointDetails(
                     id = 7, name = "LF3852 Frontonas", code = "LF3852", landable = true,
                     latitude = 45.64, longitude = 5.18, elevation = 207.0, runway = 40,
-                    runwayLength = 150,
+                    runwayLength = 150, surface = "grass",
                     comment = "LF3852 - Frontonas (38). BASULM Base ULM Autorisation OBLIGATOIRE",
                     distance = 5350.0, bearing = 337.0, reachable = false, arrival = -120)),
                 {}, {}, {}, {})

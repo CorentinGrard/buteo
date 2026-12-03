@@ -1343,6 +1343,14 @@ msgstr "Ce point n'est plus dans le fichier de points."
 msgid "Code"
 msgstr "Code"
 
+#. field_grass
+msgid "Grass"
+msgstr "Herbe"
+
+#. field_paved
+msgid "Paved"
+msgstr "En dur"
+
 #. field_from_here
 msgid "From here"
 msgstr "D'ici"

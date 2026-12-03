@@ -248,7 +248,8 @@
      "minzoom": 9,
      "filter": ["all", ["get", "landable"], ["has", "runway"]],
      "layout": {
-       "icon-image": "runway",
+       "icon-image": ["match", ["get", "surface"], "grass", "runway-grass",
+                      "paved", "runway-paved", "runway"],
        "icon-rotate": ["get", "runway"],
        "icon-rotation-alignment": "map",
        "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 12, 1],
@@ -283,7 +284,9 @@
      "minzoom": 9,
      "filter": ["has", "runway"],
      "layout": {
-       "icon-image": ["match", ["get", "reach"], "yes", "runway-yes", "no", "runway-no", "runway"],
+       "icon-image": ["match", ["get", "surface"], "grass", "runway-grass",
+                      "paved", "runway-paved",
+                      ["match", ["get", "reach"], "yes", "runway-yes", "no", "runway-no", "runway"]],
        "icon-rotate": ["get", "runway"],
        "icon-rotation-alignment": "map",
        "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 12, 1],
