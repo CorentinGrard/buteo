@@ -277,6 +277,8 @@ Amends D19 after flying it.
 
 - Every tile has the same height: the InfoBox comment (e.g. the altitude
   in feet) shares the caption's line instead of adding a third line.
+  It is in the value's condensed font, 18 sp beside a short title, smaller
+  down to 12 sp beside a longer one, to be read at a glance.
   A comment with a number is left out when it does not fit, never cut
   ("178…" for 1784 ft reads as another value); text ends with "…".
 - MacCready is a tile spanning two columns, and the menu is the last

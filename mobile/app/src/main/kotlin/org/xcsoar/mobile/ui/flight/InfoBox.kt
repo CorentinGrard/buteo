@@ -330,40 +330,63 @@ private const val FILL_ALPHA = 0.25f
 private const val SHORT_TITLE = 8
 
 /**
+ * A comment with a number takes the largest of these that fits beside
+ * its title; the line's height (the caption's) has room for the largest.
+ */
+private val NUMBER_COMMENT_SIZES = listOf(18.sp, 16.sp, 14.sp, 12.sp)
+
+/** Beside a name, which needs the room. */
+private val NAMED_COMMENT_SIZES = listOf(16.sp)
+
+private val TEXT_COMMENT_SIZES = listOf(14.sp)
+
+/**
  * The title, and the comment at the end of its line.  A comment with
  * a number (the distance to the waypoint the title names) is data: it
  * is never cut ("178…" for 1784 ft would read as another value).  A
  * long title ends with an ellipsis to leave it room; beside a short one
- * (an InfoBox's) it shows only where it fits.  Text (a waypoint name)
+ * (an InfoBox's) it is as large as fits, or not shown.  Text (a waypoint name)
  * gets what the title leaves, with an ellipsis.
  */
 @Composable
 private fun CaptionLine(title: String, comment: String, commentColor: Color) {
     val number = comment.any { it.isDigit() }
+    val sizes = when {
+        !number -> TEXT_COMMENT_SIZES
+        title.length > SHORT_TITLE -> NAMED_COMMENT_SIZES
+        else -> NUMBER_COMMENT_SIZES
+    }
     Layout({
         Caption(title)
-        Text(comment, color = commentColor, fontSize = 12.sp, maxLines = 1,
-             overflow = TextOverflow.Ellipsis)
-    }) { (titleText, commentText), constraints ->
-        val gap = 6.dp.roundToPx()
+        // condensed, as the value; only the size that fits is placed
+        for (size in sizes)
+            Text(comment, color = commentColor, maxLines = 1,
+                 style = XcsTheme.numberStyle.copy(fontSize = size),
+                 overflow = TextOverflow.Ellipsis)
+    }) { measurables, constraints ->
+        val titleText = measurables.first()
+        val commentTexts = measurables.drop(1)
+        val gap = 4.dp.roundToPx()
         val width = constraints.maxWidth
         val t: Placeable
         val c: Placeable?
         if (number && title.length > SHORT_TITLE) {
             // a long title (the next waypoint's name) makes room for the
             // number (its distance): a cut number would mislead
-            c = commentText.measure(Constraints()).takeIf { it.width + gap < width }
+            c = commentTexts.first().measure(Constraints()).takeIf { it.width + gap < width }
             t = titleText.measure(Constraints(maxWidth = width - (c?.width?.plus(gap) ?: 0)))
         } else if (number) {
             // an InfoBox's own short title ("ALT GPS") stays whole: cut to
             // "ALT G…" or "." beside the altitude in feet it said nothing;
             // the number shows only where it fits whole
             t = titleText.measure(constraints.copy(minWidth = 0))
-            c = commentText.measure(Constraints()).takeIf { t.width + gap + it.width <= width }
+            c = commentTexts.firstNotNullOfOrNull { text ->
+                text.measure(Constraints()).takeIf { t.width + gap + it.width <= width }
+            }
         } else {
             t = titleText.measure(constraints.copy(minWidth = 0))
             val space = width - t.width - gap
-            c = commentText.takeIf { comment.isNotEmpty() && space > 0 }
+            c = commentTexts.first().takeIf { comment.isNotEmpty() && space > 0 }
                 ?.measure(Constraints(maxWidth = space))
         }
         layout(constraints.maxWidth, maxOf(t.height, c?.height ?: 0)) {
