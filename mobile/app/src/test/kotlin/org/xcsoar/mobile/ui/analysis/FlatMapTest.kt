@@ -4,6 +4,7 @@
 package org.xcsoar.mobile.ui.analysis
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.xcsoar.mobile.core.LatLon
 
@@ -38,5 +39,15 @@ class FlatMapTest {
             val o = map.at(p)
             assert(o.x in 47.9f..1152.1f && o.y in 47.9f..952.1f) { "$p at $o" }
         }
+    }
+
+    @Test
+    fun across180() {
+        val a = LatLon(-17.0, 179.9)
+        val b = LatLon(-17.1, -179.9)
+        val map = FlatMap(listOf(a, b), 100f, 100f)
+        assertTrue(map.east - map.west < 1)
+        assertEquals(0f, map.at(a).x, 1f)
+        assertEquals(100f, map.at(b).x, 1f)
     }
 }
