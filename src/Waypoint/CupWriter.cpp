@@ -44,8 +44,8 @@ WriteAltitude(BufferedOutputStream &writer, double altitude)
 
 /**
  * CUP style to write. 0 means omit the field.
- * A home airfield is style 4; other airfields use the first table
- * row (2). Styles 4 and 5 are only read aliases.
+ * A home airfield is style 4; other airfields use the row of their
+ * surface, or the first table row (2) if it is unknown.
  */
 [[gnu::pure]]
 static unsigned
@@ -54,6 +54,13 @@ GetSeeYouStyle(const Waypoint &wp) noexcept
   if (wp.type == Waypoint::Type::AIRFIELD && wp.flags.home)
     return 4;
 
+  const auto surface = wp.runway.GetSurface();
+  for (const auto &entry : see_you_styles)
+    if (entry.type == wp.type &&
+        (surface == Runway::Surface::UNKNOWN || entry.surface == surface))
+      return entry.style;
+
+  /* a surface which no style of this type has */
   for (const auto &entry : see_you_styles)
     if (entry.type == wp.type)
       return entry.style;

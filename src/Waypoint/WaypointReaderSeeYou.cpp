@@ -98,7 +98,7 @@ ParseDistance(std::string_view src, double &dest)
 }
 
 static bool
-ParseStyle(std::string_view src, Waypoint::Type &type)
+ParseStyle(std::string_view src, Waypoint &waypoint)
 {
   unsigned style;
 
@@ -109,7 +109,8 @@ ParseStyle(std::string_view src, Waypoint::Type &type)
 
   for (const auto &entry : see_you_styles)
     if (entry.style == style) {
-      type = entry.type;
+      waypoint.type = entry.type;
+      waypoint.runway.SetSurface(entry.surface);
       break;
     }
 
@@ -219,7 +220,7 @@ bool ParseSeeYou(WaypointFactory factory, Waypoints &waypoints, BufferedReader &
     // Style (e.g. 5)
     if ( params_num > iStyle &&
          !params[iStyle].empty())
-      ParseStyle(params[iStyle], new_waypoint.type);
+      ParseStyle(params[iStyle], new_waypoint);
 
     new_waypoint.flags.turn_point = true;
 

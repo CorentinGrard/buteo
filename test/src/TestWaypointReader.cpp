@@ -25,6 +25,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include <tuple>
 
 using std::string_view_literals::operator""sv;
 
@@ -364,6 +365,42 @@ TestCupStyles()
 )cup"sv);
 }
 
+/** The airfield styles tell the surface, and it survives a save. */
+static void
+TestCupSurface()
+{
+  static constexpr auto cup =
+    "name,code,country,lat,lon,elev,style,rwdir,rwlen,freq,desc\n"
+    "Grass,,,4330.000N,00330.000E,10m,2,120,800m,,\n"
+    "Gliding,,,4331.000N,00330.000E,10m,4,120,800m,,\n"
+    "Paved,,,4332.000N,00330.000E,10m,5,120,800m,,\n"
+    "Field,,,4333.000N,00330.000E,10m,3,120,800m,,\n"sv;
+
+  MemoryReader mr(std::as_bytes(std::span{cup}));
+  BufferedReader br(mr);
+  Waypoints waypoints;
+  WaypointFactory factory(WaypointOrigin::USER);
+  ParseSeeYou(factory, waypoints, br);
+  waypoints.Optimise();
+
+  using Surface = Runway::Surface;
+  for (const auto &[name, surface, style] : {
+      std::tuple{"Grass", Surface::GRASS, ",2,120"},
+      std::tuple{"Gliding", Surface::UNKNOWN, ",2,120"},
+      std::tuple{"Paved", Surface::PAVED, ",5,120"},
+      std::tuple{"Field", Surface::UNKNOWN, ",3,120"},
+    }) {
+    const auto wp = waypoints.LookupName(name);
+    if (!ok1(wp != nullptr)) {
+      skip(2, 0, "waypoint not found");
+      continue;
+    }
+
+    ok1(wp->runway.GetSurface() == surface);
+    ok1(WriteCupToString({*wp}).find(style) != std::string::npos);
+  }
+}
+
 static void
 TestCupRoundTrip(const wp_vector &org_wp)
 {
@@ -615,7 +652,7 @@ int main()
 {
   wp_vector org_wp = CreateOriginalWaypoints();
 
-  plan_tests(507 + 4 + 8 + 8 + 1);
+  plan_tests(507 + 4 + 8 + 8 + 1 + 12);
 
   TestWinPilot(org_wp);
   TestSeeYou(org_wp);
@@ -630,6 +667,7 @@ int main()
   TestCompeGPS_UTM(org_wp);
   TestCupWriter(org_wp);
   TestCupStyles();
+  TestCupSurface();
   TestCupRoundTrip(org_wp);
 
   return exit_status();

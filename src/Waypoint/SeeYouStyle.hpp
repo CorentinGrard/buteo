@@ -10,21 +10,24 @@
 /**
  * SeeYou CUP style numbers.
  * The first row for a type is the one the writer emits. Later rows
- * for the same type are read aliases (airfield styles 4 and 5).
- * A home airfield is written as 4. Thermal hotspots have no style.
+ * for the same type are read aliases (airfield styles 4 and 5), but
+ * a paved airfield is written as 5 and a home airfield as 4. Thermal hotspots have no style.
  */
 struct SeeYouStyle
 {
   uint8_t style;
   Waypoint::Type type;
+
+  /** The runway's surface, where the style tells it. */
+  Runway::Surface surface = Runway::Surface::UNKNOWN;
 };
 
 inline constexpr SeeYouStyle see_you_styles[] = {
   {1, Waypoint::Type::NORMAL},
-  {2, Waypoint::Type::AIRFIELD},
+  {2, Waypoint::Type::AIRFIELD, Runway::Surface::GRASS},
   {3, Waypoint::Type::OUTLANDING},
   {4, Waypoint::Type::AIRFIELD},
-  {5, Waypoint::Type::AIRFIELD},
+  {5, Waypoint::Type::AIRFIELD, Runway::Surface::PAVED},
   {6, Waypoint::Type::MOUNTAIN_PASS},
   {7, Waypoint::Type::MOUNTAIN_TOP},
   {8, Waypoint::Type::OBSTACLE},

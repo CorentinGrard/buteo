@@ -6,9 +6,18 @@
 #include "Math/Angle.hpp"
 #include "Math/Util.hpp"
 
+#include <cassert>
 #include <cstdint>
 
 class Runway {
+public:
+  enum class Surface: uint8_t {
+    UNKNOWN,
+    GRASS,
+    PAVED,
+  };
+
+private:
   /** Main runway direction in degrees (0-359, -1 unknown) */
   int16_t direction;
 
@@ -18,8 +27,12 @@ class Runway {
   /** Main runway width in m (0 for unknown) */
   uint16_t width;
 
-  constexpr Runway(int _direction, unsigned _length, unsigned _width)
-    :direction(_direction), length(_length), width(_width) {}
+  Surface surface;
+
+  constexpr Runway(int _direction, unsigned _length, unsigned _width,
+                   Surface _surface)
+    :direction(_direction), length(_length), width(_width),
+     surface(_surface) {}
 
 public:
   /**
@@ -32,7 +45,7 @@ public:
    * false.
    */
   static constexpr Runway Null() {
-    return { -1, 0, 0 };
+    return { -1, 0, 0, Surface::UNKNOWN };
   }
 
   bool IsDirectionDefined() const {
@@ -51,6 +64,7 @@ public:
     ClearDirection();
     length = 0;
     width = 0;
+    surface = Surface::UNKNOWN;
   }
 
   void ClearDirection() {
@@ -108,5 +122,13 @@ public:
     assert(IsWidthDefined());
 
     return width;
+  }
+
+  void SetSurface(Surface _surface) noexcept {
+    surface = _surface;
+  }
+
+  Surface GetSurface() const noexcept {
+    return surface;
   }
 };
