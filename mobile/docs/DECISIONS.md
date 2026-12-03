@@ -1314,7 +1314,26 @@ airfields", and "show on the UI the airfield direction".
   an other color ?"): straw with a dark edge for grass, dark grey for paved,
   the ring's colour where the file does not say (gliding sites, outlandings).
   The ring and the arrival height tell the reach.  Not green for grass: green
-  is "in reach".  From the CUP styles 2 and 5; the region files do not have
-  it, so the map's own runways stay in one colour.  Also on the field's page.
+  is "in reach".  From the CUP styles 2 and 5.  Also on the field's page.  The
+  map's own runways have it too (D49).
 - The direction to a field is not changed: the local field's and the next
   point's arrows stay north up.
+
+## D49 — The map's runways in the colour of their surface
+**Status:** Accepted, built (2026-12-03)
+
+The pilot, zoomed on St Martin de Londres: grass and paved looked the same;
+"real airfield to have different colors instead of being black".  The ring
+tells the reach only, nothing else changes it.
+
+- Protomaps' basemap does not have the surface, OpenStreetMap does:
+  `mobile/tools/runways.py` takes the world's runways from Overpass (one
+  query) and makes vector tiles of them, zooms 9 to 11, with "grass" (all
+  bare ground), "paved" or none.  Where a line runs inside an area of the
+  same surface, only the area stays.
+- The file (9.4 MB, 64,484 runways, a quarter of unknown surface) is
+  downloaded by the build and read in place as the overview (D43): upload a
+  new one before pushing the build that names it.  It replaces the region files' runways on the map.
+- Straw with a dark edge, dark grey, and mid grey where the surface is not
+  known, as the bars of D48.  One layer a surface, filtered, no data-driven
+  paint.

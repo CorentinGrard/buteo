@@ -200,10 +200,14 @@ val upstreamJava = tasks.register<CopyIntoGenerated>("upstreamJava") {
 }
 
 /**
- * The map's overview of the world (mobile/docs/DECISIONS.md D43), too big
+ * A map file of the app's (mobile/docs/DECISIONS.md D43, D49), too big
  * for git: downloaded once into Gradle's caches, checked by its SHA-256.
  */
-abstract class WorldOverview : DefaultTask() {
+abstract class MapAsset : DefaultTask() {
+    /** The file's name in the app. */
+    @get:Input
+    abstract val assetName: Property<String>
+
     @get:Input
     abstract val url: Property<String>
 
@@ -249,14 +253,23 @@ abstract class WorldOverview : DefaultTask() {
             kept.delete()
             check(part.renameTo(kept)) { "$part: cannot rename" }
         }
-        kept.copyTo(outputDir.get().asFile.resolve("overview.pmtiles"), overwrite = true)
+        kept.copyTo(outputDir.get().asFile.resolve(assetName.get()), overwrite = true)
     }
 }
 
 /* made by "map_regions.py overview"; a new one gets a new name */
-val worldOverview = tasks.register<WorldOverview>("worldOverview") {
+val worldOverview = tasks.register<MapAsset>("worldOverview") {
+    assetName.set("overview.pmtiles")
     url.set("https://github.com/CorentinGrard/buteo/releases/download/maps/overview-20261202.pmtiles")
     sha256.set("ea0dd06602de91829289081a1ecc922bfcee9c21dd0a4190ad507f14ddb64bdf")
+    cacheDir.set(gradle.gradleUserHomeDir.resolve("caches/buteo"))
+}
+
+/* made by tools/runways.py; a new one gets a new name */
+val worldRunways = tasks.register<MapAsset>("worldRunways") {
+    assetName.set("runways.pmtiles")
+    url.set("https://github.com/CorentinGrard/buteo/releases/download/maps/runways-20261203.pmtiles")
+    sha256.set("372a187168519084dae2e4c0e91f59f034a5e1b89159ce13e8abc4dafe95a6a5")
     cacheDir.set(gradle.gradleUserHomeDir.resolve("caches/buteo"))
 }
 
@@ -412,7 +425,8 @@ androidComponents {
         if (variant.buildType == "l5")
             variant.sources.assets?.addGeneratedSourceDirectory(demoFlight,
                                                                 CopyIntoGenerated::outputDir)
-        variant.sources.assets?.addGeneratedSourceDirectory(worldOverview, WorldOverview::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(worldOverview, MapAsset::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(worldRunways, MapAsset::outputDir)
         val core = if (variant.buildType == "debug") nativeCoreDebug else nativeCoreRelease
         variant.sources.jniLibs?.addGeneratedSourceDirectory(core, NativeCoreLibrary::outputDir)
         variant.sources.res?.addGeneratedSourceDirectory(coreDrawables, CoreDrawables::outputDir)

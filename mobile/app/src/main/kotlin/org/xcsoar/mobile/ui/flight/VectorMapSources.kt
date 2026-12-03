@@ -103,8 +103,16 @@ object MapNetwork {
     /** The overview, open as long as the app runs; null: the build has none. */
     @Volatile
     private var overview: PmTiles? = null
-    /** holds the asset open: its descriptor is the overview's */
-    private var overviewAsset: AssetFileDescriptor? = null
+
+    /** The world's runways with their surface (D49), in the app's assets. */
+    const val RUNWAYS_HOST = "runways.buteo.invalid"
+    private const val RUNWAYS_ASSET = "runways.pmtiles"
+
+    /** As [overview]. */
+    @Volatile
+    private var runways: PmTiles? = null
+    /** holds the assets open: their descriptors are the files' */
+    private val openAssets = ArrayList<AssetFileDescriptor>()
 
     /** The region files on the phone, null without. */
     @Volatile
@@ -140,7 +148,8 @@ object MapNetwork {
     fun install(context: Context) {
         if (installed) return
         installed = true
-        openOverview(context.assets)
+        overview = openAsset(context.assets, OVERVIEW_ASSET)
+        runways = openAsset(context.assets, RUNWAYS_ASSET)
         // MapLibre stops asking without a network, the relief's tiles too
         MapLibre.setConnected(true)
         val dispatcher = Dispatcher().apply { maxRequestsPerHost = 20 }  // MapLibre's own
@@ -156,6 +165,8 @@ object MapNetwork {
                         }
                     request.url.host == OVERVIEW_HOST ->
                         vectorTile(request) { z, x, y -> overview?.tile(z, x, y) }
+                    request.url.host == RUNWAYS_HOST ->
+                        vectorTile(request) { z, x, y -> runways?.tile(z, x, y) }
                     inFlight -> throw IOException("no network for the map in flight")
                     else -> chain.proceed(request)
                 }
@@ -164,18 +175,17 @@ object MapNetwork {
     }
 
     /** Read where it is in the APK, where it is not compressed. */
-    private fun openOverview(assets: AssetManager) {
+    private fun openAsset(assets: AssetManager, name: String): PmTiles? =
         try {
-            val asset = assets.openFd(OVERVIEW_ASSET)
-            overviewAsset = asset
+            val asset = assets.openFd(name)
+            openAssets += asset
             // not the asset's own stream: its channel may count from the asset's beginning
-            overview = PmTiles.open(File(OVERVIEW_ASSET),
-                                    FileInputStream(asset.fileDescriptor).channel,
-                                    asset.startOffset)
+            PmTiles.open(File(name), FileInputStream(asset.fileDescriptor).channel,
+                         asset.startOffset)
         } catch (e: IOException) {
-            Log.w(TAG, "no overview", e)
+            Log.w(TAG, "no $name", e)
+            null
         }
-    }
 
     /** /{z}/{x}/{y}.pbf from [find]; none: no content. */
     private fun vectorTile(request: Request, find: (Int, Int, Int) -> ByteArray?): Response {
