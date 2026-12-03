@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import org.xcsoar.mobile.core.LatLon
+import org.xcsoar.mobile.core.degreesEast
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -28,9 +29,13 @@ import kotlin.math.min
  * whole area's box, for the terrain behind it.
  */
 internal class FlatMap(all: List<LatLon>, width: Float, height: Float, inset: Float = 0f) {
+    /* in one piece across 180 E */
+    private val first = all.first().longitude
+    private fun longitude(p: LatLon) = first + degreesEast(first, p.longitude)
+
     private val minLat = all.minOf { it.latitude }
-    private val maxLon = all.maxOf { it.longitude }
-    private val minLon = all.minOf { it.longitude }
+    private val maxLon = all.maxOf(::longitude)
+    private val minLon = all.minOf(::longitude)
     private val maxLat = all.maxOf { it.latitude }
     private val cosLat = cos((minLat + maxLat) / 2 * PI / 180)
     private val spanX = max((maxLon - minLon) * cosLat, 1e-6)
@@ -41,7 +46,7 @@ internal class FlatMap(all: List<LatLon>, width: Float, height: Float, inset: Fl
     private val offsetY = (height - spanY * scale) / 2
 
     fun at(p: LatLon) =
-        Offset((offsetX + (p.longitude - minLon) * cosLat * scale).toFloat(),
+        Offset((offsetX + (longitude(p) - minLon) * cosLat * scale).toFloat(),
                (offsetY + (maxLat - p.latitude) * scale).toFloat())
 
     val north = maxLat + offsetY / scale

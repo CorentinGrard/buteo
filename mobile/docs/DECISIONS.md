@@ -1201,8 +1201,13 @@ smallest box gives Grenoble the Swiss file, 22 km from its edge.
   shows a line there.  A glider over "no terrain" within the file's box
   counts as clear, as beyond its edge: `FirstIntersection` took it as
   blocked at once, so that every field looked out of reach.
-- Not served: a flight across 180 E.  Without a position nothing comes
-  (D41 took the country's file).
+- Across 180 E: the map, the route, the airspace and the files of both
+  sides are there; the terrain is the glider's side's only.  The grid has
+  1687.5 columns, so the tiles of the two sides do not join, and the core
+  does not read across.  The check says where it ends, and the file is made
+  for the other side on the ground there.  The last column is taken: its
+  east half, beyond 180 E, is never read.
+- Without a position nothing comes (D41 took the country's file).
 - "Download around you": one distance for map and terrain (150 km by
   default).  With a route, the route and 50 km.  A confirmation with the
   size: on mobile data under Ask, on Wi-Fi only above 50 MB.

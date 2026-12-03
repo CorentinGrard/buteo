@@ -158,6 +158,24 @@ class TerrainTilesTest {
     }
 
     @Test
+    fun across180() {
+        val half = TerrainGrid.COLUMNS / 2
+        for (p in listOf(GeoPosition(-17.0, 179.95), GeoPosition(-17.0, -179.95))) {
+            val tiles = TerrainGrid.around(p, 30_000.0)
+            assertTrue(tiles.any { it.x == 0 } && tiles.any { it.x == TerrainGrid.COLUMNS - 1 })
+            // no more than as much elsewhere, but for the half column
+            assertTrue(tiles.size <= TerrainGrid.around(GeoPosition(-17.0, 10.0), 30_000.0).size + 5)
+            assertTrue(tiles.size == tiles.toSet().size)
+            // the side the glider is on, and not the whole world's width
+            val frame = TerrainFile.frame(tiles.toSet(), p)!!
+            assertTrue(frame.width < 8)
+            assertEquals(p.longitude < 0, frame.x < half)
+        }
+        val leg = listOf(GeoPosition(-17.0, 179.5), GeoPosition(-17.0, -179.5))
+        assertTrue(TerrainGrid.of(listOf(leg), 30_000.0).size < 60)
+    }
+
+    @Test
     fun theIndex() {
         val b = TerrainBlock.parseIndex(
             """{"blocks":[{"name":"terrain-tiles-13-3","url":"b.pmtiles","size":5,"sha256":"ab",""" +

@@ -362,13 +362,14 @@ class OfflineMap(val regions: List<PmTiles>) : Closeable {
         for (line in lines) {
             if (line.size == 1 && gapAround(line[0])) return line[0]
             for ((a, b) in line.zipWithNext()) {
-                val tiles = max(abs(tileX(b.longitude, z) - tileX(a.longitude, z)),
+                val east = degreesEast(a.longitude, b.longitude)
+                val tiles = max(abs(east) / 360 * size,
                                 abs(tileY(b.latitude, z) - tileY(a.latitude, z)))
                 val steps = max(1, ceil(tiles * 4).toInt()).coerceAtMost(MAX_STEPS)
                 for (i in 0..steps) {
                     val t = i.toDouble() / steps
                     val p = GeoPosition(a.latitude + (b.latitude - a.latitude) * t,
-                                        a.longitude + (b.longitude - a.longitude) * t)
+                                        onGlobe(a.longitude + east * t))
                     if (gapAround(p)) return p
                 }
             }

@@ -4,10 +4,13 @@
 #include "PolygonInterior.hpp"
 #include "Math/Line2D.hpp"
 
-static constexpr Point2D<double>
-GeoTo2D(GeoPoint p)
+/** Relative to @p origin, the short way around the globe: a polygon
+    may cross 180 degrees east. */
+static Point2D<double>
+GeoTo2D(GeoPoint p, GeoPoint origin)
 {
-  return {p.longitude.Native(), p.latitude.Native()};
+  return {(p.longitude - origin.longitude).AsDelta().Native(),
+          p.latitude.Native()};
 }
 
 // Copyright 2001, softSurfer (www.softsurfer.com)
@@ -27,9 +30,11 @@ GeoTo2D(GeoPoint p)
 //            <0 for P2 right of the line
 //    See: the January 2001 Algorithm "Area of 2D and 3D Triangles and Polygons"
 inline static double
-isLeft( const GeoPoint &P0, const GeoPoint &P1, const GeoPoint &P2 )
+isLeft( const GeoPoint &P0, const GeoPoint &P1, const GeoPoint &P2,
+        const GeoPoint &origin )
 {
-  return Line2D<Point2D<double>>(GeoTo2D(P0), GeoTo2D(P1)).LocatePoint(GeoTo2D(P2));
+  return Line2D<Point2D<double>>(GeoTo2D(P0, origin), GeoTo2D(P1, origin))
+    .LocatePoint(GeoTo2D(P2, origin));
 }
 
 inline static int
@@ -53,6 +58,8 @@ PolygonInterior(const GeoPoint &P,
   if (std::distance(begin, end) < 3)
     return false;
 
+  const GeoPoint origin = begin->GetLocation();
+
   int    wn = 0;    // the winding number counter
 
   // loop through all edges of the polygon
@@ -64,7 +71,7 @@ PolygonInterior(const GeoPoint &P,
 
       if (next->GetLocation().latitude > P.latitude)
         // an upward crossing
-        if (isLeft(i->GetLocation(), next->GetLocation(), P) > 0)
+        if (isLeft(i->GetLocation(), next->GetLocation(), P, origin) > 0)
           // P left of edge
           // have a valid up intersect
           ++wn;
@@ -73,7 +80,7 @@ PolygonInterior(const GeoPoint &P,
 
       if (next->GetLocation().latitude <= P.latitude)
         // a downward crossing
-        if (isLeft(i->GetLocation(), next->GetLocation(), P) < 0)
+        if (isLeft(i->GetLocation(), next->GetLocation(), P, origin) < 0)
           // P right of edge
           // have a valid down intersect
           --wn;

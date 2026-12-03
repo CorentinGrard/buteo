@@ -30,12 +30,17 @@ object TerrainGrid {
     const val SAMPLES = 256
     const val PER_DEGREE = 1200
     const val DEGREES = SAMPLES.toDouble() / PER_DEGREE
-    /** The whole ones: a flight across 180 E is not served. */
-    private const val COLUMNS = 1687
+    /** The last one reaches beyond 180 E, where it is 0 m and no longitude is. */
+    internal const val COLUMNS = 1688
     private const val ROWS = 843
 
-    /** The tiles within [margin] metres of [p]. */
-    fun around(p: GeoPosition, margin: Double): List<MapTile> {
+    /** The tiles within [margin] metres of [p], on both sides of 180 E. */
+    fun around(p: GeoPosition, margin: Double): List<MapTile> =
+        // 360 degrees are no whole number of tiles: the numbers do not go round
+        listOf(0.0, 360.0, -360.0)
+            .flatMap { aroundHere(GeoPosition(p.latitude, p.longitude + it), margin) }.distinct()
+
+    private fun aroundHere(p: GeoPosition, margin: Double): List<MapTile> {
         val dLat = margin / METRES_PER_DEGREE
         // where the tiles are narrowest
         val dLon = dLat / cos(Math.toRadians((abs(p.latitude) + dLat).coerceAtMost(85.0)))
@@ -201,19 +206,28 @@ object TerrainFile {
         fun has(t: MapTile) = t in held
     }
 
-    /** The frame of [wanted]; about [focus] when it is too large for the core. */
+    /**
+     * The frame of [wanted]; about [focus] when it is too large for the core.
+     * Across 180 E, [focus]' side: the tiles of the two do not join (the
+     * grid's columns are no whole number), nor does the core read across.
+     */
     fun frame(wanted: Set<MapTile>, focus: GeoPosition): Frame? {
         if (wanted.isEmpty()) return null
-        var left = wanted.minOf { it.x }
-        var top = wanted.minOf { it.y }
-        var width = wanted.maxOf { it.x } - left + 1
-        var height = wanted.maxOf { it.y } - top + 1
+        val fx = floor((onGlobe(focus.longitude) + 180) / TerrainGrid.DEGREES).toInt()
+        val half = TerrainGrid.COLUMNS / 2
+        // a part in each of the grid's outer quarters
+        val across = wanted.minOf { it.x } < half / 2 && wanted.maxOf { it.x } >= half + half / 2
+        val side = if (across) wanted.filter { (it.x < half) == (fx < half) } else wanted
+        if (side.isEmpty()) return null
+        var left = side.minOf { it.x }
+        var top = side.minOf { it.y }
+        var width = side.maxOf { it.x } - left + 1
+        var height = side.maxOf { it.y } - top + 1
         if (width * height > MAX_TILES) {
             // the shorter side as it is, if that leaves the other a square's
-            val side = floor(Math.sqrt(MAX_TILES.toDouble())).toInt()
-            val w = if (height < side) MAX_TILES / height else minOf(width, side)
+            val square = floor(Math.sqrt(MAX_TILES.toDouble())).toInt()
+            val w = if (height < square) MAX_TILES / height else minOf(width, square)
             val h = minOf(height, MAX_TILES / w)
-            val fx = floor((focus.longitude + 180) / TerrainGrid.DEGREES).toInt()
             val fy = floor((90 - focus.latitude) / TerrainGrid.DEGREES).toInt()
             left = (fx - w / 2).coerceIn(left, left + maxOf(0, width - w))
             top = (fy - h / 2).coerceIn(top, top + maxOf(0, height - h))

@@ -375,6 +375,28 @@ class PreflightTest {
     }
 
     @Test
+    fun across180() {
+        val a = GeoPosition(-17.0, 179.5)
+        val b = GeoPosition(-17.0, -179.5)
+        val here = listOf(GeoPosition(-17.0, 9.5), GeoPosition(-17.0, 10.5))
+        assertEquals(here[0].metresTo(here[1]), a.metresTo(b), 1.0)
+        val samples = sampleLines(listOf(listOf(a, b)), 5000.0)
+        assertEquals(sampleLines(listOf(here), 5000.0).size, samples.size)
+        assertTrue(samples.all { it.longitude in -180.0..180.0 && a.metresTo(it) <= a.metresTo(b) + 1 })
+        assertEquals(b.longitude, samples.last().longitude, 1e-9)
+
+        val tiles = samples.flatMap { FlightTiles.around(it, 20_000.0) }.toSet()
+        val elsewhere = sampleLines(listOf(here), 5000.0).flatMap { FlightTiles.around(it, 20_000.0) }.toSet()
+        assertTrue(tiles.size in elsewhere.size / 2..elsewhere.size * 2)
+
+        // a region that ends at the line, seen from beyond it
+        val west = region("west", "2026-11-24", 177.0, -20.0, 180.0, -15.0)
+        assertTrue(west.near(GeoPosition(-17.0, -179.95), 20_000.0))
+        assertFalse(west.near(GeoPosition(-17.0, -179.0), 20_000.0))
+        assertTrue(west.near(GeoPosition(-17.0, 178.0), 20_000.0))
+    }
+
+    @Test
     fun theDistanceAround() {
         val near = FlightArea.of(null, montelimar.position, 50_000.0)!!
         val far = FlightArea.of(null, montelimar.position, 400_000.0)!!

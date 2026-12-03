@@ -13,6 +13,7 @@
 #include "Airspace/SpokenAlert.hpp"
 #include "Engine/Airspace/AirspaceCircle.hpp"
 #include "Engine/Airspace/AirspaceClass.hpp"
+#include "Engine/Airspace/AirspacePolygon.hpp"
 #include "Engine/Airspace/AirspaceWarning.hpp"
 #include "Engine/Airspace/AirspaceWarningConfig.hpp"
 #include "Engine/Airspace/AirspaceWarningManager.hpp"
@@ -84,6 +85,26 @@ Circle(double east, double north, double radius, double base, double top,
                           true, false,
                           "", std::move(code), cls, cls, Alt(base), Alt(top));
   return airspace;
+}
+
+/** A polygon across 180 degrees east, and one far from it. */
+void
+TestPolygonAcross180()
+{
+  const AirspacePolygon across{{P(179.5, -16), P(-179.5, -16),
+                                P(-179.5, -17), P(179.5, -17)}};
+  ok1(across.Inside(P(179.9, -16.5)));
+  ok1(across.Inside(P(-179.9, -16.5)));
+  ok1(!across.Inside(P(179.4, -16.5)));
+  ok1(!across.Inside(P(-179.4, -16.5)));
+  ok1(!across.Inside(P(0, -16.5)));
+
+  const AirspacePolygon here{{P(-0.5, 46), P(0.5, 46),
+                              P(0.5, 47), P(-0.5, 47)}};
+  ok1(here.Inside(P(0, 46.5)));
+  ok1(!here.Inside(P(0.6, 46.5)));
+  ok1(!here.Inside(P(180, 46.5)));
+  ok1(!here.Inside(P(-179.9, 46.5)));
 }
 
 AirspacePtr
@@ -388,7 +409,9 @@ TestClassDisabled()
 int
 main()
 {
-  plan_tests(kFixChecks + kFollowOn);
+  plan_tests(kFixChecks + kFollowOn + 9);
+
+  TestPolygonAcross180();
 
   Scene scene{Volume()};
   Run(scene, kOnce, true);

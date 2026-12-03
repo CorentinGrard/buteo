@@ -59,6 +59,7 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.ImageSource
+import org.xcsoar.mobile.core.degreesEast
 import org.xcsoar.mobile.R
 import org.xcsoar.mobile.core.AirspaceState
 import org.xcsoar.mobile.core.FlightState
@@ -416,7 +417,7 @@ class VectorMapState(
         if (apart <= most) return core
         val t = most / apart
         return LatLng(at.latitude + (core.latitude - at.latitude) * t,
-                      at.longitude + (core.longitude - at.longitude) * t)
+                      at.longitude + degreesEast(at.longitude, core.longitude) * t).wrap()
     }
 
     /** Back to the glider in [millis], at the screen's frame rate. */
@@ -457,7 +458,7 @@ class VectorMapState(
         if (from == null) return to
         val t = glide.progress(now)
         return LatLng(from.latitude + (to.latitude - from.latitude) * t,
-                      from.longitude + (to.longitude - from.longitude) * t)
+                      from.longitude + degreesEast(from.longitude, to.longitude) * t).wrap()
     }
 
     /* what the glider layer shows: set again only when it changes */
@@ -1311,7 +1312,12 @@ private fun taskBounds(json: String, index: Int?): LatLngBounds? {
                 continue
             val geometry = f.getJSONObject("geometry")
             val coordinates = geometry.getJSONArray("coordinates")
-            fun add(c: JSONArray) = points.add(LatLng(c.getDouble(1), c.getDouble(0)))
+            fun add(c: JSONArray) {
+                // in one piece across 180 E
+                val longitude = c.getDouble(0)
+                val start = points.firstOrNull()?.longitude ?: longitude
+                points.add(LatLng(c.getDouble(1), start + degreesEast(start, longitude)))
+            }
             if (geometry.getString("type") == "Point") add(coordinates)
             else for (j in 0 until coordinates.length()) add(coordinates.getJSONArray(j))
         }

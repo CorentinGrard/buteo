@@ -13,6 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.net.URI
 import java.time.temporal.ChronoUnit
+import kotlin.math.IEEErem
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -21,26 +22,33 @@ import kotlin.math.max
 /** Metres a degree of latitude spans. */
 const val METRES_PER_DEGREE = 111_195.0
 
+/** Degrees from longitude [from] east to [to], the short way: across 180 E too. */
+fun degreesEast(from: Double, to: Double) = (to - from).IEEErem(360.0)
+
+/** [longitude] within -180..180. */
+internal fun onGlobe(longitude: Double) =
+    if (longitude in -180.0..180.0) longitude else longitude.IEEErem(360.0)
+
 /**
  * Metres to [other], on a plane around the two: close enough over the
  * tens of kilometres a check looks at.
  */
 fun GeoPosition.metresTo(other: GeoPosition): Double {
     val k = cos(Math.toRadians((latitude + other.latitude) / 2))
-    return hypot((longitude - other.longitude) * k, latitude - other.latitude) * METRES_PER_DEGREE
+    return hypot(degreesEast(other.longitude, longitude) * k, latitude - other.latitude) * METRES_PER_DEGREE
 }
 
 /** The positions along [lines], every [step] metres or closer, ends included. */
 internal fun sampleLines(lines: List<List<GeoPosition>>, step: Double): List<GeoPosition> {
     val samples = mutableListOf<GeoPosition>()
     for (line in lines) {
-        line.firstOrNull()?.let { samples += it }
+        line.firstOrNull()?.let { samples += GeoPosition(it.latitude, onGlobe(it.longitude)) }
         for ((a, b) in line.zipWithNext()) {
             val n = max(1, ceil(a.metresTo(b) / step).toInt()).coerceAtMost(MAX_STEPS)
             for (i in 1..n) {
                 val t = i.toDouble() / n
                 samples += GeoPosition(a.latitude + (b.latitude - a.latitude) * t,
-                                       a.longitude + (b.longitude - a.longitude) * t)
+                                       onGlobe(a.longitude + degreesEast(a.longitude, b.longitude) * t))
             }
         }
     }
@@ -81,7 +89,7 @@ data class DataCoverage(
         /** [[[lon, lat], ...], ...], as `xcs_data_coverage` takes them. */
         fun encode(lines: List<List<GeoPosition>>): String =
             lines.joinToString(",", "[", "]") { line ->
-                line.joinToString(",", "[", "]") { "[${it.longitude},${it.latitude}]" }
+                line.joinToString(",", "[", "]") { "[${onGlobe(it.longitude)},${it.latitude}]" }
             }
     }
 }
@@ -111,8 +119,11 @@ data class MapRegion(
 ) {
     val fileName get() = "$name.pmtiles"
 
-    /** Whether the region reaches within [margin] metres of [p]. */
-    fun near(p: GeoPosition, margin: Double): Boolean {
+    /** Whether the region reaches within [margin] metres of [p], across 180 E too. */
+    fun near(p: GeoPosition, margin: Double) =
+        listOf(0.0, 360.0, -360.0).any { nearHere(GeoPosition(p.latitude, p.longitude + it), margin) }
+
+    private fun nearHere(p: GeoPosition, margin: Double): Boolean {
         if (bbox.size != 4) return false
         val (west, south, east, north) = bbox
         val dLat = margin / METRES_PER_DEGREE

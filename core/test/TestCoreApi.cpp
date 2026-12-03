@@ -290,6 +290,25 @@ TestDataFiles(xcs_core *core)
         XCS_ERROR_INVALID_ARGUMENT);
   }
 
+  /* an airspace across 180 E goes on beyond it, not around the world */
+  {
+    const auto path =
+      std::filesystem::absolute(DATA_PATH) / "across-180.txt";
+    std::ofstream{path} << "AC R\nAN Across\nAL SFC\nAH FL200\n"
+      "DP 16:00:00 S 179:30:00 E\nDP 16:00:00 S 179:30:00 W\n"
+      "DP 17:00:00 S 179:30:00 W\nDP 17:00:00 S 179:30:00 E\n";
+    ok1(xcs_set_data_file(core, XCS_DATA_AIRSPACE, path.c_str()) == XCS_OK);
+    const auto across = Features(core, XCS_FEATURES_AIRSPACE);
+    ok1((across.find("[179.5") != std::string::npos) &&
+        (across.find("[180.5") != std::string::npos) &&
+        (across.find("[-179.5") == std::string::npos));
+    /* with the map's own Auckland oceanic FIR */
+    ok1(JsonNumber(Coverage(core, "[[[179.9,-16.5],[-179.9,-16.5]]]", 1000),
+                   "airspace") == 2);
+    ok1(xcs_set_data_file(core, XCS_DATA_AIRSPACE, airspace.c_str()) ==
+        XCS_OK);
+  }
+
   /* the terrain's heights for the map's relief: the tile of zoom 10
      around Benalla (-36.55, 146.0), from about 150 m in the plain to
      the hills; the whole terrain at zoom 5; none in the Atlantic */
@@ -2280,7 +2299,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14);
+  plan_tests(4 + 4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14);
 
   Recorder recorder;
   TestCreateArguments(recorder);

@@ -6,6 +6,7 @@ package org.xcsoar.mobile.ui.flight
 import android.graphics.Bitmap
 import org.json.JSONException
 import org.json.JSONObject
+import org.xcsoar.mobile.core.degreesEast
 import org.xcsoar.mobile.core.METRES_PER_DEGREE
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -84,9 +85,10 @@ internal fun liftField(samples: List<LiftSample>): LiftField? {
 
     // metres east and north of the samples' middle
     val latitude0 = used.sumOf { it.latitude } / used.size
-    val longitude0 = used.sumOf { it.longitude } / used.size
+    val first = used.first().longitude
+    val longitude0 = first + used.sumOf { degreesEast(first, it.longitude) } / used.size
     val kx = METRES_PER_DEGREE * cos(Math.toRadians(latitude0))
-    val xs = DoubleArray(used.size) { (used[it].longitude - longitude0) * kx }
+    val xs = DoubleArray(used.size) { degreesEast(longitude0, used[it].longitude) * kx }
     val ys = DoubleArray(used.size) { (used[it].latitude - latitude0) * METRES_PER_DEGREE }
     val vs = DoubleArray(used.size) { used[it].climb }
 

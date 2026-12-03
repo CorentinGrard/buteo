@@ -44,6 +44,7 @@
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
@@ -61,20 +62,30 @@ class FeatureWriter {
   std::string text = R"({"type":"FeatureCollection","features":[)";
   bool first = true;
 
+  /** The feature's last longitude (degrees), once it has one. */
+  std::optional<double> last_longitude;
+
 public:
   /** Start a feature; then a geometry, then Properties(). */
   void Begin(const char *geometry_type) noexcept {
     if (!first)
       text += ',';
     first = false;
+    last_longitude.reset();
     fmt::format_to(std::back_inserter(text),
                    R"({{"type":"Feature","geometry":{{"type":"{}","coordinates":)",
                    geometry_type);
   }
 
+  /** Across 180 E the longitudes go on (181), so that the feature is not
+      drawn around the whole world. */
   void Position(const GeoPoint &p) noexcept {
+    double longitude = p.longitude.Degrees();
+    if (last_longitude)
+      longitude -= 360 * std::round((longitude - *last_longitude) / 360);
+    last_longitude = longitude;
     fmt::format_to(std::back_inserter(text), "[{:.5f},{:.5f}]",
-                   p.longitude.Degrees(), p.latitude.Degrees());
+                   longitude, p.latitude.Degrees());
   }
 
   /** Positions separated by commas; call between '[' and ']'. */
