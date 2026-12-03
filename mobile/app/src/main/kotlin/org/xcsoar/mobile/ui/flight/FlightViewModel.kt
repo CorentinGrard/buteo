@@ -650,6 +650,9 @@ class FlightViewModel(
         mapItemsFlow.value = null
     }
 
+    /** The map's airspace and waypoints are to be read again. */
+    val dataVersion = core.dataVersion
+
     /** The map's layers: the core's data as GeoJSON. */
     suspend fun mapFeatures(which: MapFeatures): String? = core.mapFeatures(which)
 

@@ -295,7 +295,11 @@ class FakeXcsoarCore(
     /* remembers the files; there is nothing to load */
     override suspend fun setDataFile(kind: DataFile, path: String?) {
         files = if (path.isNullOrEmpty()) files - kind else files + (kind to path)
+        dataVersionFlow.value++
     }
+
+    private val dataVersionFlow = MutableStateFlow(0)
+    override val dataVersion = dataVersionFlow.asStateFlow()
 
     override suspend fun dataStatus() = DataStatus(
         map = MapStatus(listOfNotNull(files[DataFile.MAP]), terrain = false),

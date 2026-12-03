@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -162,8 +163,13 @@ class NativeXcsoarCore(
     override suspend fun setReplayEnd(time: Double) =
         command { NativeCore.nativeReplaySetEnd(it, time) }
 
-    override suspend fun setDataFile(kind: DataFile, path: String?) =
+    private val dataVersionFlow = MutableStateFlow(0)
+    override val dataVersion = dataVersionFlow.asStateFlow()
+
+    override suspend fun setDataFile(kind: DataFile, path: String?) {
         command { NativeCore.nativeSetDataFile(it, kind.code, path) }
+        dataVersionFlow.update { it + 1 }
+    }
 
     override suspend fun dataStatus(): DataStatus = lock.withLock {
         check(handle != 0L) { "core not started" }

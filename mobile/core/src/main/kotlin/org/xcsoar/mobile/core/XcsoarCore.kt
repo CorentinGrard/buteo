@@ -43,6 +43,9 @@ interface XcsoarCore {
      */
     suspend fun setDataFile(kind: DataFile, path: String?)
 
+    /** Counts the [setDataFile] done: what shows the files' contents reads them again. */
+    val dataVersion: StateFlow<Int>
+
     /** The configured data files and what was loaded from them. */
     suspend fun dataStatus(): DataStatus
 

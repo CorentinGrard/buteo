@@ -780,6 +780,8 @@ fun VectorMap(
     circling: Boolean = false,
     circlingZoom: Boolean = true,
     relief: Boolean = true,
+    /** another one: the airspace and the waypoints are read again at once */
+    dataVersion: Int = 0,
     taskMode: TaskMapMode? = null,
     onTaskTap: (latitude: Double, longitude: Double, waypointId: Int?) -> Unit = { _, _, _ -> },
     onWaypoint: (waypointId: Int) -> Unit = {},
@@ -926,7 +928,7 @@ fun VectorMap(
         val airspace = remember(loaded) { AirspaceLook() }
         // the core's data: what changes with the data files, rarely
         var landablesAt by remember { mutableStateOf<Map<Int, Landable>>(emptyMap()) }
-        MapEffect(loaded) {
+        MapEffect(loaded, dataVersion) {
             while (true) {
                 features(MapFeatures.AIRSPACE)?.let { loaded.source("airspace")?.setGeoJson(it) }
                 features(MapFeatures.WAYPOINTS)?.let {

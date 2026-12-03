@@ -168,6 +168,7 @@ fun FlightScreen(
     val thermalAssistant by viewModel.thermalAssistant.collectAsStateWithLifecycle()
     val circlingZoom by viewModel.circlingZoom.collectAsStateWithLifecycle()
     val relief by viewModel.relief.collectAsStateWithLifecycle()
+    val dataVersion by viewModel.dataVersion.collectAsStateWithLifecycle()
     val vectorState = remember {
         VectorMapState(vectorMapZooms.first, vectorMapZooms.second, onVectorMapZooms,
                        vectorMapPlace, onVectorMapPlace)
@@ -242,7 +243,7 @@ fun FlightScreen(
                               viewModel::terrainTile, viewModel::nearbyLandables,
                               viewModel.liveState, mapOrientation, viewModel::showFeatureItems,
                               modifier, circling = circling, circlingZoom = circlingZoom,
-                              relief = relief,
+                              relief = relief, dataVersion = dataVersion,
                               taskMode = taskMapMode.takeIf { taskPanel != null },
                               onTaskTap = onTaskMapTap, onWaypoint = onOpenWaypoint)
                 }
