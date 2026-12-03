@@ -302,7 +302,7 @@ fun ZoomButtons(onZoom: (steps: Int) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Shown after the pilot panned the map: back to following the aircraft. */
+/** Back to following the aircraft ([VectorMapState.canCentre]). */
 @Composable
 fun CentreButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = XcsTheme.colors

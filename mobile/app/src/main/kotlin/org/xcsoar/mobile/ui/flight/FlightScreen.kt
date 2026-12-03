@@ -251,6 +251,7 @@ fun FlightScreen(
             onAircraftPosition = { _, y -> vectorState.setFocus(y) },
             onZoom = vectorState::zoom,
             follows = vectorState.follows,
+            canCentre = vectorState.canCentre,
             onFollow = vectorState::follow,
             orientation = mapOrientation,
             items = mapItems,
@@ -285,6 +286,7 @@ class ReplayControls(
  * middle of the part of the map the cards leave free
  * @param onZoom zoom steps (negative = in)
  * @param follows whether the map follows the aircraft
+ * @param canCentre whether the centre button shows
  * @param onFollow centre on the aircraft again
  * @param orientation which way is up, for the north mark; null hides it
  * @param items what is at the held point; null when not shown
@@ -300,6 +302,7 @@ class MapSlot(
     val onAircraftPosition: (x: Int, y: Int) -> Unit,
     val onZoom: (steps: Int) -> Unit,
     val follows: Boolean = true,
+    val canCentre: Boolean = false,
     val onFollow: () -> Unit = {},
     val orientation: MapOrientation? = null,
     val items: List<MapItemInfo>? = null,
@@ -687,7 +690,7 @@ private fun MapArea(
                     map.orientation?.takeIf { it != MapOrientation.NORTH_UP }
                         ?.let { mapAngle(it, state) }
                         ?.let { NorthMark(it) }
-                    if (!map.follows)
+                    if (map.canCentre)
                         CentreButton(map.onFollow)
                     ZoomButtons(map.onZoom)
                 }

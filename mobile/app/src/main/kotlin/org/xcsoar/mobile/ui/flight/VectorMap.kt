@@ -166,6 +166,15 @@ class VectorMapState(
     var follows by mutableStateOf(true)
         private set
 
+    /** There has been a fix; it stays when the GPS is lost. */
+    private var hasFix by mutableStateOf(false)
+
+    /**
+     * The map has left what the centre button brings back ([follow]):
+     * the glider, once there has been a fix, or what a task mode frames.
+     */
+    val canCentre get() = !follows && (hasFix || taskMode != null)
+
     /** The task on the map, else null: the flight. */
     var taskMode by mutableStateOf<TaskMapMode?>(null)
         private set
@@ -324,6 +333,7 @@ class VectorMapState(
             }
             fixFrom = previous?.let { gliderAt(now) }
             fix = at
+            hasFix = true
             fixTime = now
             gliderGlide.restart(now, period)
         }
