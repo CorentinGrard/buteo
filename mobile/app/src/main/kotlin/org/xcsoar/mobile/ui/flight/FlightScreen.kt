@@ -612,9 +612,8 @@ private fun MapArea(
             }
         }
 
-        // below the cards: the vario on the left edge, final glide on the
-        // right, the map buttons along the bottom, the menu first, "Set
-        // MC" beside it in lift
+        // below the cards: the vario on the left edge, the map buttons
+        // along the bottom, the menu first, "Set MC" beside it in lift
         val cardsHeight = with(LocalDensity.current) { cardsBottom.toDp() }
         BoxWithConstraints(
             Modifier
@@ -647,9 +646,6 @@ private fun MapArea(
             if (varioSpace >= VARIO_MIN_HEIGHT)
                 VarioSlot(vario, state, Modifier.align(Alignment.TopStart)
                     .height(varioSpace.coerceAtMost(300.dp)))
-            if (barSpace >= FINAL_GLIDE_MIN_HEIGHT)
-                FinalGlideBar(state?.finalGlide, Modifier.align(Alignment.TopEnd)
-                    .height(barSpace.coerceAtMost(180.dp)))
 
             map?.items?.let {
                 MapItemsCard(it, map.onCloseItems, map.onGoto, Modifier

@@ -97,14 +97,6 @@ msgstr "Vent du %1$s"
 msgid "Vario %1$s, average %2$s, netto %3$s %4$s"
 msgstr "Vario %1$s, moyenne %2$s, netto %3$s %4$s"
 
-#. flight_final
-msgid "Final"
-msgstr "Finale"
-
-#. flight_final_spoken
-msgid "Final glide %1$s"
-msgstr "Finale %1$s"
-
 #. flight_thermal_assistant
 msgid "Thermal assistant"
 msgstr "Assistant thermique"

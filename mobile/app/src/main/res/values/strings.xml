@@ -55,8 +55,6 @@
     <string name="flight_set_wind">Set the wind</string>
     <string name="flight_wind_from">Wind from %1$s</string>
     <string name="flight_vario_spoken">Vario %1$s, average %2$s, netto %3$s %4$s</string>
-    <string name="flight_final">Final</string>
-    <string name="flight_final_spoken">Final glide %1$s</string>
     <string name="flight_thermal_assistant">Thermal assistant</string>
     <string name="flight_thermal_assistant_lift">Thermal assistant: strongest lift %1$s</string>
     <string name="tile_open" po:msgctxt="Button">Open</string>

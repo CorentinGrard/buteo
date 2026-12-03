@@ -96,14 +96,6 @@ msgstr ""
 msgid "Vario %1$s, average %2$s, netto %3$s %4$s"
 msgstr ""
 
-#. flight_final
-msgid "Final"
-msgstr ""
-
-#. flight_final_spoken
-msgid "Final glide %1$s"
-msgstr ""
-
 #. flight_thermal_assistant
 msgid "Thermal assistant"
 msgstr ""

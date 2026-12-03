@@ -1336,3 +1336,14 @@ tells the reach only, nothing else changes it.
   yellower than the green of "in reach", dark grey for paved, and mid grey
   where the surface is not known.  One layer a surface, filtered, no data-driven
   paint.
+
+## D50 — No final glide bar on the map
+**Status:** Accepted, built (2026-12-03)
+
+The pilot: the "Final" bar on the map's right edge "is redundant with the
+route tile at the top"; "remove this final bar all together".
+
+- The next point's card shows the arrival height there, the same number when
+  that point is the finish.  With no route the bar was an empty card.
+- Given up: the height at the finish while turnpoints remain.
+- The core still counts final glide, for the voice callouts and the events.

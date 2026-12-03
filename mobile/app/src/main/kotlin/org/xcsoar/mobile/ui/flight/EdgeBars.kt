@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.xcsoar.mobile.core.FinalGlide
 import org.xcsoar.mobile.ui.Format
 import org.xcsoar.mobile.ui.theme.XcsTheme
 import kotlin.math.abs
@@ -38,19 +37,15 @@ import org.xcsoar.mobile.R
 /** Full scale of the vario bar, ± m/s. */
 private const val VARIO_RANGE = 5.0
 
-/** Altitude difference that fills the final glide bar, m. */
-private const val FINAL_GLIDE_RANGE = 500.0
-
-/** Width of the bars on the map's edges. */
-val EDGE_BAR_WIDTH = 56.dp
+/** Width of the bar on the map's edge. */
+private val EDGE_BAR_WIDTH = 56.dp
 
 /**
- * The least height for the vario (its number and unit) and for final
- * glide (caption, number, unit): on a short screen the cards above
- * the map leave little, and the vario must not go.
+ * The least height for the vario (its number and unit): on a short
+ * screen the cards above the map leave little, and the vario must not
+ * go.
  */
 val VARIO_MIN_HEIGHT = 72.dp
-val FINAL_GLIDE_MIN_HEIGHT = 96.dp
 
 /**
  * The vario on the map's left edge: the total-energy vario as a number
@@ -93,32 +88,6 @@ fun VarioBar(
     }
 }
 
-/**
- * Final glide to the task finish on the map's right edge: the altitude
- * difference, above (safe) or below (caution), and a bar from zero.
- */
-@Composable
-fun FinalGlideBar(finalGlide: FinalGlide?, modifier: Modifier = Modifier) {
-    val colors = XcsTheme.colors
-    val difference = finalGlide?.altitudeDifference
-    val value = Format.altitudeDifference(difference)
-    val color = difference?.let { if (it >= 0) colors.safe else colors.caution }
-    BoxWithConstraints(modifier) {
-        // on a short screen, the number without its track
-        val track = maxHeight >= 120.dp
-        val spoken = stringResource(R.string.flight_final_spoken, "${value.text} ${value.unit}")
-        EdgeCard((if (track) Modifier.fillMaxHeight() else Modifier).clearAndSetSemantics {
-            contentDescription = spoken
-        }) {
-            Caption(stringResource(R.string.flight_final))
-            BarValue(value, color ?: colors.text, 20)
-            if (track)
-                BarTrack(difference, FINAL_GLIDE_RANGE, color ?: colors.text, null,
-                         Modifier.weight(1f))
-        }
-    }
-}
-
 /** A narrow white card floating over the map, flat like the others. */
 @Composable
 private fun EdgeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -138,8 +107,7 @@ private fun EdgeCard(modifier: Modifier, content: @Composable ColumnScope.() -> 
 
 /**
  * The number over its unit, both centred in the narrow card.  A long
- * number (-12277 m below final glide) shrinks to fit: cut, it read as
- * -1227.
+ * number shrinks to fit: cut, it would read as another one.
  */
 @Composable
 private fun BarValue(value: Format.Value, color: Color, size: Int) {

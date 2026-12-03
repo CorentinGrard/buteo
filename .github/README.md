@@ -116,7 +116,7 @@ feature is in Buteo: [Moving from XCSoar](../mobile/docs/MIGRATING.md).
   the margin you would arrive with, on your safety glide ratio.
 - **The tiles** under the map are the numbers you choose. Hold a tile
   and lift to pick what it shows; tap it to open what it belongs to.
-- **The vario and final glide bars** are on the map's edges.
+- **The vario bar** is on the map's left edge.
 - **Hold the map** and lift: a card shows what is under your finger.
   Tap an airfield for its page.
 - **The Menu button** is the first of the buttons at the bottom left
@@ -132,7 +132,7 @@ feature is in Buteo: [Moving from XCSoar](../mobile/docs/MIGRATING.md).
   for cruise and one for circling, with any of XCSoar's InfoBoxes
   (altitude, wind, MacCready, glide ratio and the rest). Light and dark
   themes, and a full-screen flight view.
-- **Vario and final glide bars**, with vario and speed-to-fly sound.
+- **A vario bar**, with vario and speed-to-fly sound.
 - **A landing option always in view.** Your local field on top of the
   screen, with the margin you would arrive with, green in reach and
   orange out of it. Set a **safety glide ratio** (**Menu → Safety
