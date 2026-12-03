@@ -402,6 +402,6 @@ const struct DeviceRegister acd_driver = {
   "ACD",
   "Air Control Display",
   DeviceRegister::RECEIVE_SETTINGS | DeviceRegister::SEND_SETTINGS |
-    DeviceRegister::MANAGE,
+    DeviceRegister::MANAGE | DeviceRegister::RADIO,
   AirControlDisplayCreateOnPort,
 };

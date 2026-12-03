@@ -80,7 +80,8 @@ XCOM760CreateOnPort([[maybe_unused]] const DeviceConfig &config, Port &com_port)
 const struct DeviceRegister xcom760_driver = {
   "XCOM760",
   "XCOM760",
-  DeviceRegister::NO_TIMEOUT | DeviceRegister::SEND_SETTINGS,
+  DeviceRegister::NO_TIMEOUT | DeviceRegister::SEND_SETTINGS |
+  DeviceRegister::RADIO,
   XCOM760CreateOnPort,
 };
 

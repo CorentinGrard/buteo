@@ -482,6 +482,14 @@ public:
   bool IsNMEAOut() const noexcept;
   bool IsManageable() const noexcept;
 
+  /**
+   * Is this device connected, and would PutActiveFrequency() and
+   * PutStandbyFrequency() be sent to a radio?
+   *
+   * May only be called from the main thread.
+   */
+  bool HasRadio() const noexcept;
+
   bool IsWaitingToCallOpen() const noexcept {
     return waiting_to_call_open;
   }

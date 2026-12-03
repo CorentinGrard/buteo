@@ -456,6 +456,12 @@ struct DeviceRegister {
      * Can accept XCSoar's glide polar via PutPolar (PolarSync::SEND).
      */
     SEND_POLAR = 0x1000,
+
+    /**
+     * Can this driver tune a radio, i.e. does it implement
+     * Device::PutActiveFrequency() and Device::PutStandbyFrequency()?
+     */
+    RADIO = 0x2000,
   };
 
   /**
@@ -573,5 +579,12 @@ struct DeviceRegister {
    */
   bool CanSendPolar() const {
     return (flags & SEND_POLAR) != 0;
+  }
+
+  /**
+   * Can this driver tune a radio?
+   */
+  bool HasRadio() const {
+    return (flags & RADIO) != 0;
   }
 };

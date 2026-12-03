@@ -749,6 +749,22 @@ DeviceDescriptor::IsManageable() const noexcept
 }
 
 bool
+DeviceDescriptor::HasRadio() const noexcept
+{
+  if (driver == nullptr || device == nullptr || !driver->HasRadio() ||
+      !config.sync_to_device || GetState() != PortState::READY)
+    return false;
+
+  if (StringIsEqual(driver->name, "LX")) {
+    /* only the LXNAV varios pass frequencies on to a radio */
+    const LXDevice &lx = *(const LXDevice *)device;
+    return lx.IsLXNAVVario();
+  }
+
+  return true;
+}
+
+bool
 DeviceDescriptor::Borrow() noexcept
 {
   assert(InMainThread());

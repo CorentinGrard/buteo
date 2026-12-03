@@ -13,6 +13,6 @@ ATR833CreateOnPort([[maybe_unused]] const DeviceConfig &config, Port &com_port)
 const DeviceRegister atr833_driver = {
   "ATR833",
   "ATR833",
-  DeviceRegister::RAW_GPS_DATA,
+  DeviceRegister::RAW_GPS_DATA | DeviceRegister::RADIO,
   ATR833CreateOnPort,
 };

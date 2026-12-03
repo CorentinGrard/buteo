@@ -459,6 +459,7 @@ const DeviceRegister krt2_driver = {
   "KRT2",
   "KRT2",
   DeviceRegister::NO_TIMEOUT
-   | DeviceRegister::RAW_GPS_DATA,
+   | DeviceRegister::RAW_GPS_DATA
+   | DeviceRegister::RADIO,
   KRT2CreateOnPort,
 };
