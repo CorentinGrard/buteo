@@ -1,0 +1,7 @@
+- The airfields' grounds and runways on the map, grass or paved
+- A bar along the runway of each landable field, in its colour of reach
+- A field's page says grass or paved
+- Larger small values on the cards, such as the altitude in feet
+- No final glide bar on the map: the next point's card has the arrival height
+- Radio buttons only with a radio connected
+- Fixes to the map and to CUP files
