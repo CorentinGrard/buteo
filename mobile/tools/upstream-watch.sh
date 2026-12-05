@@ -15,8 +15,9 @@
 
 set -eu
 
-# The last upstream commit merged into Buteo (2026-11-25).
-FORK_POINT=e0c8fa9c9a
+# The last upstream commit merged into Buteo (2026-11-30, merged
+# 2026-12-05).
+FORK_POINT=8f2d6ac0e3
 
 top=$(git rev-parse --show-toplevel)
 skipped="$top/mobile/tools/upstream-skipped.txt"

@@ -1353,8 +1353,9 @@ route tile at the top"; "remove this final bar all together".
 ## D51 — A hard fork: Buteo maintains its own core
 **Status:** Accepted (2026-12-05)
 
-The pilot: "go hard fork".  Buteo no longer merges XCSoar's master.  The
-last upstream commit merged is `e0c8fa9c9a` (2026-11-25).  This replaces
+The pilot: "go hard fork", then "do a last merge of upstream".  Buteo no
+longer merges XCSoar's master.  The last merge (2026-12-05) took upstream
+up to `8f2d6ac0e3` (2026-11-30).  This replaces
 D23's "Not a hard fork" and ARCHITECTURE's principle 3, "Stay mergeable
 with upstream".
 
