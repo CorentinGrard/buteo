@@ -333,6 +333,18 @@ interface XcsoarCore {
 
     suspend fun setWeGlideSettings(settings: WeGlideSettings) {}
 
+    /** Ask WeGlide for a sign-in code.  @throws WeGlideException */
+    suspend fun startWeGlideSignIn(): WeGlideSignIn = error("no WeGlide")
+
+    /** Has the pilot confirmed the code?  @throws WeGlideException */
+    suspend fun pollWeGlideSignIn(): WeGlideSignInPoll =
+        WeGlideSignInPoll(WeGlideSignInState.NONE, 0)
+
+    /** Stop a sign-in in progress; does not wait for the network. */
+    fun cancelWeGlideSignIn() {}
+
+    suspend fun signOutOfWeGlide() {}
+
     /** WeGlide aircraft types from the downloaded list. */
     suspend fun searchWeGlideAircraft(query: String, max: Int = 50): List<WeGlideAircraft> =
         emptyList()

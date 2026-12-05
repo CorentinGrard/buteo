@@ -991,6 +991,50 @@ msgstr "Nom dans le fichier IGC"
 msgid "Upload flights to WeGlide"
 msgstr "Envoyer les vols à WeGlide"
 
+#. pilot_signin
+msgid "Sign in to WeGlide"
+msgstr "Se connecter à WeGlide"
+
+#. pilot_signin_hint
+msgid "You confirm with a code on weglide.org. Buteo then needs neither your pilot ID nor your date of birth."
+msgstr "Vous confirmez avec un code sur weglide.org. Buteo n'a alors besoin ni de votre identifiant pilote ni de votre date de naissance."
+
+#. pilot_signin_code
+msgid "Enter this code on weglide.org"
+msgstr "Saisissez ce code sur weglide.org"
+
+#. pilot_signin_waiting
+msgid "Waiting for you to confirm…"
+msgstr "En attente de votre confirmation…"
+
+#. pilot_signin_open
+msgid "Open weglide.org"
+msgstr "Ouvrir weglide.org"
+
+#. pilot_signin_denied
+msgid "The sign-in was refused on WeGlide."
+msgstr "La connexion a été refusée sur WeGlide."
+
+#. pilot_signin_expired
+msgid "The code expired. Sign in again."
+msgstr "Le code a expiré. Connectez-vous à nouveau."
+
+#. pilot_signin_failed
+msgid "WeGlide could not be reached."
+msgstr "WeGlide est injoignable."
+
+#. pilot_signed_in
+msgid "Signed in to WeGlide"
+msgstr "Connecté à WeGlide"
+
+#. pilot_signout
+msgid "Sign out"
+msgstr "Se déconnecter"
+
+#. pilot_or_id
+msgid "Or with your pilot ID"
+msgstr "Ou avec votre identifiant pilote"
+
 #. pilot_weglide_id
 msgid "WeGlide pilot ID"
 msgstr "Identifiant pilote WeGlide"

@@ -12,6 +12,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.xcsoar.mobile.core.PlaneDetails
 import org.xcsoar.mobile.core.PlaneInfo
 import org.xcsoar.mobile.core.PolarPoint
+import org.xcsoar.mobile.core.WeGlideSignIn
 import org.xcsoar.mobile.ui.theme.XcsTheme
 
 /** L4: aircraft and crew picker, plane editor, pilot and WeGlide. */
@@ -83,7 +84,26 @@ class CrewScreenshotTest {
         XcsTheme(dark = false) {
             PilotContent(PilotState(loaded = true, pilot = "Jane Doe", weGlideEnabled = true,
                                     pilotId = "1234", birthdate = "1980-05-31"),
-                         {}, {}, {}, {}, {}, {})
+                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun pilotSignInCode() = captureRoboImage("src/test/screenshots/pilot_signin_code.png") {
+        XcsTheme(dark = false) {
+            PilotContent(PilotState(loaded = true, pilot = "Jane Doe", weGlideEnabled = true,
+                                    signIn = WeGlideSignIn("WDJB-MJHT",
+                                                           "https://www.weglide.org/device")),
+                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
+
+    @Test
+    fun pilotSignedIn() = captureRoboImage("src/test/screenshots/pilot_signed_in.png") {
+        XcsTheme(dark = false) {
+            PilotContent(PilotState(loaded = true, pilot = "Jane Doe", weGlideEnabled = true,
+                                    signedIn = true),
+                         {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

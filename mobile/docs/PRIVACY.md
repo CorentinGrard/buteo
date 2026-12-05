@@ -1,6 +1,6 @@
 # Buteo's privacy policy
 
-Effective 21 November 2026.
+Effective 5 December 2026.
 
 Buteo is a glide computer for Android made by one glider pilot, not a
 company, and built on [XCSoar](https://xcsoar.org)'s free software.
@@ -19,8 +19,9 @@ service you chose, listed below.
 Buteo keeps its data in its own folder on the phone
 (`Android/data/app.corentin.buteo/files/XCSoarData`): your profile and
 settings, planes, pilot name, flight logs (IGC files), maps, airspace,
-waypoints, tasks and weather files. Uninstalling Buteo deletes this
-folder.
+waypoints, tasks and weather files, and your WeGlide sign-in when you
+sign in (a token from WeGlide, not your password). Uninstalling Buteo
+deletes this folder.
 
 Buteo uses the phone's location (GPS) to navigate and record flights:
 while it is open, and while its notification shows that it is running,
@@ -35,7 +36,7 @@ with the screen off.
 | Live tracking: SkyLines | turn on "Track on SkyLines" | position, altitude, your tracking key | [skylines.aero](https://skylines.aero) |
 | Live tracking: LiveTrack24 | turn on "Track on LiveTrack24" | position, altitude, your user name and password | LiveTrack24, or the compatible server you enter |
 | NOTAMs | turn them on | the area around your position | XCSoar's NOTAM server (notam.xcsoar.org) |
-| WeGlide | upload a flight | the flight log (track, pilot, glider), your WeGlide pilot ID and date of birth | [WeGlide](https://www.weglide.org) |
+| WeGlide | sign in, upload a flight, or load your tasks | the flight log (track, pilot, glider), and your sign-in token, or else your WeGlide pilot ID and date of birth | [WeGlide](https://www.weglide.org) |
 | Share | share a flight | the flight log | the app you pick |
 | Weather | add a station | the station codes | NOAA (tgftp.nws.noaa.gov) |
 | Data files | download maps and files | which files | XCSoar's repository (download.xcsoar.org) |

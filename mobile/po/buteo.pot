@@ -990,6 +990,50 @@ msgstr ""
 msgid "Upload flights to WeGlide"
 msgstr ""
 
+#. pilot_signin
+msgid "Sign in to WeGlide"
+msgstr ""
+
+#. pilot_signin_hint
+msgid "You confirm with a code on weglide.org. Buteo then needs neither your pilot ID nor your date of birth."
+msgstr ""
+
+#. pilot_signin_code
+msgid "Enter this code on weglide.org"
+msgstr ""
+
+#. pilot_signin_waiting
+msgid "Waiting for you to confirm…"
+msgstr ""
+
+#. pilot_signin_open
+msgid "Open weglide.org"
+msgstr ""
+
+#. pilot_signin_denied
+msgid "The sign-in was refused on WeGlide."
+msgstr ""
+
+#. pilot_signin_expired
+msgid "The code expired. Sign in again."
+msgstr ""
+
+#. pilot_signin_failed
+msgid "WeGlide could not be reached."
+msgstr ""
+
+#. pilot_signed_in
+msgid "Signed in to WeGlide"
+msgstr ""
+
+#. pilot_signout
+msgid "Sign out"
+msgstr ""
+
+#. pilot_or_id
+msgid "Or with your pilot ID"
+msgstr ""
+
 #. pilot_weglide_id
 msgid "WeGlide pilot ID"
 msgstr ""

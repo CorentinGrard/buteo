@@ -34,6 +34,8 @@ import org.xcsoar.mobile.core.NotamSettings
 import org.xcsoar.mobile.core.RaspInfo
 import org.xcsoar.mobile.core.TrackingSettings
 import org.xcsoar.mobile.core.WeGlideSettings
+import org.xcsoar.mobile.core.WeGlideSignIn
+import org.xcsoar.mobile.core.WeGlideSignInPoll
 import org.xcsoar.mobile.core.WeatherStation
 import org.xcsoar.mobile.core.CoreEvent
 import org.xcsoar.mobile.core.CoreEventType
@@ -523,6 +525,21 @@ class NativeXcsoarCore(
             NativeCore.nativeWeGlideSet(it, settings.enabled, settings.pilotId,
                                         settings.birthdate)
         }
+
+    override suspend fun startWeGlideSignIn() =
+        network(NativeCore::nativeWeGlideSignInStart, WeGlideSignIn::parse)
+
+    override suspend fun pollWeGlideSignIn() =
+        network(NativeCore::nativeWeGlideSignInPoll, WeGlideSignInPoll::parse)
+
+    /* outside the locks: a poll running meanwhile is then ignored */
+    override fun cancelWeGlideSignIn() {
+        val h = handle
+        if (h != 0L) NativeCore.nativeWeGlideSignInCancel(h)
+    }
+
+    override suspend fun signOutOfWeGlide() =
+        command(NativeCore::nativeWeGlideSignOut)
 
     override suspend fun searchWeGlideAircraft(query: String, max: Int) =
         query({ NativeCore.nativeWeGlideAircraftSearch(it, query, max) },

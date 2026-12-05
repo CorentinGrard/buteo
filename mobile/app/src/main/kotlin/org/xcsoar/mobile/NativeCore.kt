@@ -140,6 +140,10 @@ internal object NativeCore {
     @JvmStatic external fun nativeWeGlideGet(core: Long): String?
     @JvmStatic external fun nativeWeGlideSet(core: Long, enabled: Boolean, pilotId: Int,
                                              birthdate: String): Int
+    @JvmStatic external fun nativeWeGlideSignInStart(core: Long): String?
+    @JvmStatic external fun nativeWeGlideSignInPoll(core: Long): String?
+    @JvmStatic external fun nativeWeGlideSignInCancel(core: Long): Int
+    @JvmStatic external fun nativeWeGlideSignOut(core: Long): Int
     @JvmStatic external fun nativeWeGlideAircraftSearch(core: Long, query: String, max: Int): String?
     /** Network calls: the answer or {"error": ...}; null if not started.  Block. */
     @JvmStatic external fun nativeWeGlideAircraftUpdate(core: Long): String?

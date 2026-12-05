@@ -6,6 +6,7 @@ package org.xcsoar.mobile.core
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,6 +53,38 @@ class PlanesTest {
             """{"enabled":true,"pilot_id":1234,"birthdate":"1980-05-31"}""").isConfigured)
         assertFalse(WeGlideSettings(true, 1234, "").isConfigured)
         assertFalse(WeGlideSettings(false, 1234, "1980-05-31").isConfigured)
+        // signed in: no ID or date of birth needed
+        assertTrue(WeGlideSettings.parse(
+            """{"enabled":true,"pilot_id":0,"birthdate":"","signed_in":true,"user_id":5678}""")
+                       .isConfigured)
+        assertFalse(WeGlideSettings(false, signedIn = true).isConfigured)
+    }
+
+    @Test
+    fun weGlideSignIn() {
+        val code = WeGlideSignIn.parse(
+            """{"user_code":"WDJB-MJHT","verification_uri":"https://www.weglide.org/device",""" +
+            """"verification_uri_complete":"https://www.weglide.org/device?code=WDJB-MJHT",""" +
+            """"expires_in":1800,"interval":5}""")
+        assertEquals("WDJB-MJHT", code.userCode)
+        assertEquals("https://www.weglide.org/device?code=WDJB-MJHT", code.link)
+        assertEquals(5, code.interval)
+        assertEquals("https://www.weglide.org/device",
+                     WeGlideSignIn("A", "https://www.weglide.org/device").link)
+        assertThrows(WeGlideException::class.java) {
+            WeGlideSignIn.parse("""{"error":"WeGlide answered 503"}""")
+        }
+
+        assertEquals(WeGlideSignInPoll(WeGlideSignInState.PENDING, 10),
+                     WeGlideSignInPoll.parse("""{"state":"pending","wait":10}"""))
+        assertEquals(WeGlideSignInState.SIGNED_IN,
+                     WeGlideSignInPoll.parse("""{"state":"signed_in","wait":0}""").state)
+        assertEquals(WeGlideSignInState.DENIED,
+                     WeGlideSignInPoll.parse("""{"state":"denied","wait":0}""").state)
+        assertEquals(WeGlideSignInState.EXPIRED,
+                     WeGlideSignInPoll.parse("""{"state":"expired","wait":0}""").state)
+        assertEquals(WeGlideSignInState.NONE,
+                     WeGlideSignInPoll.parse("""{"state":"none","wait":0}""").state)
     }
 
     @Test

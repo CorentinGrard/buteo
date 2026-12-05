@@ -9,6 +9,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -166,8 +168,10 @@ data class WeGlideSettings(
     @SerialName("pilot_id") val pilotId: Int = 0,
     /** "YYYY-MM-DD", or empty. */
     val birthdate: String = "",
+    /** Signed in to WeGlide: the pilot ID and date of birth are not needed. */
+    @SerialName("signed_in") val signedIn: Boolean = false,
 ) {
-    val isConfigured get() = enabled && pilotId > 0 && birthdate.isNotEmpty()
+    val isConfigured get() = enabled && (signedIn || pilotId > 0 && birthdate.isNotEmpty())
 
     companion object {
         fun parse(text: String): WeGlideSettings = json.decodeFromString(serializer(), text)
@@ -242,6 +246,46 @@ data class WeGlideTask(
 @Serializable
 data class WeGlideScore(val user: String = "", val points: Double = 0.0,
                         val speed: Double = 0.0)
+
+/** A WeGlide sign-in code to enter on weglide.com (`xcs_weglide_signin_start`). */
+@Serializable
+data class WeGlideSignIn(
+    @SerialName("user_code") val userCode: String,
+    @SerialName("verification_uri") val verificationUri: String,
+    /** The page with the code already filled in; may be empty. */
+    @SerialName("verification_uri_complete") val verificationUriComplete: String = "",
+    /** Seconds the code stays valid. */
+    @SerialName("expires_in") val expiresIn: Int = 0,
+    /** Seconds between two polls. */
+    val interval: Int = 5,
+) {
+    /** The page to open: with the code when WeGlide gave one. */
+    val link get() = verificationUriComplete.ifEmpty { verificationUri }
+
+    companion object {
+        fun parse(text: String): WeGlideSignIn =
+            json.decodeFromString(serializer(), WeGlideException.check(text))
+    }
+}
+
+/** Where a WeGlide sign-in stands (`xcs_weglide_signin_poll`). */
+enum class WeGlideSignInState { PENDING, SIGNED_IN, DENIED, EXPIRED, NONE }
+
+data class WeGlideSignInPoll(val state: WeGlideSignInState, val waitSeconds: Int) {
+    companion object {
+        fun parse(text: String): WeGlideSignInPoll {
+            val o = json.parseToJsonElement(WeGlideException.check(text)).jsonObject
+            val state = when (o["state"]?.jsonPrimitive?.content) {
+                "pending" -> WeGlideSignInState.PENDING
+                "signed_in" -> WeGlideSignInState.SIGNED_IN
+                "denied" -> WeGlideSignInState.DENIED
+                "expired" -> WeGlideSignInState.EXPIRED
+                else -> WeGlideSignInState.NONE
+            }
+            return WeGlideSignInPoll(state, o["wait"]?.jsonPrimitive?.intOrNull ?: 0)
+        }
+    }
+}
 
 /** WeGlide or the network said no; [message] is theirs. */
 class WeGlideException(message: String) : Exception(message) {

@@ -702,17 +702,18 @@ the core already links but that has never run in this app:
 
 ### Not done: aircraft, crew and WeGlide
 
-- WeGlide sign-in (next, the pilot 2026-12-05): upstream's device
-  sign-in (`net/client/WeGlide/Account.cpp`, a code to enter on
-  weglide.com, a token kept in the profile) in place of the pilot ID
-  and date of birth, which stay as a fallback until it works.  It
-  opens the co-pilot, the declared task at startup and WeGlide's
-  Copilot tiles (all in the core since the last merge, D51)
+- WeGlide sign-in: done 2026-12-05 (see the log), not yet tried with
+  a real account: the code, its confirmation on weglide.org, an
+  upload and a token refresh.  It uses XCSoar's client ID (`xcsoar`)
+  and User-Agent, which WeGlide registered for XCSoar: the pilot
+  decides before the release whether to ask WeGlide for Buteo's own.
+  Next with the sign-in: the co-pilot, the declared task at startup
+  and WeGlide's Copilot tiles (all in the core since the last merge,
+  D51)
 
 - Co-pilot on WeGlide: the upload form has no co-pilot; WeGlide's
-  `PATCH /v1/flightdetail/{id}` (`co_user_id`, `co_user_name`) needs a
-  logged-in WeGlide account (OAuth), which XCSoar does not have.  The
-  co-pilot is only in the IGC header
+  `PATCH /v1/flightdetail/{id}` (`co_user_id`, `co_user_name`) needs
+  the sign-in above.  The co-pilot is only in the IGC header
 - Automatic upload after landing (upstream's "WeGlideAutomaticUpload" is
   for flights downloaded from loggers)
 - "Last flown" is recorded at take-off: seen on a real take-off
@@ -1026,6 +1027,18 @@ page, checklists, a widget, a message after landing away).
 ---
 
 ## Log
+
+- 2026-12-05 — WeGlide sign-in.  Menu → Pilot & WeGlide → "Sign in to
+  WeGlide" shows a code to enter on weglide.org; once confirmed,
+  uploads, the pilot's own tasks (private ones too) and task
+  downloads use the token, which the core refreshes before it expires
+  (upstream's `Account.cpp` and `DeviceFlow`).  The sign-in replaces
+  the pilot ID and date of birth, which are forgotten; signed out,
+  they still work as before.  A profile copied from another does not
+  take its sign-in.  Core: `xcs_weglide_signin_start/_poll/_cancel`,
+  `xcs_weglide_signout`, "signed_in" in `xcs_weglide_get`.  Checked:
+  core-check, the app's tests and screenshots; not with WeGlide itself
+  (no account here, and no network from the build machine).
 
 - 2026-12-05 — The pilot: delete the packaging, the process files and the
   frontends Buteo does not use.  Gone: Kobo, OpenVario, the macOS and

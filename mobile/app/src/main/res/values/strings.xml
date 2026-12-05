@@ -385,6 +385,17 @@
     <string name="pilot_title">Pilot &amp; WeGlide</string>
     <string name="pilot_igc_name">Name in the IGC file</string>
     <string name="pilot_upload">Upload flights to WeGlide</string>
+    <string name="pilot_signin">Sign in to WeGlide</string>
+    <string name="pilot_signin_hint">You confirm with a code on weglide.org. Buteo then needs neither your pilot ID nor your date of birth.</string>
+    <string name="pilot_signin_code">Enter this code on weglide.org</string>
+    <string name="pilot_signin_waiting">Waiting for you to confirm…</string>
+    <string name="pilot_signin_open">Open weglide.org</string>
+    <string name="pilot_signin_denied">The sign-in was refused on WeGlide.</string>
+    <string name="pilot_signin_expired">The code expired. Sign in again.</string>
+    <string name="pilot_signin_failed">WeGlide could not be reached.</string>
+    <string name="pilot_signed_in">Signed in to WeGlide</string>
+    <string name="pilot_signout">Sign out</string>
+    <string name="pilot_or_id">Or with your pilot ID</string>
     <string name="pilot_weglide_id">WeGlide pilot ID</string>
     <string name="pilot_id_hint">The number in your profile\'s address: weglide.org/user/1234.</string>
     <string name="pilot_birthdate">Date of birth</string>

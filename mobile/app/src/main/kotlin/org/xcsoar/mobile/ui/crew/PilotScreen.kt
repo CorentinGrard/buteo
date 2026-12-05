@@ -6,6 +6,8 @@ package org.xcsoar.mobile.ui.crew
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,8 +30,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +51,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.xcsoar.mobile.R
 import org.xcsoar.mobile.core.WeGlideSettings
+import org.xcsoar.mobile.core.WeGlideSignIn
+import org.xcsoar.mobile.core.WeGlideSignInState
 import org.xcsoar.mobile.core.XcsoarCore
 import org.xcsoar.mobile.ui.ActionButton
 import org.xcsoar.mobile.ui.InputField
@@ -67,6 +75,12 @@ data class PilotState(
     val pilotId: String = "",
     /** "YYYY-MM-DD", or empty. */
     val birthdate: String = "",
+    /** Signed in to WeGlide: no pilot ID or date of birth needed. */
+    val signedIn: Boolean = false,
+    /** Asking WeGlide for a sign-in code. */
+    val signInStarting: Boolean = false,
+    /** The code to enter on weglide.com while the sign-in waits for it. */
+    val signIn: WeGlideSignIn? = null,
     val saved: Boolean = false,
     val error: UiText? = null,
 )
@@ -82,8 +96,85 @@ class PilotViewModel(private val core: XcsoarCore) : ViewModel() {
             stateFlow.value = PilotState(
                 loaded = true, pilot = crew?.pilot.orEmpty(), weGlideEnabled = weGlide.enabled,
                 pilotId = weGlide.pilotId.takeIf { it > 0 }?.toString().orEmpty(),
-                birthdate = weGlide.birthdate)
+                birthdate = weGlide.birthdate, signedIn = weGlide.signedIn)
         }
+    }
+
+    private var signInJob: Job? = null
+
+    /** Ask WeGlide for a code, then wait for the pilot to enter it. */
+    fun startSignIn() {
+        if (signInJob?.isActive == true) return
+        stateFlow.update { it.copy(signInStarting = true, error = null) }
+        signInJob = viewModelScope.launch {
+            val code = try {
+                core.startWeGlideSignIn()
+            } catch (_: Exception) {
+                stateFlow.update {
+                    it.copy(signInStarting = false, error = text(R.string.pilot_signin_failed))
+                }
+                return@launch
+            }
+            stateFlow.update { it.copy(signInStarting = false, signIn = code) }
+            var wait = code.interval
+            while (true) {
+                delay(wait.coerceAtLeast(1) * 1000L)
+                val poll = try {
+                    core.pollWeGlideSignIn()
+                } catch (_: Exception) {
+                    // the network again at the next poll; the core ends it when the code expires
+                    continue
+                }
+                when (poll.state) {
+                    WeGlideSignInState.PENDING -> wait = poll.waitSeconds.takeIf { it > 0 } ?: code.interval
+                    WeGlideSignInState.SIGNED_IN -> {
+                        // signing in is asking for the uploads; the core forgot the ID and date of birth
+                        try {
+                            core.setWeGlideSettings(WeGlideSettings(enabled = true))
+                        } catch (_: Exception) {
+                        }
+                        stateFlow.update {
+                            it.copy(signIn = null, signedIn = true, weGlideEnabled = true,
+                                    pilotId = "", birthdate = "")
+                        }
+                        return@launch
+                    }
+                    WeGlideSignInState.DENIED, WeGlideSignInState.EXPIRED -> {
+                        stateFlow.update {
+                            it.copy(signIn = null, error = text(
+                                if (poll.state == WeGlideSignInState.DENIED) R.string.pilot_signin_denied
+                                else R.string.pilot_signin_expired))
+                        }
+                        return@launch
+                    }
+                    WeGlideSignInState.NONE -> {
+                        stateFlow.update { it.copy(signIn = null) }
+                        return@launch
+                    }
+                }
+            }
+        }
+    }
+
+    fun cancelSignIn() {
+        signInJob?.cancel()
+        core.cancelWeGlideSignIn()
+        stateFlow.update { it.copy(signIn = null, signInStarting = false) }
+    }
+
+    fun signOut() {
+        viewModelScope.launch {
+            try {
+                core.signOutOfWeGlide()
+                stateFlow.update { it.copy(signedIn = false, error = null) }
+            } catch (_: Exception) {
+                stateFlow.update { it.copy(error = text(R.string.crew_could_not_save)) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        if (signInJob?.isActive == true) core.cancelWeGlideSignIn()
     }
 
     fun setPilot(value: String) = stateFlow.update { it.copy(pilot = value, saved = false) }
@@ -117,8 +208,12 @@ fun PilotScreen(viewModel: PilotViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
     BackHandler(onBack = onBack)
+    val uri = LocalUriHandler.current
     PilotContent(state, viewModel::setPilot, viewModel::setWeGlideEnabled,
                  viewModel::setPilotId, viewModel::setBirthdate,
+                 onSignIn = viewModel::startSignIn, onCancelSignIn = viewModel::cancelSignIn,
+                 onSignOut = viewModel::signOut,
+                 onOpen = { runCatching { uri.openUri(it) } },
                  onSave = { viewModel.save(onBack) }, onBack = onBack)
 }
 
@@ -130,6 +225,11 @@ fun PilotContent(
     onWeGlideEnabled: (Boolean) -> Unit,
     onPilotId: (String) -> Unit,
     onBirthdate: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onCancelSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    /** Open a web page. */
+    onOpen: (String) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -160,7 +260,47 @@ fun PilotContent(
                    colors = SwitchDefaults.colors(checkedTrackColor = colors.selected))
         }
 
-        if (state.weGlideEnabled) {
+        val signIn = state.signIn
+        if (state.weGlideEnabled && state.signedIn) {
+            Row(Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .background(colors.panel, RoundedCornerShape(12.dp))
+                    .padding(start = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.pilot_signed_in), color = colors.text,
+                     fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                     modifier = Modifier.weight(1f))
+                ActionButton(stringResource(R.string.pilot_signout), onClick = onSignOut)
+            }
+        } else if (state.weGlideEnabled && signIn != null) {
+            Column(Modifier
+                    .fillMaxWidth()
+                    .background(colors.panel, RoundedCornerShape(12.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.pilot_signin_code), color = colors.textSecondary,
+                     fontSize = 15.sp)
+                Text(signIn.userCode, color = colors.text, fontSize = 32.sp,
+                     fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                Text(stringResource(R.string.pilot_signin_waiting), color = colors.textSecondary,
+                     fontSize = 15.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionButton(stringResource(R.string.pilot_signin_open), primary = true,
+                                 modifier = Modifier.weight(1f)) { onOpen(signIn.link) }
+                    ActionButton(stringResource(R.string.cancel), outlined = true,
+                                 onClick = onCancelSignIn)
+                }
+            }
+        } else if (state.weGlideEnabled) {
+            ActionButton(stringResource(R.string.pilot_signin), outlined = true,
+                         enabled = !state.signInStarting,
+                         modifier = Modifier.fillMaxWidth(), onClick = onSignIn)
+            Text(stringResource(R.string.pilot_signin_hint),
+                 color = colors.textSecondary, fontSize = 15.sp,
+                 modifier = Modifier.padding(horizontal = 4.dp))
+
+            Caption(stringResource(R.string.pilot_or_id), Modifier.padding(start = 4.dp))
             InputField(state.pilotId, onPilotId, stringResource(R.string.pilot_weglide_id),
                        keyboardType = KeyboardType.Number)
             Text(stringResource(R.string.pilot_id_hint),
