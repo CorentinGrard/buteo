@@ -1349,3 +1349,45 @@ route tile at the top"; "remove this final bar all together".
   that point is the finish.  With no route the bar was an empty card.
 - Given up: the height at the finish while turnpoints remain.
 - The core still counts final glide, for the voice callouts and the events.
+
+## D51 — A hard fork: Buteo maintains its own core
+**Status:** Accepted (2026-12-05)
+
+The pilot: "go hard fork".  Buteo no longer merges XCSoar's master.  The
+last upstream commit merged is `e0c8fa9c9a` (2026-11-25).  This replaces
+D23's "Not a hard fork" and ARCHITECTURE's principle 3, "Stay mergeable
+with upstream".
+
+- **Why:** Buteo stands apart from XCSoar (D23), and most of upstream's
+  work is out of its scope.  Of the 163 commits on XCSoar's master
+  between 2026-11-25 and 2026-12-04, about 130 touch only XCSoar's own
+  screens, Kobo and desktop packaging, its manual or its translations.
+  Those screens are what Buteo's app replaces.
+- **What we take on:** about 263,000 lines of XCSoar's non-UI C++ and its
+  third-party libraries.  That means keeping it building with new NDKs and
+  compilers, updating the libraries for security fixes (curl, c-ares,
+  sqlite), and fixing the bugs our own flights and replays find.  Upstream
+  made about 850 commits a year to that code, mostly device drivers and
+  the task engine.
+- **Fixes are still taken, one at a time.**  Before each release,
+  `mobile/tools/upstream-watch.sh` lists upstream's new commits to the
+  shared code, leaving out XCSoar's own screens.  We take the safety and
+  correctness fixes (wind, glide, airspace, task, parsers, the
+  libraries) with `git cherry-pick -x`.  We note what we pass on, with
+  why, in `mobile/tools/upstream-skipped.txt`, so it is not looked at
+  again.
+- **The golden replays are the reference.**  A change to anything that
+  computes a flight value needs a `check_golden.py` diff that can be
+  explained, and its TAP tests.  No one else reviews this code now.
+- **`src/` may change freely,** past the small seams of ARCHITECTURE §1.
+  Every such change makes an upstream fix harder to take; weigh that when
+  the code is one XCSoar still works on.
+- **Not changed:**
+  - XCSoar's credit, the GPL-2.0-or-later licence and the SPDX headers.
+  - The `upstream` remote, kept for the watch list.
+  - Fixes worth offering to XCSoar may still go on `upstream-fixes`.
+  - The file formats, servers and repository Buteo shares with XCSoar.
+- **Look again when M5 starts.**  Device drivers are where upstream does
+  most of its work, by people who own the hardware.  Buteo has no device
+  to test them with.  Until then the drivers stay as of the fork, plus
+  the fixes picked from upstream.

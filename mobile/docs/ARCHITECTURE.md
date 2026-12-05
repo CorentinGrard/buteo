@@ -20,9 +20,11 @@ files win.
 2. **One narrow, stable boundary.** The UI talks to the core only through a
    plain C API (`xcsoar_core.h`). No C++ types, no JNI types. Kotlin/Android
    uses it through JNI today; Kotlin/Native (iOS) can use the same header later.
-3. **Stay mergeable with upstream.** New code lives in new directories.
-   Changes to existing `src/` files are limited to small seams that could be
-   upstreamed. We merge `XCSoar/XCSoar` master regularly.
+3. **Own the core, keep it tidy.** Buteo is a hard fork of XCSoar
+   (DECISIONS D51): it no longer merges upstream, and picks upstream's
+   fixes one by one (`mobile/tools/upstream-watch.sh`). New code still
+   lives in new directories, and changes to `src/` stay small where
+   upstream is still working on that code, so its fixes still apply.
 4. **Test every layer.** The existing C++ tests stay green. Every new layer
    has its own tests, and a fake core lets the UI be tested without native code.
 5. **Built for the cockpit.** Readable in direct sunlight, large touch

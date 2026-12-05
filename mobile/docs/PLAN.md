@@ -36,7 +36,10 @@ M5 is on hold: no external device to test with.
 - [x] Create a long-lived `mobile` branch (pushed to `origin/mobile`, 2026-09-30);
       decide on a regular upstream-merge routine (merge, not rebase:
       `mobile` is pushed; first merge 2026-11-18, on a `mobile-sync`
-      branch tested before `mobile` moves)
+      branch tested before `mobile` moves).  Ended 2026-12-05 by the
+      hard fork (D51): the last merge is upstream `e0c8fa9c9a`; before
+      each release, `mobile/tools/upstream-watch.sh` lists the fixes to
+      pick
 - [x] macOS prerequisites: `./ide/provisioning/install-darwin-packages.sh BASE MACOS`
       plus `cmake ninja ccache` (the script only installs cmake/ninja for `IOS`,
       but the MACOS target builds SDL2 with them)
@@ -1016,6 +1019,16 @@ page, checklists, a widget, a message after landing away).
 ---
 
 ## Log
+
+- 2026-12-05 — The pilot: "go hard fork".  Buteo stops merging XCSoar
+  (D51).  The last merge is upstream `e0c8fa9c9a` (2026-11-25).
+  `mobile/tools/upstream-watch.sh` lists the 84 commits since then that
+  touch the shared code.  Fixes worth picking first:
+  - `0460032bc6` CirclingWind: stop at the iteration cap.
+  - `9204d03f5b` Airspace: keep the sign of altitudes below sea level.
+  - `fa3afe7bd2` DecimalParser: initialise the fractional part.
+  - The replay seek fixes.
+  - The c-ares and libusb updates.
 
 - 2026-12-02 — The map before a flight is the flight's tiles (D31 amended), with
   "Map on mobile data" Ask/Always/Never; tried on the OnePlus 6 against the
