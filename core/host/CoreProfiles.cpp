@@ -130,6 +130,13 @@ try {
 
     ProfileMap map;
     Profile::LoadFile(map, Path{copy_from});
+    /* not the WeGlide sign-in: each refresh replaces the token, and
+       two profiles sharing it would sign each other out */
+    for (std::string_view key : {ProfileKeys::WeGlideAccessToken,
+                                 ProfileKeys::WeGlideRefreshToken,
+                                 ProfileKeys::WeGlideAccessExpiry,
+                                 ProfileKeys::WeGlideUserId})
+      map.Remove(key);
     Profile::SaveFile(map, path);
   }
 

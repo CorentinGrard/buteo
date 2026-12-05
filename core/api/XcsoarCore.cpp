@@ -2243,6 +2243,73 @@ RunNetwork(xcs_core *core, char *buffer, size_t size, size_t *length_r,
   }
 }
 
+/**
+ * Save what a WeGlide call learned about the sign-in, on the core main
+ * thread, whether the call worked or not: a refresh that was not
+ * committed would stop every later one.
+ */
+static void
+CommitWeGlideAccount(xcs_core &core, CoreWeGlide::Account &account) noexcept
+{
+  RunOnMain(core, [&account]{
+    CoreWeGlide::CommitAccount(account);
+    return XCS_OK;
+  });
+}
+
+xcs_status
+xcs_weglide_signin_start(xcs_core *core, char *buffer, size_t size,
+                         size_t *length_r)
+{
+  return RunNetwork(core, buffer, size, length_r, CoreWeGlide::StartSignIn);
+}
+
+xcs_status
+xcs_weglide_signin_poll(xcs_core *core, char *buffer, size_t size,
+                        size_t *length_r)
+{
+  CoreWeGlide::SignInPoll poll;
+  const auto status = RunNetwork(core, buffer, size, length_r, [&poll]{
+    poll = CoreWeGlide::PollSignIn();
+    StringOutputStream os;
+    Json::Serialize(os, boost::json::object{
+      {"state", CoreWeGlide::ToString(poll.state)},
+      {"wait", poll.wait},
+    });
+    return std::move(os).GetValue();
+  });
+
+  if (status != XCS_OK || poll.state != CoreWeGlide::SignInState::SIGNED_IN)
+    return status;
+
+  return RunOnMain(*core, [&poll]{
+    CoreWeGlide::SaveSignIn(poll.token);
+    return XCS_OK;
+  });
+}
+
+xcs_status
+xcs_weglide_signin_cancel(xcs_core *core)
+{
+  if (core == nullptr)
+    return XCS_ERROR_INVALID_ARGUMENT;
+
+  CoreWeGlide::CancelSignIn();
+  return XCS_OK;
+}
+
+xcs_status
+xcs_weglide_signout(xcs_core *core)
+{
+  if (core == nullptr)
+    return XCS_ERROR_INVALID_ARGUMENT;
+
+  return RunOnMain(*core, []{
+    CoreWeGlide::SignOut();
+    return XCS_OK;
+  });
+}
+
 xcs_status
 xcs_weglide_aircraft_update(xcs_core *core, char *buffer, size_t size,
                             size_t *length_r)
@@ -2283,15 +2350,18 @@ xcs_weglide_upload(xcs_core *core, const char *igc_path, char *buffer,
       return status;
   }
 
-  return RunNetwork(core, buffer, size, length_r, [&]{
+  const auto status = RunNetwork(core, buffer, size, length_r, [&]{
     if (!configured)
-      throw std::runtime_error("Set your WeGlide pilot ID and date of "
-                               "birth first");
+      throw std::runtime_error("Sign in to WeGlide first");
     if (request.aircraft_id == 0)
       throw std::runtime_error("Choose the WeGlide aircraft type of "
                                "this plane first");
     return CoreWeGlide::Upload(igc_path, request);
   });
+
+  if (configured)
+    CommitWeGlideAccount(*core, request.account);
+  return status;
 }
 
 xcs_status
@@ -2303,18 +2373,23 @@ xcs_weglide_tasks(xcs_core *core, uint32_t which, char *buffer, size_t size,
 
   WeGlideSettings settings;
   settings.SetDefaults();
+  CoreWeGlide::Account account;
   if (!core->IsMainThread()) {
-    const auto status = RunOnMain(*core, [&settings]{
+    const auto status = RunOnMain(*core, [&settings, &account]{
       settings = CommonInterface::GetComputerSettings().weglide;
+      account = CoreWeGlide::LoadAccount();
       return XCS_OK;
     });
     if (status != XCS_OK)
       return status;
   }
 
-  return RunNetwork(core, buffer, size, length_r, [&]{
-    return CoreWeGlide::ListTasks(CoreWeGlide::TaskList(which), settings);
+  const auto status = RunNetwork(core, buffer, size, length_r, [&]{
+    return CoreWeGlide::ListTasks(CoreWeGlide::TaskList(which), settings,
+                                  account);
   });
+  CommitWeGlideAccount(*core, account);
+  return status;
 }
 
 xcs_status
@@ -2326,9 +2401,11 @@ xcs_weglide_task_load(xcs_core *core, uint64_t task_id, char *buffer,
 
   /* the pilot's task rules, read on the core main thread */
   std::optional<TaskBehaviour> behaviour;
+  CoreWeGlide::Account account;
   if (!core->IsMainThread()) {
-    const auto status = RunOnMain(*core, [&behaviour]{
+    const auto status = RunOnMain(*core, [&behaviour, &account]{
       behaviour = CoreTask::GetBehaviour();
+      account = CoreWeGlide::LoadAccount();
       return XCS_OK;
     });
     if (status != XCS_OK)
@@ -2337,13 +2414,14 @@ xcs_weglide_task_load(xcs_core *core, uint64_t task_id, char *buffer,
 
   std::unique_ptr<OrderedTask> task;
   const auto status = RunNetwork(core, buffer, size, length_r, [&]{
-    task = CoreWeGlide::DownloadTask(task_id, *behaviour);
+    task = CoreWeGlide::DownloadTask(task_id, *behaviour, account);
     if (task == nullptr)
       throw std::runtime_error("WeGlide has no such task");
     StringOutputStream os;
     Json::Serialize(os, boost::json::object{{"points", task->TaskSize()}});
     return std::move(os).GetValue();
   });
+  CommitWeGlideAccount(*core, account);
   if (status != XCS_OK)
     return status;
 

@@ -930,6 +930,18 @@ TestPlanesAndCrew(xcs_core *core)
   ok1(xcs_weglide_set(core, 1, 1234, "1980-02-30") == XCS_ERROR_INVALID_ARGUMENT);
   ok1(xcs_weglide_set(core, 1, 1234, "1980-05-31") == XCS_OK);
   ok1(Contains(weglide(), "\"enabled\":true,\"pilot_id\":1234,\"birthdate\":\"1980-05-31\""));
+  ok1(Contains(weglide(), "\"signed_in\":false,\"user_id\":0"));
+  /* no sign-in in progress: nothing asked from WeGlide */
+  {
+    char poll[128];
+    ok1(xcs_weglide_signin_cancel(core) == XCS_OK &&
+        xcs_weglide_signin_poll(core, poll, sizeof(poll), &length) == XCS_OK &&
+        Contains(poll, "\"state\":\"none\""));
+  }
+  /* signing out without a sign-in keeps the pilot ID */
+  ok1(xcs_weglide_signout(core) == XCS_OK &&
+      Contains(weglide(), "\"pilot_id\":1234,") &&
+      Contains(weglide(), "\"signed_in\":false"));
   ok1(!GetJson([core](char *b, size_t s, size_t *l){
     return xcs_weglide_aircraft_search(core, "ls", 5, b, s, l);
   }).empty());
@@ -946,7 +958,7 @@ TestPlanesAndCrew(xcs_core *core)
   ok1(xcs_weglide_set(core, 0, 0, "") == XCS_OK &&
       xcs_weglide_tasks(core, XCS_WEGLIDE_TASKS_MINE, answer, sizeof(answer),
                         &length) == XCS_ERROR_FAILED &&
-      Contains(answer, "pilot ID"));
+      Contains(answer, "Sign in to WeGlide"));
 }
 
 static void
@@ -2309,7 +2321,7 @@ TestRepositoryList()
 int
 main()
 {
-  plan_tests(4 + 4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14 + 1 + 1);
+  plan_tests(4 + 4 + 9 + 17 + 6 + 55 + 15 + 35 + 11 + 23 + 11 + 7 + 23 + 17 + 8 + 9 + 14 + 10 + 7 + 1 + 10 + 2 + 11 + 16 + 9 + 6 + 28 + 5 + 15 + 7 + 38 + 7 + 2 + 1 + 8 + 2 + 9 + 2 + 2 + 8 + 1 + 1 + 3 + 1 + 1 + 3 + 3 + 3 + 1 + 1 + 1 + 2 + 1 + 5 + 24 + 2 + 2 + 1 + 7 + 8 + 5 + 5 + 1 + 1 + 3 + 2 + 2 + 2 + 13 + 6 + 1 + 4 + 4 + 3 + 1 + 14 + 1 + 1 + 3);
 
   Recorder recorder;
   TestCreateArguments(recorder);

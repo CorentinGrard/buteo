@@ -1262,6 +1262,42 @@ Java_org_xcsoar_mobile_NativeCore_nativeWeGlideSet(JNIEnv *env, jclass,
 }
 
 JNIEXPORT jstring JNICALL
+Java_org_xcsoar_mobile_NativeCore_nativeWeGlideSignInStart(JNIEnv *env,
+                                                           jclass,
+                                                           jlong core)
+{
+  return GetNetworkJson(env, [core](char *buffer, size_t size,
+                                    size_t *length){
+    return xcs_weglide_signin_start(ToCore(core), buffer, size, length);
+  });
+}
+
+JNIEXPORT jstring JNICALL
+Java_org_xcsoar_mobile_NativeCore_nativeWeGlideSignInPoll(JNIEnv *env,
+                                                          jclass,
+                                                          jlong core)
+{
+  return GetNetworkJson(env, [core](char *buffer, size_t size,
+                                    size_t *length){
+    return xcs_weglide_signin_poll(ToCore(core), buffer, size, length);
+  });
+}
+
+JNIEXPORT jint JNICALL
+Java_org_xcsoar_mobile_NativeCore_nativeWeGlideSignInCancel(JNIEnv *, jclass,
+                                                            jlong core)
+{
+  return xcs_weglide_signin_cancel(ToCore(core));
+}
+
+JNIEXPORT jint JNICALL
+Java_org_xcsoar_mobile_NativeCore_nativeWeGlideSignOut(JNIEnv *, jclass,
+                                                       jlong core)
+{
+  return xcs_weglide_signout(ToCore(core));
+}
+
+JNIEXPORT jstring JNICALL
 Java_org_xcsoar_mobile_NativeCore_nativeWeGlideAircraftSearch(JNIEnv *env,
                                                               jclass,
                                                               jlong core,

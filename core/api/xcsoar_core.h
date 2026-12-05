@@ -1426,13 +1426,45 @@ xcs_weather_station(xcs_core *core, const char *code, char *buffer,
  * WeGlide's message, if it fits.
  */
 
-/** {"enabled": …, "pilot_id": …, "birthdate": "YYYY-MM-DD"} */
+/** {"enabled": …, "pilot_id": …, "birthdate": "YYYY-MM-DD",
+    "signed_in": …, "user_id": …} */
 XCS_EXPORT xcs_status
 xcs_weglide_get(xcs_core *core, char *buffer, size_t size,
                 size_t *length_r);
 
+/**
+ * Sign in to WeGlide (RFC 8628): ask for a code that the pilot enters
+ * on weglide.com, then xcs_weglide_signin_poll() until they confirm.
+ * Writes {"user_code": "ABCD-EFGH", "verification_uri": "https://…",
+ * "verification_uri_complete": "https://…", "expires_in": 1800,
+ * "interval": 5} (seconds).  Replaces a sign-in in progress.  Blocks.
+ */
+XCS_EXPORT xcs_status
+xcs_weglide_signin_start(xcs_core *core, char *buffer, size_t size,
+                         size_t *length_r);
+
+/**
+ * Ask WeGlide once whether the pilot confirmed the code.  Writes
+ * {"state": "pending", "wait": 5}: poll again after "wait" seconds.
+ * The other states end the sign-in: "signed_in" (stored; the pilot ID
+ * and date of birth are forgotten), "denied", "expired", "none" (none
+ * in progress, or cancelled).  Blocks.
+ */
+XCS_EXPORT xcs_status
+xcs_weglide_signin_poll(xcs_core *core, char *buffer, size_t size,
+                        size_t *length_r);
+
+/** Stop a sign-in in progress. */
+XCS_EXPORT xcs_status
+xcs_weglide_signin_cancel(xcs_core *core);
+
+/** Forget the WeGlide sign-in. */
+XCS_EXPORT xcs_status
+xcs_weglide_signout(xcs_core *core);
+
 /** @p birthdate "YYYY-MM-DD" or ""; XCS_ERROR_INVALID_ARGUMENT if it
-    is not a date. */
+    is not a date.  The pilot ID and date of birth are for a pilot who
+    has not signed in. */
 XCS_EXPORT xcs_status
 xcs_weglide_set(xcs_core *core, int enabled, uint32_t pilot_id,
                 const char *birthdate);
@@ -1453,8 +1485,8 @@ xcs_weglide_aircraft_get(xcs_core *core, uint32_t id, char *buffer,
                          size_t size, size_t *length_r);
 
 /**
- * Upload an IGC file to WeGlide with the pilot's settings and the
- * plane that flew it.  XCS_ERROR_FAILED if WeGlide is not set up (see
+ * Upload an IGC file to WeGlide, signed in or with the pilot ID and
+ * date of birth, and with the plane that flew it.  XCS_ERROR_FAILED if WeGlide is not set up (see
  * the error).  Blocks.  Never retry it for a small buffer: the result
  * is small, and a second call uploads again.
  */
@@ -1464,7 +1496,7 @@ xcs_weglide_upload(xcs_core *core, const char *igc_path, char *buffer,
 
 /** WeGlide's task lists (xcs_weglide_tasks()). */
 typedef enum xcs_weglide_task_list {
-  /** the pilot's own tasks; needs the pilot ID */
+  /** the pilot's own tasks; needs the sign-in or the pilot ID */
   XCS_WEGLIDE_TASKS_MINE = 0,
   /** every pilot's declared task */
   XCS_WEGLIDE_TASKS_DECLARED = 1,
