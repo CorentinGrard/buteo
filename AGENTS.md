@@ -12,8 +12,10 @@ overlays, dialogs, and in-flight safety, read **User interface guidelines**
 in that file (NASA colour usage, FAA EFB DOT/FAA/AR-03/67, ICAO Annex 4).
 Index of other developer docs: `.cursor/rules/developer-docs.mdc`.
 
-User-facing behaviour: update `doc/manual/en/` (not `doc/*.rst`) and
-`NEWS.txt`. See `.cursor/rules/user-manual.mdc`.
+User-facing behaviour: Buteo has no pilot manual (XCSoar's was removed,
+`mobile/docs/DECISIONS.md` D51). Note the change in the log of
+`mobile/docs/PLAN.md`; the release notes (`mobile/docs/releases/`) are
+written from it at release time.
 
 ## Always
 
@@ -30,9 +32,9 @@ User-facing behaviour: update `doc/manual/en/` (not `doc/*.rst`) and
   `make update-po` — the `.po` diff must only add new fields, not rewrap
   or rewrite existing translations. Details: `doc/i18n.rst`.
   Log messages stay in English.
-- User-visible behaviour: add a `NEWS.txt` bullet **and** update the English
-  user manual in `doc/manual/en/`. Style: `.cursor/rules/news.txt.mdc` and
-  `.cursor/rules/user-manual.mdc`.
+- User-visible behaviour: a line in the log of `mobile/docs/PLAN.md` (see
+  Docs above). A change to upstream code under `src/` also gets a
+  `NEWS.txt` bullet: `.cursor/rules/news.txt.mdc`.
 - Style: 79 columns, 2-space indent, SPDX `GPL-2.0-or-later` headers.
 - UI must work on OpenGL and memory canvas (Kobo). Scale with
   `Layout::`. Use `IsDithered()` / `HasColors()` for e-paper. Colour and
@@ -89,5 +91,4 @@ Details: `.cursor/rules/xcsoar-testing.mdc`.
 | Screen rectangles (client, safe area, HUD, shade) | `doc/architecture.rst` (Screen rectangles) |
 | Touch / lift-off / hold | `.cursor/rules/ui-touch.mdc` |
 | Other developer docs | `.cursor/rules/developer-docs.mdc` |
-| User manual (pilots) | `.cursor/rules/user-manual.mdc` |
 | gettext / `po/` | `.cursor/rules/translations.mdc`, `.cursor/rules/standardized-terminology.mdc` |
