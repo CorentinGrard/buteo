@@ -150,10 +150,6 @@ data class RegionFiles(
             )
         }
 
-        /** The countries the repository has airspace or waypoints for. */
-        fun countries(files: List<RepositoryFile>): List<String> =
-            files.filter { it.isNational }.map { it.country }.distinct().sorted()
-
         private val RepositoryFile.isNational: Boolean
             get() = area.isNotEmpty() && (type == "airspace" || type == "waypoint")
     }

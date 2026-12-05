@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,15 +65,16 @@ fun DataFilesScreen(
 }
 
 /**
- * The files XCSoar loads: one card each for the map, airspace and
- * waypoints, with what was loaded from them.  The same files as in
- * XCSoar, stored in the same XCSoarData folders.
+ * The files XCSoar loads: one card each for the map, airspace, waypoints
+ * and RASP, with what was loaded from them.  Airspace and waypoints take
+ * several files, each removed on its own.  The same files as in XCSoar,
+ * stored in the same XCSoarData folders.
  */
 @Composable
 fun DataFilesContent(
     state: DataFilesState,
     onChoose: (DataFile) -> Unit,
-    onRemove: (DataFile) -> Unit,
+    onRemove: (DataFile, path: String) -> Unit,
     onBack: () -> Unit,
     onDownload: ((DataFile) -> Unit)? = null,
 ) {
@@ -89,46 +91,25 @@ fun DataFilesContent(
         ScreenHeader(stringResource(R.string.menu_data_files), onBack)
 
         val status = state.status
-        FileCard(
-            title = stringResource(R.string.data_map),
-            formats = stringResource(R.string.data_map_formats),
-            files = status?.map?.files,
-            loaded = status?.map?.let { if (it.terrain) stringResource(R.string.data_terrain_loaded) else null },
-            busy = state.busy == DataFile.MAP,
-            onChoose = { onChoose(DataFile.MAP) },
-            onRemove = { onRemove(DataFile.MAP) },
-            onDownload = onDownload?.let { { it(DataFile.MAP) } },
-        )
-        FileCard(
-            title = stringResource(R.string.airspace),
-            formats = stringResource(R.string.data_airspace_formats),
-            files = status?.airspace?.files,
-            loaded = status?.airspace?.let { count(it.count, R.string.data_airspaces_loaded) },
-            busy = state.busy == DataFile.AIRSPACE,
-            onChoose = { onChoose(DataFile.AIRSPACE) },
-            onRemove = { onRemove(DataFile.AIRSPACE) },
-            onDownload = onDownload?.let { { it(DataFile.AIRSPACE) } },
-        )
-        FileCard(
-            title = stringResource(R.string.data_waypoints),
-            formats = stringResource(R.string.data_waypoints_formats),
-            files = status?.waypoints?.files,
-            loaded = status?.waypoints?.let { count(it.count, R.string.data_waypoints_loaded) },
-            busy = state.busy == DataFile.WAYPOINTS,
-            onChoose = { onChoose(DataFile.WAYPOINTS) },
-            onRemove = { onRemove(DataFile.WAYPOINTS) },
-            onDownload = onDownload?.let { { it(DataFile.WAYPOINTS) } },
-        )
-        FileCard(
-            title = stringResource(R.string.data_rasp),
-            formats = stringResource(R.string.data_rasp_formats),
-            files = status?.rasp?.files,
-            loaded = status?.rasp?.let { count(it.count, R.string.data_rasp_loaded) },
-            busy = state.busy == DataFile.RASP,
-            onChoose = { onChoose(DataFile.RASP) },
-            onRemove = { onRemove(DataFile.RASP) },
-            onDownload = onDownload?.let { { it(DataFile.RASP) } },
-        )
+        @Composable
+        fun card(kind: DataFile, title: String, formats: String, files: List<String>?,
+                 loaded: String?) =
+            FileCard(kind, title, formats, files.orEmpty(), loaded, busy = state.busy == kind,
+                     onChoose = { onChoose(kind) }, onRemove = { onRemove(kind, it) },
+                     onDownload = onDownload?.let { { it(kind) } })
+
+        card(DataFile.MAP, stringResource(R.string.data_map),
+             stringResource(R.string.data_map_formats), status?.map?.files,
+             status?.map?.let { if (it.terrain) stringResource(R.string.data_terrain_loaded) else null })
+        card(DataFile.AIRSPACE, stringResource(R.string.airspace),
+             stringResource(R.string.data_airspace_formats), status?.airspace?.files,
+             status?.airspace?.let { count(it.count, R.string.data_airspaces_loaded) })
+        card(DataFile.WAYPOINTS, stringResource(R.string.data_waypoints),
+             stringResource(R.string.data_waypoints_formats), status?.waypoints?.files,
+             status?.waypoints?.let { count(it.count, R.string.data_waypoints_loaded) })
+        card(DataFile.RASP, stringResource(R.string.data_rasp),
+             stringResource(R.string.data_rasp_formats), status?.rasp?.files,
+             status?.rasp?.let { count(it.count, R.string.data_rasp_loaded) })
 
         if (state.error != null)
             Text(state.error.text(), color = colors.warning, fontSize = 16.sp)
@@ -141,15 +122,21 @@ fun DataFilesContent(
 private fun count(n: Int, @StringRes loaded: Int) =
     if (n == 0) null else stringResource(loaded, n)
 
+/**
+ * One kind of file.  Airspace and waypoints ([DataFile.several]) list
+ * their files, each with its own Remove, and add more; the map and RASP
+ * have one file, replaced.
+ */
 @Composable
 private fun FileCard(
+    kind: DataFile,
     title: String,
     formats: String,
-    files: List<String>?,
+    files: List<String>,
     loaded: String?,
     busy: Boolean,
     onChoose: () -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (path: String) -> Unit,
     onDownload: (() -> Unit)?,
 ) {
     val colors = XcsTheme.colors
@@ -161,10 +148,19 @@ private fun FileCard(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Caption(title)
-        val name = files?.joinToString { it.substringAfterLast('/') }?.ifEmpty { null }
-        Text(name ?: stringResource(R.string.data_no_file), color = if (name != null) colors.text else colors.textSecondary,
-             fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2,
-             overflow = TextOverflow.Ellipsis)
+        if (files.isEmpty())
+            Text(stringResource(R.string.data_no_file), color = colors.textSecondary,
+                 fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        for (path in files) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(path.substringAfterLast('/'), Modifier.weight(1f), color = colors.text,
+                     fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                     overflow = TextOverflow.Ellipsis)
+                if (!busy)
+                    ActionButton(stringResource(R.string.data_remove), primary = false,
+                                 onClick = { onRemove(path) })
+            }
+        }
         Text(loaded ?: formats, color = if (loaded != null) colors.safe else colors.textSecondary,
              fontSize = 15.sp)
         // the buttons go to a second line on a narrow screen or a long language
@@ -175,13 +171,14 @@ private fun FileCard(
                                           strokeWidth = 3.dp)
                 Text(stringResource(R.string.loading), color = colors.textSecondary, fontSize = 16.sp)
             } else {
-                ActionButton(stringResource(if (name == null) R.string.data_choose_file
-                                         else R.string.data_replace), primary = true,
-                             onClick = onChoose)
+                val choose = when {
+                    kind.several -> R.string.data_add_files
+                    files.isEmpty() -> R.string.data_choose_file
+                    else -> R.string.data_replace
+                }
+                ActionButton(stringResource(choose), primary = true, onClick = onChoose)
                 if (onDownload != null)
                     ActionButton(stringResource(R.string.download), primary = false, onClick = onDownload)
-                if (name != null)
-                    ActionButton(stringResource(R.string.data_remove), primary = false, onClick = onRemove)
             }
         }
     }
@@ -213,8 +210,9 @@ private fun DataFilesPreview() {
         DataFilesContent(
             DataFilesState(DataStatus(
                 MapStatus(listOf("/x/XCSoarData/maps/alps_hd.xcm"), terrain = true),
-                FileStatus(listOf("/x/XCSoarData/airspace/france.txt"), 812),
+                FileStatus(listOf("/x/XCSoarData/airspace/france.txt",
+                                  "/x/XCSoarData/airspace/CH-ASP-National-OpenAIP.txt"), 1204),
                 FileStatus(emptyList(), 0))),
-            {}, {}, {})
+            {}, { _, _ -> }, {})
     }
 }

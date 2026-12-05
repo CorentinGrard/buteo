@@ -11,16 +11,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.xcsoar.mobile.core.PlaneInfo
-import org.xcsoar.mobile.core.RepositoryFile
 import org.xcsoar.mobile.core.UnitGroup
 import org.xcsoar.mobile.core.UnitGroupInfo
 import org.xcsoar.mobile.core.UnitInfo
 import org.xcsoar.mobile.core.UnitPreset
 import org.xcsoar.mobile.core.UnitSettings
-import org.xcsoar.mobile.ui.asText
 import org.xcsoar.mobile.ui.theme.XcsTheme
 
-/** L4: the first start's three steps (mobile/docs/ARCHITECTURE.md §6). */
+/** L4: the first start's two steps (mobile/docs/ARCHITECTURE.md §6). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -85,44 +83,6 @@ class WelcomeScreenshotTest {
         }
     }
 
-    private fun file(name: String, type: String, description: String) =
-        RepositoryFile(name, "https://example.org/$name", type, "fr", description)
-
-    private val files = listOf(
-        RegionFileState(file("FR-ASP-National-OpenAIP.txt", "airspace",
-                             "France Airspace from OpenAIP"), progress = 0.4f),
-        RegionFileState(file("FR-WPT-National-XCSoar.cup", "waypoint", ""), chosen = false),
-    )
-
-    @Test
-    fun data() = captureRoboImage("src/test/screenshots/welcome_data.png") {
-        XcsTheme(dark = false) {
-            WelcomeContent(WelcomeState(step = WelcomeStep.DATA, units = units,
-                                        repository = files.map { it.file }, country = "fr",
-                                        files = files))
-        }
-    }
-
-    @Test
-    fun dataOffline() = captureRoboImage("src/test/screenshots/welcome_offline.png") {
-        XcsTheme(dark = false) {
-            WelcomeContent(WelcomeState(step = WelcomeStep.DATA, units = units,
-                                        repositoryError = "Unable to resolve host".asText()))
-        }
-    }
-
-    @Test
-    fun countries() = captureRoboImage("src/test/screenshots/welcome_region.png") {
-        XcsTheme(dark = false) {
-            WelcomeContent(WelcomeState(
-                step = WelcomeStep.DATA, units = units, country = "fr", choosingCountry = true,
-                repository = listOf("fr", "de", "ch", "at", "it", "gb").map {
-                    RepositoryFile("${it.uppercase()}-ASP-National-OpenAIP.txt", "x",
-                                   "airspace", it)
-                }))
-        }
-    }
-
     /** The phone in French (mobile/docs/DECISIONS.md D28). */
     @Test
     @Config(qualifiers = "fr-w390dp-h844dp-xxhdpi")
@@ -136,25 +96,6 @@ class WelcomeScreenshotTest {
         XcsTheme(dark = false) {
             WelcomeContent(WelcomeState(step = WelcomeStep.CREW, units = units,
                                         planes = emptyList()))
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "fr-w390dp-h844dp-xxhdpi")
-    fun frenchData() = captureRoboImage("src/test/screenshots/fr_welcome_data.png") {
-        XcsTheme(dark = false) {
-            WelcomeContent(WelcomeState(step = WelcomeStep.DATA, units = units,
-                                        repository = files.map { it.file }, country = "fr",
-                                        files = files))
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "fr-w360dp-h720dp-xhdpi")
-    fun frenchOffline() = captureRoboImage("src/test/screenshots/fr_welcome_offline.png") {
-        XcsTheme(dark = false) {
-            WelcomeContent(WelcomeState(step = WelcomeStep.DATA, units = units,
-                                        repositoryError = "Unable to resolve host".asText()))
         }
     }
 }

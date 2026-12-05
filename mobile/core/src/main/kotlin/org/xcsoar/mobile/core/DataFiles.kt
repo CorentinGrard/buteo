@@ -15,7 +15,10 @@ enum class DataFile(val code: Int) {
     /** Waypoints (.cup, .dat, ...). */
     WAYPOINTS(3),
     /** RASP forecast for the map ("-rasp.dat"). */
-    RASP(4),
+    RASP(4);
+
+    /** Whether several files may be used at once (the core takes a '|' list). */
+    val several: Boolean get() = this == AIRSPACE || this == WAYPOINTS
 }
 
 /** What `xcs_get_data_status` reports: the configured files and what loaded. */

@@ -21,7 +21,7 @@ computer over USB. The folders inside are XCSoar's (`maps`, `airspace`,
 | What | How |
 |---|---|
 | Your settings | Menu → Profiles → Import a .prf file…, and pick your profile. The app reads XCSoar's profile keys, so your units, safety heights, airspace filters and so on come along. |
-| Map, terrain, airspace, waypoints, RASP | The map and the terrain download by themselves on Wi-Fi, for the flight (Menu → Before and after the flight shows what is there); the first start offers the airspace and airfields for where you are. Later, Menu → Data files: download files from XCSoar's repository, or pick a file on the phone. A map file of yours (`.xcm`) is kept: Buteo only offers its own terrain in its place. |
+| Map, terrain, airspace, waypoints, RASP | The map and the terrain download by themselves on Wi-Fi, for the flight (Menu → Before and after the flight shows what is there); the airspace and airfields for where you are come by themselves, on mobile data too. Later, Menu → Data files: download files from XCSoar's repository, or pick a file on the phone. A map file of yours (`.xcm`) is kept: Buteo only offers its own terrain in its place. |
 | Planes | Menu → Aircraft & crew, or copy your `.xcp` files into `XCSoarData/profiles/planes`. A plane can use a built-in polar, three points of your own, or a WinPilot `.plr` file (Import a polar file (.plr)). |
 | Tasks | Copy `.tsk` (or SeeYou `.cup`) files into `XCSoarData/tasks`, then Menu → Task → Load…. WeGlide tasks are listed there too. |
 

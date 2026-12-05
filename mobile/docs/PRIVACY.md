@@ -42,8 +42,9 @@ with the screen off.
 | Data files | download maps and files | which files | XCSoar's repository (download.xcsoar.org) |
 
 Live tracking and its traffic also receive other pilots' positions
-from these services. On the first start, Buteo uses your location to
-pick the map for your region on the phone; the location is not sent.
+from these services. Buteo uses your location to pick the map, the
+airspace and the waypoints for your region on the phone; the location
+is not sent.
 
 Live tracking to XCSoar Cloud and SkyLines and the LiveTrack24 login
 are not encrypted, as these services' protocols are. Like any internet

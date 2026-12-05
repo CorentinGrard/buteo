@@ -13,6 +13,8 @@ import kotlinx.coroutines.launch
 import org.xcsoar.mobile.core.DataFile
 import org.xcsoar.mobile.core.DataStatus
 import org.xcsoar.mobile.core.XcsoarCore
+import org.xcsoar.mobile.core.addDataFile
+import org.xcsoar.mobile.core.removeDataFile
 import org.xcsoar.mobile.ui.UiText
 import org.xcsoar.mobile.ui.toText
 
@@ -25,7 +27,7 @@ data class DataFilesState(
 )
 
 /**
- * The map, airspace and waypoint files the core uses.
+ * The map, airspace, waypoint and RASP files the core uses.
  *
  * @param importFile copies a picked document (by URI) into XCSoarData
  * and returns the path of the copy; Android code, kept out of here
@@ -43,14 +45,19 @@ class DataFilesViewModel(
 
     fun refresh() = run(null) { }
 
-    /** Copy the picked file into XCSoarData and load it. */
-    fun choose(kind: DataFile, uri: String) = run(kind) {
-        core.setDataFile(kind, importFile(uri, kind))
+    /**
+     * Copy the picked files into XCSoarData and load them: beside the
+     * files in use for airspace and waypoints, in place of the file
+     * otherwise.
+     */
+    fun choose(kind: DataFile, uris: List<String>) = run(kind) {
+        val paths = uris.map { importFile(it, kind) }
+        core.addDataFile(kind, *paths.toTypedArray())
     }
 
-    /** Stop using the file; the copy stays in XCSoarData. */
-    fun remove(kind: DataFile) = run(kind) {
-        core.setDataFile(kind, null)
+    /** Stop using one file; the copy stays in XCSoarData. */
+    fun remove(kind: DataFile, path: String) = run(kind) {
+        core.removeDataFile(kind, path)
     }
 
     private fun run(kind: DataFile?, action: suspend () -> Unit) {

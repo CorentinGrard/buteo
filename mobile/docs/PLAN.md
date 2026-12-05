@@ -1028,6 +1028,21 @@ page, checklists, a widget, a message after landing away).
 
 ## Log
 
+- 2026-12-05 — Data files take several airspace and waypoint files:
+  each is listed with its own Remove, and "Add files" picks one or
+  more at once (beside those in use; a file of the same name takes the
+  place of the old copy).  The map and the RASP forecast stay one file,
+  replaced.
+
+- 2026-12-05 — The pilot: why does the first start ask for the airspace
+  and waypoints, when the pre-flight check downloads them?  The first
+  start is two steps now (units, pilot and glider); its data step is
+  gone.  What it still did, the check does: on mobile data under "Ask"
+  (and "Never", the map's setting) the airspace and waypoints that are
+  missing download by themselves, updates still wait for Wi-Fi; without
+  a route or a position, the phone's country's come (D47).  Checked:
+  the core's tests, the app's tests and screenshots.
+
 - 2026-12-05 — WeGlide sign-in.  Menu → Pilot & WeGlide → "Sign in to
   WeGlide" shows a code to enter on weglide.org; once confirmed,
   uploads, the pilot's own tasks (private ones too) and task

@@ -359,6 +359,11 @@ data class PreflightData(
     val terrain: StoredTerrain? = null,
     /** Where each country's airspace is; null in tests without. */
     val grid: CountryGrid? = null,
+    /**
+     * Country codes for where the phone is, best first: without an area,
+     * the national files of the first the repository has.
+     */
+    val hints: List<String> = emptyList(),
 )
 
 /**
@@ -469,7 +474,8 @@ data class PreflightCheck(
                 ageDays = airspaceAge, outdated = airspaceOutdated,
                 updates = airspaceFiles.filter { airspaces.concerns(it, DataFile.AIRSPACE) }
                     .mapNotNull { data.update(it, DataFile.AIRSPACE) } +
-                    data.newFiles(airspaces) { it.airspace },
+                    data.newFiles(airspaces ?: data.phoneCountry(area, airspaceFiles,
+                                                                 DataFile.AIRSPACE)) { it.airspace },
                 suggestion = if (hasAirspace && airspaceNear != 0) null
                              // the country's comes by itself
                              else if (airspaces != null && airspaces.own.isEmpty()) null
@@ -487,7 +493,8 @@ data class PreflightCheck(
                 date = waypointFiles.firstNotNullOfOrNull { data.repositoryDate(it) },
                 updates = waypointFiles.filter { waypoints.concerns(it, DataFile.WAYPOINTS) }
                     .mapNotNull { data.update(it, DataFile.WAYPOINTS) } +
-                    data.newFiles(waypoints) { it.waypoints },
+                    data.newFiles(waypoints ?: data.phoneCountry(area, waypointFiles,
+                                                                 DataFile.WAYPOINTS)) { it.waypoints },
                 suggestion = if (hasWaypoints && landables != 0) null
                              else if (waypoints != null && waypoints.own.isEmpty()) null
                              else data.suggest(area, waypointFiles, "waypoint",
@@ -522,6 +529,17 @@ data class PreflightCheck(
             if (area == null || grid == null) return null
             return NationalFiles.of(area, grid, kind,
                                     inUse.map(::fileName).filter { it in fileDates }, repository)
+        }
+
+        /**
+         * Without an area (no route, no position): the phone's country's
+         * ([PreflightData.hints]), to download.
+         */
+        private fun PreflightData.phoneCountry(area: FlightArea?, inUse: List<String>,
+                                               kind: DataFile): NationalFiles? {
+            if (area != null || repository == null) return null
+            val country = RegionFiles.country(repository, null, hints) ?: return null
+            return NationalFiles.of(country, kind, inUse.map(::fileName).filter { it in fileDates })
         }
 
         /** Whether [path] is for the area: not another country's. */

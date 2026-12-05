@@ -141,8 +141,6 @@ import org.xcsoar.mobile.ui.flight.FlightViewModel
 import org.xcsoar.mobile.ui.flight.TaskMapMode
 import org.xcsoar.mobile.ui.theme.ThemeChoice
 import org.xcsoar.mobile.ui.theme.XcsTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 
 private enum class Screen { FLIGHT, PREFLIGHT, DATA_FILES, DOWNLOAD, MAP_SETTINGS, WAYPOINTS, FLIGHT_SETUP, FLIGHTS,
@@ -240,13 +238,21 @@ class MainActivity : ComponentActivity() {
 
     /* the data file kind waiting for the system file picker */
     private var pickingKind: DataFile? = null
-    private var onPicked: ((DataFile, String) -> Unit)? = null
+    private var onPicked: ((DataFile, List<String>) -> Unit)? = null
+    private fun picked(uris: List<Uri>) {
+        val kind = pickingKind
+        pickingKind = null
+        if (uris.isNotEmpty() && kind != null)
+            onPicked?.invoke(kind, uris.map { it.toString() })
+    }
     private val filePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            val kind = pickingKind
-            pickingKind = null
-            if (uri != null && kind != null)
-                onPicked?.invoke(kind, uri.toString())
+            picked(listOfNotNull(uri))
+        }
+    /* airspace and waypoints: several files at once */
+    private val filesPicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            picked(uris)
         }
 
     private var onProfilePicked: ((Uri) -> Unit)? = null
@@ -429,18 +435,7 @@ class MainActivity : ComponentActivity() {
                 val welcomeViewModel: WelcomeViewModel = viewModel(
                     factory = viewModelFactory {
                         initializer {
-                            WelcomeViewModel(
-                                app.anyCore,
-                                index = { app.downloader.index(REPOSITORY_URI).path },
-                                download = app::downloadDataFile,
-                                // the GPS fix, else the phone's last position
-                                position = {
-                                    app.anyCore.flightState.value?.position
-                                        ?: withContext(Dispatchers.IO) { app.lastKnownPosition() }
-                                },
-                                regionHints = app::regionHints,
-                                grid = { app.flightData.grid },
-                            )
+                            WelcomeViewModel(app.anyCore, regionHints = app::regionHints)
                         }
                     })
 
@@ -806,7 +801,8 @@ class MainActivity : ComponentActivity() {
                                 onChoose = { kind ->
                                     pickingKind = kind
                                     // file types are not reliable for .xcm/.txt: offer every file
-                                    filePicker.launch(arrayOf("*/*"))
+                                    (if (kind.several) filesPicker else filePicker)
+                                        .launch(arrayOf("*/*"))
                                 },
                                 onDownload = { kind ->
                                     downloadBack = Screen.DATA_FILES

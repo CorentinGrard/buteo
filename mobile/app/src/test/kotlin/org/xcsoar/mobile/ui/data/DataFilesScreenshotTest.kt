@@ -27,10 +27,11 @@ class DataFilesScreenshotTest {
                 DataFilesState(
                     DataStatus(
                         MapStatus(listOf("/data/XCSoarData/maps/alps_hd.xcm"), terrain = true),
-                        FileStatus(emptyList(), 0),
+                        FileStatus(listOf("/data/XCSoarData/airspace/FR-ASP-National-OpenAIP.txt",
+                                          "/data/XCSoarData/airspace/CH-ASP-National-OpenAIP.txt"), 1204),
                         FileStatus(listOf("/data/XCSoarData/waypoints/alps.cup"), 1250)),
                     error = "Airspace: unknown file format".asText()),
-                {}, {}, {}, onDownload = {})
+                {}, { _, _ -> }, {}, onDownload = {})
         }
     }
 }

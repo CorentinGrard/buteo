@@ -89,6 +89,18 @@ data class NationalFiles(
                 .matchEntire(name)?.groupValues?.get(1)?.lowercase()
 
         /**
+         * [code]'s alone, without an area (the phone's country).
+         *
+         * @param inUse names of the files of [kind] in use and on the phone
+         */
+        fun of(code: String, kind: DataFile, inUse: Collection<String>): NationalFiles {
+            val held = inUse.mapNotNull { country(it, kind) }.toSet()
+            val here = setOf(code) - held
+            return NationalFiles(here, here, inUse.filter { country(it, kind) == null }.toSet(),
+                                 setOf(code))
+        }
+
+        /**
          * @param inUse names of the files of [kind] in use and on the phone
          * @param repository to judge the countries the grid does not know
          */
@@ -108,16 +120,30 @@ data class NationalFiles(
 }
 
 /**
- * Use [path] for [kind] beside the files in use (airspace and waypoints;
- * in place of the file otherwise), and load them again.
+ * Use [paths] for [kind] beside the files in use (airspace and waypoints;
+ * the last in place of the file otherwise), and load them again, once.
+ * A file of the same name as one in use takes its place.
  */
-suspend fun XcsoarCore.addDataFile(kind: DataFile, path: String) {
-    val inUse = when (kind) {
-        DataFile.AIRSPACE -> dataStatus().airspace.files
-        DataFile.WAYPOINTS -> dataStatus().waypoints.files
-        else -> emptyList()
+suspend fun XcsoarCore.addDataFile(kind: DataFile, vararg paths: String) {
+    if (paths.isEmpty()) return
+    if (!kind.several) {
+        setDataFile(kind, paths.last())
+        return
     }
-    val name = path.substringAfterLast('/')
-    setDataFile(kind, (inUse.filter { it.substringAfterLast('/') != name } + path)
+    val names = paths.map { it.substringAfterLast('/') }.toSet()
+    setDataFile(kind, (filesOf(kind).filter { it.substringAfterLast('/') !in names } +
+                       paths.distinctBy { it.substringAfterLast('/') })
         .joinToString("|"))
+}
+
+/** Stop using [path] for [kind]; the other files stay.  The file stays on the phone. */
+suspend fun XcsoarCore.removeDataFile(kind: DataFile, path: String) {
+    setDataFile(kind, filesOf(kind).filter { it != path }.joinToString("|").ifEmpty { null })
+}
+
+private suspend fun XcsoarCore.filesOf(kind: DataFile): List<String> = when (kind) {
+    DataFile.MAP -> dataStatus().map.files
+    DataFile.AIRSPACE -> dataStatus().airspace.files
+    DataFile.WAYPOINTS -> dataStatus().waypoints.files
+    DataFile.RASP -> dataStatus().rasp.files
 }

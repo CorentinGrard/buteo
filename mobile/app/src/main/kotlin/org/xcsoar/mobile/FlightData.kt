@@ -285,23 +285,24 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
 
     /**
      * On the ground, unless downloading already: what the check finds
-     * to download, on an unmetered network; the map and the terrain
-     * alone on another where the pilot allows it.  Much of these is
-     * offered.
+     * to download, on an unmetered network.  On another, what is
+     * missing alone: the airspace and the waypoints always ([MapMobileData]
+     * is the map's), the map and the terrain where the pilot allows it.
+     * Much of the map is offered.
      */
     private suspend fun automatic() {
         val unmetered = unmetered
-        if (mapFetch != MapFetch.AUTOMATIC ||
+        val map = mapFetch == MapFetch.AUTOMATIC
+        if (capabilities == null ||
             app.anyCore.flightState.value?.flying == true || downloads.isLocked ||
             stateFlow.value.offer != null || stateFlow.value.sizing)
             return
         val check = check()
         stateFlow.update { it.copy(lastCheck = System.currentTimeMillis()) }
-        // on mobile data, where the pilot allows it, what is missing alone
         val inUse = check.checks.flatMap { it.files }.toSet()
         var files = if (unmetered) check.automatic else check.automatic.filter {
-            it.isTiles || (it.use == DataFile.AIRSPACE || it.use == DataFile.WAYPOINTS) &&
-                it.name !in inUse
+            if (it.isTiles) map
+            else (it.use == DataFile.AIRSPACE || it.use == DataFile.WAYPOINTS) && it.name !in inUse
         }
         files = files.filterNot { it.name in inUse && it.name in fetched }
         val offer = offer(files.filter { it.isTiles }, check)
@@ -391,7 +392,8 @@ class FlightData(private val app: XcsoarApp, private val scope: CoroutineScope) 
         val charts = withContext(Dispatchers.IO) { app.vacStore.names() }
         return PreflightCheck.of(area, PreflightData(status, coverage, repository, fileDates,
                                                      regions, regionIndex, charts,
-                                                     terrain = terrain, grid = grid))
+                                                     terrain = terrain, grid = grid,
+                                                     hints = app.regionHints()))
     }
 
     /** The map on the phone against [area], and the tiles to fetch for it. */

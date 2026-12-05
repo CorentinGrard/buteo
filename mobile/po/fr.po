@@ -615,10 +615,6 @@ msgstr "Changer, nouveau, importer"
 msgid "Flight times, GPS, task rules, share position"
 msgstr "Heures de vol, GPS, règles du circuit, partager la position"
 
-#. files
-msgid "Files"
-msgstr "Fichiers"
-
 #. change
 msgid "Change"
 msgstr "Changer"
@@ -666,62 +662,6 @@ msgstr "Ajouter un autre planeur"
 #. welcome_no_glider
 msgid "Without one, Buteo shows \"NO POLAR\" and leaves final glide out; %1$s adds one later."
 msgstr "Sans polaire, Buteo affiche \"PAS DE POLAIRE\" et n'indique pas la finale ; %1$s permet d'en ajouter une plus tard."
-
-#. welcome_data_title
-msgid "Data for where you fly"
-msgstr "Les données de votre région de vol"
-
-#. welcome_data_intro
-msgid "Airspace and airfields from XCSoar's file repository."
-msgstr "Espaces aériens et terrains du dépôt de fichiers de XCSoar."
-
-#. welcome_repository_error
-msgid "The repository could not be reached: %1$s"
-msgstr "Le dépôt est injoignable : %1$s"
-
-#. welcome_try_again
-msgid "Try again"
-msgstr "Réessayer"
-
-#. welcome_files_later
-msgid "The files can also be downloaded later: %1$s."
-msgstr "Les fichiers pourront aussi être téléchargés plus tard : %1$s."
-
-#. welcome_looking
-msgid "Looking for the files for where you are…"
-msgstr "Recherche des fichiers pour l'endroit où vous êtes…"
-
-#. welcome_region
-msgid "Region"
-msgstr "Région"
-
-#. welcome_choose_region
-msgid "Choose the region"
-msgstr "Choisir la région"
-
-#. welcome_choose
-msgid "Choose"
-msgstr "Choisir"
-
-#. welcome_no_files
-msgid "XCSoar's repository has no files for this region."
-msgstr "Le dépôt de XCSoar n'a aucun fichier pour cette région."
-
-#. welcome_map_by_itself
-msgid "The map and the terrain download by themselves on Wi-Fi."
-msgstr "La carte et le relief se téléchargent d'eux-mêmes en Wi-Fi."
-
-#. welcome_file_waypoints
-msgid "Waypoints: airfields and landables"
-msgstr "Waypoints : terrains et vachables"
-
-#. welcome_downloaded
-msgid "Downloaded and loaded"
-msgstr "Téléchargé et chargé"
-
-#. welcome_where
-msgid "Where do you fly?"
-msgstr "Où volez-vous ?"
 
 #. no_data_yet
 msgid "No data yet"
@@ -858,6 +798,10 @@ msgstr "Choisir un fichier"
 #. data_replace
 msgid "Replace"
 msgstr "Remplacer"
+
+#. data_add_files
+msgid "Add files"
+msgstr "Ajouter des fichiers"
 
 #. download_maps
 msgid "Download maps"

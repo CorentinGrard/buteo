@@ -87,7 +87,6 @@ class RegionFilesTest {
         val de = RegionFiles.suggest(files, "de")
         assertEquals("DE-ASP-National-OpenAIP.txt", de.airspace?.name)
         assertEquals("DE-WPT-Airports-OpenAIP.cupx", de.waypoints?.name)
-        assertEquals(listOf("de", "fr", "nz"), RegionFiles.countries(files))
     }
 
     @Test

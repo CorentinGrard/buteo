@@ -79,6 +79,24 @@ class CountryGridTest {
         assertEquals(listOf("/x/b.xcm"), core.dataStatus().map.files)
     }
 
+    @Test
+    fun severalFilesAddedAndRemovedOneByOne() = runTest {
+        val core = FakeXcsoarCore(backgroundScope)
+        core.addDataFile(DataFile.WAYPOINTS, "/x/a.cup")
+        core.addDataFile(DataFile.WAYPOINTS, "/x/b.cup", "/y/a.cup", "/x/c.cup")
+        assertEquals(listOf("/x/b.cup", "/y/a.cup", "/x/c.cup"), core.dataStatus().waypoints.files)
+        core.removeDataFile(DataFile.WAYPOINTS, "/y/a.cup")
+        assertEquals(listOf("/x/b.cup", "/x/c.cup"), core.dataStatus().waypoints.files)
+        core.removeDataFile(DataFile.WAYPOINTS, "/x/b.cup")
+        core.removeDataFile(DataFile.WAYPOINTS, "/x/c.cup")
+        assertEquals(emptyList<String>(), core.dataStatus().waypoints.files)
+        // one file only: the last picked
+        core.addDataFile(DataFile.MAP, "/x/a.xcm", "/x/b.xcm")
+        assertEquals(listOf("/x/b.xcm"), core.dataStatus().map.files)
+        core.removeDataFile(DataFile.MAP, "/x/b.xcm")
+        assertEquals(emptyList<String>(), core.dataStatus().map.files)
+    }
+
     private val area = FlightArea.of(null, GeoPosition(44.5, 6.9))!!
     private fun asp(c: String) = RepositoryFile(
         "$c-ASP-National-OpenAIP.txt", "u", "airspace", c, updated = "2026-11-20", folder = "airspace",
@@ -151,6 +169,26 @@ class CountryGridTest {
         assertTrue(check.ok)
         assertTrue(check.missing.isEmpty())
         assertTrue(check.updates.isEmpty())
+    }
+
+    /** No route, no position: the airspace of the phone's country. */
+    private fun withoutArea(inUse: List<String>, hints: List<String>) =
+        PreflightCheck.of(null, PreflightData(
+            DataStatus(MapStatus(emptyList(), true),
+                       FileStatus(inUse.map { "/x/airspace/$it" }, 0),
+                       FileStatus(emptyList(), 0)),
+            null, repository, inUse.associateWith { "2026-11-20" }, null, null,
+            today = java.time.LocalDate.parse("2026-11-25"), grid = grid, hints = hints))
+            .checks.single { it.kind == DataKind.AIRSPACE }
+
+    @Test
+    fun withoutAPositionThePhonesCountry() {
+        // the first hint the repository has
+        assertEquals(listOf(italy), withoutArea(emptyList(), listOf("ch", "IT")).updates.map { it.name })
+        assertTrue(withoutArea(listOf(italy), listOf("it")).updates.isEmpty())
+        // nothing beside the pilot's own file
+        assertTrue(withoutArea(listOf("mine.txt"), listOf("it")).updates.isEmpty())
+        assertTrue(withoutArea(emptyList(), listOf("ch")).updates.isEmpty())
     }
 
     @Test

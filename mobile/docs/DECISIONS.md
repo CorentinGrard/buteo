@@ -1290,12 +1290,13 @@ touches, without a question.  Replaces D41's one country.
   the area comes again after 7 days: XCSoar's index stood at 2 November on 2
   December while OpenAIP wrote its files daily, so that new data was called
   30 days old and no update was ever found.
-- Never loaded in flight.  On mobile data under "Always", what is missing
-  comes; newer copies wait for Wi-Fi.
+- Never loaded in flight.  On mobile data, whatever the map's setting, what
+  is missing comes; newer copies wait for Wi-Fi.
 - Waypoints: the country's XCSoar file, else OpenAIP's airports; not the
   navaids, model fields or hang gliding sites.
-- The first start lists the files of the phone's position, without a country
-  to choose; the list of countries is for a phone without a position.
+- No step of the first start asks for them (2026-12-05): they come by the
+  check.  Without a route or a position, the phone's country's (its mobile
+  network, its SIM, its language) when no file of the kind is in use.
 - Licence read (2026-12-02): CC BY-NC 4.0, the credit is in the menu.  Buteo
   is free; anything sold would need OpenAIP's agreement.
 
