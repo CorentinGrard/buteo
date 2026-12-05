@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -96,7 +97,8 @@ class PilotViewModel(private val core: XcsoarCore) : ViewModel() {
             stateFlow.value = PilotState(
                 loaded = true, pilot = crew?.pilot.orEmpty(), weGlideEnabled = weGlide.enabled,
                 pilotId = weGlide.pilotId.takeIf { it > 0 }?.toString().orEmpty(),
-                birthdate = weGlide.birthdate, signedIn = weGlide.signedIn)
+                birthdate = weGlide.birthdate, signedIn = weGlide.signedIn,
+                signIn = stateFlow.value.signIn, signInStarting = stateFlow.value.signInStarting)
         }
     }
 
@@ -157,6 +159,7 @@ class PilotViewModel(private val core: XcsoarCore) : ViewModel() {
     }
 
     fun cancelSignIn() {
+        if (signInJob?.isActive != true) return
         signInJob?.cancel()
         core.cancelWeGlideSignIn()
         stateFlow.update { it.copy(signIn = null, signInStarting = false) }
@@ -173,9 +176,7 @@ class PilotViewModel(private val core: XcsoarCore) : ViewModel() {
         }
     }
 
-    override fun onCleared() {
-        if (signInJob?.isActive == true) core.cancelWeGlideSignIn()
-    }
+    override fun onCleared() = cancelSignIn()
 
     fun setPilot(value: String) = stateFlow.update { it.copy(pilot = value, saved = false) }
 
@@ -207,6 +208,8 @@ class PilotViewModel(private val core: XcsoarCore) : ViewModel() {
 fun PilotScreen(viewModel: PilotViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.load() }
+    // the view model outlives the page: no sign-in waiting unseen
+    DisposableEffect(viewModel) { onDispose(viewModel::cancelSignIn) }
     BackHandler(onBack = onBack)
     val uri = LocalUriHandler.current
     PilotContent(state, viewModel::setPilot, viewModel::setWeGlideEnabled,
