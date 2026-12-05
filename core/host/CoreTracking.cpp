@@ -72,7 +72,6 @@ CoreTracking::Describe() noexcept
     }},
     {"livetrack24", {
       {"enabled", lt.enabled},
-      {"server", lt.server.c_str()},
       {"username", lt.username.c_str()},
       {"password", lt.password.c_str()},
       {"interval", lt.interval},
@@ -168,10 +167,10 @@ Apply(const boost::json::object &o, SkyLinesTracking::Settings &s) noexcept
 static bool
 Apply(const boost::json::object &o, LiveTrack24::Settings &s) noexcept
 {
-  if (!Get(o, "enabled", s.enabled) || !Get(o, "server", s.server) ||
+  if (!Get(o, "enabled", s.enabled) ||
       !Get(o, "username", s.username) || !Get(o, "password", s.password) ||
       !GetInterval(o, s.interval) ||
-      !Get(o, "vehicle_name", s.vehicle_name) || s.server.empty())
+      !Get(o, "vehicle_name", s.vehicle_name))
     return false;
 
   if (const auto *v = o.if_contains("vehicle_type")) {
@@ -225,7 +224,6 @@ Save(const TrackingSettings &settings) noexcept
 
   const auto &lt = settings.livetrack24;
   Profile::Set(ProfileKeys::LiveTrack24Enabled, lt.enabled);
-  Profile::Set(ProfileKeys::LiveTrack24Server, lt.server.c_str());
   Profile::Set(ProfileKeys::LiveTrack24Username, lt.username.c_str());
   Profile::Set(ProfileKeys::LiveTrack24Password, lt.password.c_str());
   Profile::Set(ProfileKeys::LiveTrack24TrackingInterval, lt.interval);

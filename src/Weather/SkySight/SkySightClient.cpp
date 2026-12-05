@@ -70,17 +70,8 @@ MigrateCacheFiles(Path source_path, Path destination_path) noexcept
     return;
   }
 
-  struct EmptyVisitor final : Directory::DirEntryVisitor {
-    bool empty = true;
-
-    void Visit(Path, Path, bool) noexcept override {
-      empty = false;
-    }
-  } empty_visitor;
-
-  Directory::VisitDirectoriesAndFiles(source_path, empty_visitor);
-  if (empty_visitor.empty)
-    (void)Directory::Remove(source_path);
+  // anything left behind, hidden files included, keeps the directory
+  (void)Directory::RemoveEmpty(source_path);
 }
 
 [[nodiscard]] static bool
@@ -170,7 +161,7 @@ AppendUniqueLiveTile(std::vector<DisplayLiveTile> &items,
 {
   if (std::none_of(items.begin(), items.end(),
                    [&candidate](const auto &item) {
-                     return SkySight::IsSameTile(item.tile, candidate.tile) &&
+                     return item.tile == candidate.tile &&
                        item.path == candidate.path;
                    }))
     items.push_back(candidate);
@@ -233,7 +224,7 @@ IsSameTileSequence(const std::vector<GeoBitmap::TileData> &a,
                    const std::vector<GeoBitmap::TileData> &b) noexcept
 {
   return a.size() == b.size() &&
-    std::equal(a.begin(), a.end(), b.begin(), SkySight::IsSameTile);
+    std::equal(a.begin(), a.end(), b.begin());
 }
 
 [[nodiscard]] constexpr bool

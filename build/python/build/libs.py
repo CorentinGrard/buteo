@@ -330,8 +330,8 @@ freetype = MesonProject(
 
 cares = github_tarball(
     CmakeProject,
-    "c-ares/c-ares", "v1.34.8",
-    "c222b6d681096f9444d2c4863d2c1174019e27cacca0a4a5c114d36dd7d7bf78",
+    "c-ares/c-ares", "v1.34.9",
+    "9364b70a12eb59a06830fb488d9357f90100dff0d98b23ea3593a183d43e6f2f",
     "lib/libcares.a",
     [
         "-DCARES_STATIC=ON",
@@ -465,8 +465,8 @@ libjpeg = github_tarball(
 
 libusb = github_tarball(
     AutotoolsProject,
-    "libusb/libusb", "v1.0.21",
-    "7dce9cce9a81194b7065ee912bcd55eeffebab694ea403ffb91b67db66b1824b",
+    "libusb/libusb", "v1.0.30",
+    "fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf",
     "lib/libusb-1.0.a",
     [
         "--disable-shared",

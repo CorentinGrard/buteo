@@ -7,7 +7,9 @@
  * map and NOTAMs, which the backend timer and the merge thread feed.
  * The weather downloads (RASP, xctherm, EDL, OPERA radar, EUMETView
  * satellite) are left out: their glue reaches dialogs and the main
- * window.
+ * window.  So are WeGlide's Copilot tiles and its declared task at
+ * startup (never created): both need upstream's device sign-in,
+ * which Buteo does not offer (DECISIONS D48).
  */
 
 #include "NetComponents.hpp"
@@ -16,6 +18,8 @@
 #include "NOTAM/NOTAMGlue.hpp"
 #include "Weather/Rasp/DownloadGlue.hpp"
 #include "Weather/xctherm/XCThermDownloadGlue.hpp"
+#include "Weather/WeGlide/PageOverlay.hpp"
+#include "Weather/WeGlide/DeclaredStartup.hpp"
 #ifdef HAVE_EDL
 #include "Weather/EDL/DownloadGlue.hpp"
 #endif
@@ -55,6 +59,11 @@ RaspDownloadGlue::~RaspDownloadGlue() noexcept
 
 void
 XCThermDownloadGlue::BeginShutdown() noexcept
+{
+}
+
+void
+WeGlideDownloadGlue::BeginShutdown() noexcept
 {
 }
 

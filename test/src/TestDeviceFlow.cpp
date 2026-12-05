@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 
+#include "net/client/WeGlide/Account.hpp"
+#include "net/client/WeGlide/Auth.hpp"
 #include "net/client/auth/DeviceFlow.hpp"
 #include "TestUtil.hpp"
 
@@ -148,13 +150,54 @@ TestForms()
   ok1(refresh == refresh_expected);
 }
 
+static void
+TestAccountSavePolicy()
+{
+  using WeGlide::AccessTokenUsableAt;
+  using WeGlide::AccountToken;
+  using WeGlide::RefreshOutcome;
+  using WeGlide::ShouldSaveRefreshedAccount;
+
+  ok1(!ShouldSaveRefreshedAccount(RefreshOutcome::UNCHANGED, "r1", "r1"));
+  ok1(ShouldSaveRefreshedAccount(RefreshOutcome::UPDATED, "r1", "r1"));
+  ok1(!ShouldSaveRefreshedAccount(RefreshOutcome::UPDATED, "r2", "r1"));
+  ok1(ShouldSaveRefreshedAccount(RefreshOutcome::FAILED, "r1", "r1"));
+  ok1(!ShouldSaveRefreshedAccount(RefreshOutcome::FAILED, "r2", "r1"));
+  ok1(ShouldSaveRefreshedAccount(RefreshOutcome::UNCHANGED, "r1", "r1",
+                                true));
+  ok1(!ShouldSaveRefreshedAccount(RefreshOutcome::UNCHANGED, "r2", "r1",
+                                 true));
+  ok1(WeGlide::RequestUserId(5, 9) == 5u);
+  ok1(WeGlide::RequestUserId(0, 9) == 9u);
+  ok1(WeGlide::RequestUserId(0, 0) == 0u);
+
+  AccountToken account;
+  ok1(!AccessTokenUsableAt(account, 100));
+  account.access_token = "access";
+  ok1(AccessTokenUsableAt(account, 100));
+  account.access_expires_at = 100;
+  ok1(!AccessTokenUsableAt(account, 100));
+  ok1(AccessTokenUsableAt(account, 99));
+
+  using WeGlide::HasLoginAt;
+  account = {};
+  ok1(!HasLoginAt(account, 100));
+  account.access_token = "access";
+  ok1(HasLoginAt(account, 100));
+  account.access_expires_at = 100;
+  ok1(!HasLoginAt(account, 100));
+  account.refresh_token = "refresh";
+  ok1(HasLoginAt(account, 100));
+}
+
 int
 main()
 {
-  plan_tests(25 + 9 + 19 + 3);
+  plan_tests(25 + 9 + 19 + 3 + 18);
   TestAuthorizeAndPoll();
   TestDeniedAndExpired();
   TestRefresh();
   TestForms();
+  TestAccountSavePolicy();
   return exit_status();
 }

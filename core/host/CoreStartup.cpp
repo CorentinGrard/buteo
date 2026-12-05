@@ -20,6 +20,7 @@
 #include "Profile/Profile.hpp"
 #include "Profile/Current.hpp"
 #include "Profile/Settings.hpp"
+#include "Profile/TrackingProfile.hpp"
 #include "DataLayoutMigration.hpp"
 #include "LocalPath.hpp"
 #include "DataFilePath.hpp"
@@ -102,6 +103,10 @@ LoadProfile() noexcept
     Profile::SetFiles(nullptr);
 
   Profile::Load();
+#ifdef HAVE_TRACKING
+  /* LiveTrack24's API v2 needs one, as upstream's Startup() */
+  Profile::InitLiveTrack24DeviceID(Profile::map);
+#endif
   Profile::Use(Profile::map);
 
   Units::SetConfig(CommonInterface::GetUISettings().format.units);

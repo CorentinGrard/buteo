@@ -34,7 +34,6 @@ import org.xcsoar.mobile.ui.SettingsGroup
 import org.xcsoar.mobile.ui.SwitchRow
 import org.xcsoar.mobile.ui.UiText
 import org.xcsoar.mobile.ui.flight.Caption
-import org.xcsoar.mobile.ui.flight.Segmented
 import org.xcsoar.mobile.ui.flight.Stepper
 import org.xcsoar.mobile.ui.text
 import org.xcsoar.mobile.ui.theme.XcsTheme
@@ -182,14 +181,6 @@ fun TrackingContent(
             }
         }
         if (s.livetrack24.enabled) {
-            val servers = TrackingSettings.SERVERS
-            Segmented(listOf("LiveTrack24", stringResource(R.string.track_test), "DHV"),
-                      selected = servers.indexOf(s.livetrack24.server),
-                      onSelect = { i ->
-                          onChange { it.copy(livetrack24 = it.livetrack24.copy(server = servers[i])) }
-                      },
-                      modifier = Modifier.fillMaxWidth())
-            Explanation(stringResource(R.string.track_server, s.livetrack24.server))
             InputField(s.livetrack24.username,
                        { v -> onChange { it.copy(livetrack24 = it.livetrack24.copy(username = v)) } },
                        stringResource(R.string.track_username))

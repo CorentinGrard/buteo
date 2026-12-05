@@ -126,8 +126,11 @@ static void
 SessionProcessTimer() noexcept
 {
   /* a replay flies too, but is no flight to take up again: its QNH
-     and ballast would be restored for the next real one */
-  if (!Session::IsReady() || CommonInterface::Basic().gps.replay)
+     and ballast would be restored for the next real one.  Simulator
+     must not rewrite the saved flight either.  The next Fly start
+     still asks, and still has the Goto from before. */
+  if (!Session::IsReady() || CommonInterface::Basic().gps.replay ||
+      is_simulator())
     return;
 
   const auto &settings = CommonInterface::GetComputerSettings();
@@ -244,7 +247,17 @@ BackendDeviceTimer() noexcept
   if (net_components != nullptr) {
 #ifdef HAVE_TRACKING
     if (net_components->tracking) {
-      net_components->tracking->SetSettings(CommonInterface::GetComputerSettings().tracking);
+      const ComputerSettings &computer = CommonInterface::GetComputerSettings();
+      TrackingSettings tracking = computer.tracking;
+      if (tracking.livetrack24.vehicle_name.empty())
+        /* when the pilot has not named the vehicle, LiveTrack24
+           shows the registration, or else the glider type */
+        tracking.livetrack24.vehicle_name =
+          computer.plane.registration.empty()
+          ? computer.plane.type.c_str()
+          : computer.plane.registration.c_str();
+
+      net_components->tracking->SetSettings(tracking);
       net_components->tracking->OnTimer(CommonInterface::Basic(), CommonInterface::Calculated());
     }
 #endif

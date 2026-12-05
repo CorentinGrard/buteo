@@ -637,7 +637,8 @@ try {
     aircraft_position = PixelRect{size}.GetCenter();
 
   if (graphics == nullptr) {
-    Display::ProvideDPI(dpi, dpi);
+    /* type at the same DPI as the rest (0, 0) */
+    Display::ProvideDPI(dpi, dpi, 0, 0);
     graphics = new Graphics(size);
   }
 

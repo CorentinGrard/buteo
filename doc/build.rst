@@ -173,6 +173,40 @@ You may specify one of the following targets with ``TARGET=x``:
 ``OPT``    alias for UNIX with optimisation and no debugging
 ========== =================================================
 
+Building a Linux AppImage
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Build on a native x86_64, aarch64 or armhf Linux host. For example, on Debian 13::
+
+  sudo bash ide/provisioning/install-debian-packages.sh UPDATE BASE LINUX
+  sudo apt-get install curl desktop-file-utils libx11-dev
+  make -j"$(nproc)" TARGET=UNIX appimage
+
+The target defaults to an optimized X11 and OpenGL ES desktop build
+and writes ``output/appimage/XCSoar-<version>-<arch>.AppImage``. Pass
+normal Make options such as ``V=2`` or ``USE_CCACHE=y`` on the
+command line. When changing compiler options, use a fresh
+``TARGET_DIR`` to avoid reusing objects built with different settings.
+Packaging verifies the checksums of the downloaded tool and runtime
+and can run without FUSE.
+
+The image needs at least the C library of the build host, so build
+on the oldest distribution it should support. The OBS ``AppImage``
+repository builds on Debian 13 for x86_64, aarch64 and armv7l. Its
+project configuration sets the Debian build profile ``appimage``
+(``%deb_build_profiles``), and ``debian/rules`` then packages the
+binary of the Debian build. OBS fetches the packaging tools as assets
+of ``xcsoar.spec``, then signs and publishes the AppImages. Locally,
+the same build is ``dpkg-buildpackage -b -Pappimage``.
+
+OBS embeds its signature but not its public key. As
+``appimagetool --sign`` does, the packaging embeds the key from
+``unix/appimage-signing-key.asc`` (the armored block of
+``osc signkey home:xcsoar``) in each image OBS signs. Local builds stay
+unsigned. When the OBS project key changes, update that file and the
+fingerprint in the user manual; extending its expiry keeps the
+fingerprint.
+
 Experimental Wayland build
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -374,7 +408,7 @@ Optional environment variables::
   SIM_DEVICE_NAME="iPhone 16"      # Optional: require this model; else any iPhone
   SIM_TESTS_MODE=all               # Default mode: run all test_* / Test* binaries
   SIM_TESTS_MODE=smoke             # Run only smoke subset from SIM_SMOKE_TESTS
-  SIM_SMOKE_TESTS="TestCRC8 ..."  # Override smoke test selection
+  SIM_SMOKE_TESTS="TestCRC ..."   # Override smoke test selection
   SIM_SKIP_TESTS="TestWrapText"    # Space-separated tests to skip in simulator
 
 To compile for iOS / ARMv7, run::
@@ -869,7 +903,8 @@ Flight harness
 The program lists are ``TESTFAST`` and ``TESTSLOW`` in
 :file:`build/test.mk`. ``build-harness`` only compiles them, and
 ``everything`` includes that compile. Continuous integration runs
-``make check``, not these two targets.
+``make check``; the UNIX release build for version tags also runs
+``testslow``.
 
 .. code-block:: bash
 
@@ -877,7 +912,7 @@ The program lists are ``TESTFAST`` and ``TESTSLOW`` in
    make -j$(nproc) TARGET=UNIX testslow
 
 ``testfast`` finishes in a few seconds. ``testslow`` flies simulated
-tasks and takes a few minutes. ``test_replay_olc`` replays
+tasks and takes about half a minute. ``test_replay_olc`` replays
 :file:`test/data/0asljd01.igc`. Android builds omit that replay because
 it needs Java.
 
@@ -890,9 +925,8 @@ run one program::
 ``-v`` needs an argument, so use ``-v 1``. An unknown option aborts the
 program.
 
-Four ``testfast`` programs are already part of ``make check``:
-``test_fixed``, ``TestWaypoints``, ``test_pressure`` and ``test_task``.
-The other harness programs are not.
+All ``testfast`` programs are part of ``make check`` as well; the
+``testslow`` programs are not.
 
 The flight programs share :file:`test/src/harness_flight.cpp`. An
 autopilot flies a constructed task through the task engine. Wind is one
@@ -905,7 +939,6 @@ time. The random seed is fixed at startup, so a run repeats.
 
 * ``test_fixed``, ``TestWaypoints``, ``test_pressure``, ``test_task``
   — fixed-point maths, waypoints, pressure, and task construction.
-  These four also run under ``make check``.
 * ``test_mc`` — writes MacCready polar samples under
   ``output/results/``. It does not compare them with an expected value.
 * ``test_modes`` — abort, goto, and an empty task.

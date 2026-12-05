@@ -200,8 +200,10 @@ endif
 
 ifeq ($(HAVE_HTTP),y)
 DIALOG_SOURCES += \
+	$(SRC)/Dialogs/Settings/DeviceSignIn.cpp \
 	$(SRC)/Dialogs/Settings/SoaringScoringDeviceSignIn.cpp \
 	$(SRC)/net/client/SoaringScoring/Account.cpp \
+	$(SRC)/Dialogs/Settings/WeGlideDeviceSignIn.cpp \
 	$(SRC)/Dialogs/Weather/XCThermDialog.cpp \
 	$(SRC)/Dialogs/Weather/WeatherCredentialGateWidget.cpp \
 	$(SRC)/Dialogs/Weather/MosmixTemperature.cpp \
@@ -539,6 +541,7 @@ XCSOAR_SOURCES := \
 	$(SRC)/Version.cpp \
 	$(SRC)/system/StandardVersion.cpp \
 	$(SRC)/Audio/Sound.cpp \
+	$(SRC)/Audio/SpokenVerticalSpeed.cpp \
 	$(SRC)/Compatibility/fmode.c \
 	$(SRC)/Profile/Profile.cpp \
 	$(SRC)/Profile/Screen.cpp \
@@ -603,6 +606,7 @@ XCSOAR_SOURCES := \
 	$(SRC)/ApplyExternalSettings.cpp \
 	$(SRC)/ApplyVegaSwitches.cpp \
 	$(SRC)/MainWindow.cpp \
+	$(SRC)/DeviceFile.cpp \
 	$(SRC)/Startup.cpp \
 	$(SRC)/Components.cpp \
 	$(SRC)/BackendComponents.cpp \
@@ -632,6 +636,7 @@ XCSOAR_SOURCES := \
 	$(SRC)/Monitor/TaskAdvanceMonitor.cpp \
 	$(SRC)/Monitor/MatTaskMonitor.cpp \
 	$(SRC)/Monitor/TrafficMonitor.cpp \
+	$(SRC)/Monitor/ClimbRateMonitor.cpp \
 	$(SRC)/Monitor/AllMonitors.cpp \
 	\
 	$(SRC)/Hardware/PowerGlobal.cpp \
@@ -664,6 +669,7 @@ ifeq ($(OPENGL),y)
 ifeq ($(HAVE_HTTP),y)
 XCSOAR_SOURCES += \
 	$(SRC)/Dialogs/Weather/MapOverlayWidget.cpp \
+	$(SRC)/Dialogs/Weather/WeGlideDialog.cpp \
 	$(SRC)/Dialogs/Weather/EdlSettingsWidget.cpp \
 	$(SRC)/Weather/OPERA/Radar.cpp \
 	$(SRC)/Weather/OPERA/RadarData.cpp \
@@ -671,7 +677,9 @@ XCSOAR_SOURCES += \
 	$(SRC)/Weather/EUMETView/Satellite.cpp \
 	$(SRC)/Weather/EUMETView/SatelliteData.cpp \
 	$(SRC)/Weather/EUMETView/Enhance.cpp \
-	$(SRC)/Weather/EUMETView/SatellitePageOverlay.cpp
+	$(SRC)/Weather/EUMETView/SatellitePageOverlay.cpp \
+	$(SRC)/Weather/WeGlide/PageOverlay.cpp \
+	$(SRC)/Weather/MapOverlay/WeGlideControlsModel.cpp
 endif
 endif
 
@@ -779,6 +787,8 @@ endif
 
 ifeq ($(HAVE_HTTP),y)
 XCSOAR_SOURCES += \
+	$(SRC)/net/client/WeGlide/Account.cpp \
+	$(SRC)/Weather/WeGlide/DeclaredStartup.cpp \
 	$(SRC)/Dialogs/DownloadFileModal.cpp \
 	$(SRC)/Dialogs/DownloadFilePicker.cpp \
 	$(SRC)/Dialogs/DownloadFilter.cpp \
@@ -818,6 +828,8 @@ XCSOAR_SOURCES += \
 
 XCSOAR_SOURCES += \
 	$(SRC)/Tracking/LiveTrack24/SessionID.cpp \
+	$(SRC)/Tracking/LiveTrack24/AppKey.cpp \
+	$(SRC)/Tracking/LiveTrack24/Protocol.cpp \
 	$(SRC)/Tracking/LiveTrack24/Glue.cpp \
 	$(SRC)/Tracking/LiveTrack24/Client.cpp
 

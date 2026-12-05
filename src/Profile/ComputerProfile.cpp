@@ -9,6 +9,7 @@
 #include "Keys.hpp"
 #include "ContestProfile.hpp"
 #include "Map.hpp"
+#include "ProfileMap.hpp"
 #include "Computer/Settings.hpp"
 
 namespace Profile {
@@ -72,6 +73,12 @@ Profile::Load(const ProfileMap &map, WeGlideSettings &settings)
 {
   map.Get(ProfileKeys::WeGlideEnabled, settings.enabled);
   map.Get(ProfileKeys::WeGlideAutomaticUpload, settings.automatic_upload);
+  map.Get(ProfileKeys::WeGlideDownloadDeclared,
+          settings.download_declared);
+  map.Get(ProfileKeys::WeGlideDeclareLogger, settings.declare_logger);
+
+  /* Buteo keeps the typed pilot id and birthdate: it has no device
+     sign-in, and the upload takes them without a token (D48) */
   map.Get(ProfileKeys::WeGlidePilotID, settings.pilot_id);
 
   const char *date = map.Get(ProfileKeys::WeGlidePilotBirthDate);

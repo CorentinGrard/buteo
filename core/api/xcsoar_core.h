@@ -1294,8 +1294,8 @@ xcs_profile_delete(xcs_core *core, const char *path, const char *password);
  *
  *   {"skylines": {"enabled": false, "roaming": true, "interval": 5,
  *                 "traffic": false, "near_traffic": false, "key": "0"},
- *    "livetrack24": {"enabled": false, "server": "www.livetrack24.com",
- *                    "username": "", "password": "", "interval": 60,
+ *    "livetrack24": {"enabled": false, "username": "", "password": "",
+ *                    "interval": 60,
  *                    "vehicle_type": 0, "vehicle_name": ""},
  *    "cloud": {"enabled": null, "show_traffic": true,
  *              "show_thermals": true, "roaming": true}}

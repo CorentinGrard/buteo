@@ -1040,11 +1040,11 @@ TestTracking(xcs_core *core)
 
   ok1(xcs_tracking_set(core, "{\"skylines\":{\"interval\":10,"
                        "\"key\":\"abcdef0123\"},"
-                       "\"livetrack24\":{\"server\":\"livexc.dhv.de\","
-                       "\"username\":\"pilot\",\"vehicle_type\":1}}") == XCS_OK);
+                       "\"livetrack24\":{\"username\":\"pilot\","
+                       "\"vehicle_type\":1}}") == XCS_OK);
   ok1(Contains(tracking(), "\"interval\":10,") &&
       Contains(tracking(), "\"key\":\"ABCDEF0123\"") &&
-      Contains(tracking(), "\"server\":\"livexc.dhv.de\",\"username\":\"pilot\"") &&
+      Contains(tracking(), "\"username\":\"pilot\"") &&
       Contains(tracking(), "\"vehicle_type\":1"));
 
   /* one value: the others stay */

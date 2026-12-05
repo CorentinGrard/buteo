@@ -149,7 +149,7 @@ GlueMapWindow::DrawGesture(Canvas &canvas) const noexcept
   const PixelRect rc = GetHudRect();
 
   TextInBoxMode mode;
-  mode.shape = LabelShape::ROUNDED;
+  mode.shape = LabelShape::OUTLINED;
   mode.align = TextInBoxMode::Alignment::CENTER;
   mode.move_in_view = true;
 
@@ -405,17 +405,59 @@ AddLabel(MapLabelList &list, const char *text,
     assert(false);
 }
 
+static unsigned
+ContourSpacingMeters(const MapWindowProjection &projection,
+                     const MapSettings &settings,
+                     const BackgroundRenderer &background) noexcept
+{
+  const auto &terrain = settings.terrain;
+  if (projection.IsValid() &&
+      terrain.enable && terrain.contours != Contours::OFF &&
+      background.AreContoursVisible())
+    return background.GetContourSpacing();
+  return 0;
+}
+
+/**
+ * Simulator or replay text for the lower left. The speed text lives
+ * in @p text. False when neither is active.
+ */
+static bool
+FormatSimulatorLabel(StaticString<32> &text, MapLabel &label,
+                     const NMEAInfo &basic,
+                     const MapLook &map_look) noexcept
+{
+  if (basic.gps.replay) {
+    if (backend_components != nullptr &&
+        backend_components->replay != nullptr)
+      text.Format("%s %.0fx", _("Replay"),
+                  backend_components->replay->GetTimeScale());
+    else
+      text = _("Replay");
+    label = {text.c_str(), &map_look.replay_icon, COLOR_WHITE};
+    return true;
+  }
+
+  if (!basic.gps.simulator)
+    return false;
+
+  label = {_("Sim"), &map_look.simulator_icon, COLOR_WHITE};
+  return true;
+}
+
 static void
 DrawMapLabels(Canvas &canvas, const Font &font,
              const MapHudLayout &layout,
-             const MapLabelList &list) noexcept
+             const MapLabelList &list,
+             bool outlined) noexcept
 {
   const PixelRect &area = layout.bottom;
   int bottom = area.bottom - int(layout.scale_title_clearance);
   const int gap = int(Layout::GetTextPadding());
 
   for (const MapLabel &item : list)
-    bottom = DrawMapLabel(canvas, font, area.left, bottom, item).top - gap;
+    bottom = DrawMapLabel(canvas, font, area.left, bottom, item,
+                          outlined).top - gap;
 }
 
 void
@@ -425,7 +467,8 @@ GlueMapWindow::DrawWarnings(Canvas &canvas,
 {
   MapLabelList list;
   /* the replay line must outlive DrawMapLabels() */
-  StaticString<32> mode;
+  StaticString<32> mode_text;
+  MapLabel mode_label;
   const NMEAInfo &basic = Basic();
 
   /* first entry is the bottom: error, then warning, then condition */
@@ -462,18 +505,23 @@ GlueMapWindow::DrawWarnings(Canvas &canvas,
     AddLabel(list, _("Battery low"), &look.battery_icon,
             COLOR_AIRSPACE_WARNING_NEAR);
 
-  if (basic.gps.replay) {
-    if (backend_components != nullptr &&
-        backend_components->replay != nullptr)
-      mode.Format(_("REPLAY %.0fx "),
-                  backend_components->replay->GetTimeScale());
-    else
-      mode = _("REPLAY ");
-    AddLabel(list, mode.c_str(), &look.replay_icon, COLOR_WHITE);
-  } else if (basic.gps.simulator)
-    AddLabel(list, _("Simulator"), &look.simulator_icon, COLOR_WHITE);
+  if (FormatSimulatorLabel(mode_text, mode_label, basic, look)) {
+    const MapLabel auto_zoom{
+      C_("Status", "Auto"),
+      &look.overlay.auto_zoom_icon,
+    };
+    const bool on_scale_row = MapScaleHasRoom(
+      canvas, render_projection, layout.scale, look.overlay,
+      ContourSpacingMeters(render_projection, GetMapSettings(),
+                           background),
+      GetMapSettings().auto_zoom_enabled ? &auto_zoom : nullptr,
+      mode_label);
+    /* the scale row drew it when it fits */
+    if (!on_scale_row)
+      AddLabel(list, mode_label.text, mode_label.icon, mode_label.fill);
+  }
 
-  DrawMapLabels(canvas, *look.overlay.overlay_font, layout, list);
+  DrawMapLabels(canvas, *look.overlay.overlay_font, layout, list, true);
 }
 
 void
@@ -499,8 +547,9 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
 
   offset += int(bmp->GetSize().width);
 
+  const int right = area.right - int(bottom_right_margin);
   bmp->Draw(canvas,
-            PixelPoint(area.right - offset,
+            PixelPoint(right - offset,
                        area.bottom - int(bmp->GetSize().height)));
 
   // draw flarm status
@@ -532,7 +581,7 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
   offset += int(bmp->GetSize().width) + gap;
 
   bmp->Draw(canvas,
-            PixelPoint(area.right - offset,
+            PixelPoint(right - offset,
                        area.bottom - int(bmp->GetSize().height)));
 }
 
@@ -621,14 +670,24 @@ GlueMapWindow::SetTopRightMargin(unsigned margin) noexcept
   QuickRedraw();
 }
 
+void
+GlueMapWindow::SetBottomRightMargin(unsigned margin) noexcept
+{
+  if (margin == bottom_right_margin)
+    return;
+
+  bottom_right_margin = margin;
+  QuickRedraw();
+}
+
 MapHudLayout
 GlueMapWindow::GetHudLayout(PixelRect hud_rc) const noexcept
 {
-  return MapHudLayout::Build(hud_rc,
-                             top_right_margin,
-                             bottom_margin,
-                             CompassRenderer::GetSlotHeight(),
-                             GetMapScaleAndTitleClearance(*look.overlay.overlay_font));
+  return MapHudLayout::Build(
+    hud_rc, top_right_margin, bottom_margin,
+    CompassRenderer::GetSlotHeight(),
+    GetMapScaleAndTitleClearance(*look.overlay.overlay_font),
+    bottom_right_margin);
 }
 
 void
@@ -656,23 +715,24 @@ void
 GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
                             const MapWindowProjection &projection) const noexcept
 {
-  const PixelRect &scale_pos = layout.bottom;
-
-  unsigned contour_spacing_m = 0;
-  const auto &terrain = GetMapSettings().terrain;
-  if (projection.IsValid() &&
-      terrain.enable && terrain.contours != Contours::OFF &&
-      background.AreContoursVisible())
-    contour_spacing_m = background.GetContourSpacing();
+  const PixelRect &scale_pos = layout.scale;
+  const unsigned contour_spacing_m =
+    ContourSpacingMeters(projection, GetMapSettings(), background);
 
   const Font &font = *look.overlay.overlay_font;
   const MapLabel auto_zoom{
     C_("Status", "Auto"),
     &look.overlay.auto_zoom_icon,
   };
+  StaticString<32> mode_text;
+  MapLabel mode_label;
+  const MapLabel *mode = nullptr;
+  if (FormatSimulatorLabel(mode_text, mode_label, Basic(), look))
+    mode = &mode_label;
   RenderMapScale(canvas, projection, scale_pos, look.overlay,
                  contour_spacing_m,
-                 GetMapSettings().auto_zoom_enabled ? &auto_zoom : nullptr);
+                 GetMapSettings().auto_zoom_enabled ? &auto_zoom : nullptr,
+                 true, mode);
 
   if (!projection.IsValid())
     return;
@@ -711,7 +771,8 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const MapHudLayout &layout,
   const int height = int(GetMapScaleBandHeight(font));
   const int gap = int(Layout::GetTextPadding());
   const int bottom = scale_pos.bottom - height - 1 - gap;
-  DrawMapLabelRow(canvas, font, scale_pos.left, bottom, titles);
+  DrawMapLabelRow(canvas, font, scale_pos.left, bottom, titles, true,
+                  scale_pos.right);
 }
 
 void
@@ -761,7 +822,13 @@ GlueMapWindow::RenderTrail(Canvas &canvas,
     InCirclingMode() &&
     render_projection.GetMapScale() <= TRAIL_DRIFT_MAX_MAP_SCALE;
 
-  DrawTrail(canvas, aircraft_pos, min_time, enable_traildrift);
+  const auto fade = GetMapSettings().trail.fade;
+  /* on a dithered display a faded trail would lose its contrast */
+  const bool enable_fade = !IsDithered() &&
+    (fade == TrailSettings::Fade::ALWAYS ||
+     (fade == TrailSettings::Fade::CIRCLING && InCirclingMode()));
+
+  DrawTrail(canvas, aircraft_pos, min_time, enable_traildrift, enable_fade);
 }
 
 void

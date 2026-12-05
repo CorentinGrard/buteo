@@ -13,6 +13,7 @@
 #include "Profile/Profile.hpp"
 #include "Profile/Current.hpp"
 #include "Profile/Settings.hpp"
+#include "Profile/TrackingProfile.hpp"
 #include "Asset.hpp"
 #include "Hardware/CPU.hpp"
 #include "Simulator.hpp"
@@ -88,6 +89,7 @@
 #include "Waypoint/Factory.hpp"
 #include "Storage/StorageManager.hpp"
 #include "DataLayoutMigration.hpp"
+#include "DeviceFile.hpp"
 
 #include "Airspace/AirspaceWarningManager.hpp"
 #include "Airspace/Airspaces.hpp"
@@ -184,6 +186,9 @@ LoadProfile()
   }
 
   Profile::Load();
+#ifdef HAVE_TRACKING
+  Profile::InitLiveTrack24DeviceID(Profile::map);
+#endif
   Profile::Use(Profile::map);
 
   Units::SetConfig(CommonInterface::GetUISettings().format.units);
@@ -229,6 +234,14 @@ AfterStartup()
   const bool resumed = task_manager->Resume();
   // Return value intentionally unused; task will resume if available.
   (void)resumed;
+
+#ifdef HAVE_HTTP
+  if (net_components != nullptr &&
+      backend_components != nullptr &&
+      backend_components->protected_task_manager != nullptr)
+    net_components->StartWeGlideDeclaredTask(
+        backend_components->protected_task_manager->GetCommitSerial());
+#endif
 
 
   InfoBoxManager::SetDirty();
@@ -342,7 +355,7 @@ try {
 static void
 ConfirmSessionRestore() noexcept
 {
-  if (!Session::State().flying)
+  if (!Session::State().flying || is_simulator())
     return;
 
   /* No answer restores.  A crash restart should not wait on a tap. */
@@ -354,6 +367,24 @@ ConfirmSessionRestore() noexcept
 
   Session::DeclineRestore();
 }
+
+#ifdef HAVE_REPLAY_PATH
+void
+CommandLine::StartReplay() noexcept
+{
+  if (replay_path == nullptr || backend_components == nullptr ||
+      backend_components->replay == nullptr)
+    return;
+
+  try {
+    backend_components->replay->Start(Path(replay_path),
+      CommonInterface::GetSystemSettings().devices[0]);
+    backend_components->replay->SetTimeScale(replay_time_scale);
+  } catch (...) {
+    LogError(std::current_exception());
+  }
+}
+#endif
 
 /**
  * "Boots" up XCSoar
@@ -435,21 +466,38 @@ Startup(UI::Display &display)
   main_window->PublishSafeAreaInsets();
 #endif
 
-#ifdef SIMULATOR_AVAILABLE
-  // prompt for simulator if not set by command line argument "-simulator" or "-fly"
-  if (!sim_set_in_cmd_line_flag) {
-    SimulatorPromptResult result = dlgSimulatorPromptShowModal();
-    switch (result) {
-    case SPR_QUIT:
-      startup_cancelled_by_user = true;
-      return false;
+  /* load device.xcd before any profile; it is shared by all profiles */
+  DeviceFile::Load();
 
-    case SPR_FLY:
+#ifdef SIMULATOR_AVAILABLE
+  /* choose fly or simulator mode; the command line arguments
+     "-simulator" and "-fly" win over device.xcd, and the
+     prompt is shown only if neither has decided */
+  if (!sim_set_in_cmd_line_flag) {
+    switch (DeviceFile::GetStartupMode()) {
+    case DeviceFile::StartupMode::FLY:
       global_simulator_flag = false;
       break;
 
-    case SPR_SIMULATOR:
+    case DeviceFile::StartupMode::SIMULATOR:
       global_simulator_flag = true;
+      break;
+
+    case DeviceFile::StartupMode::ASK:
+      switch (dlgSimulatorPromptShowModal()) {
+      case SPR_QUIT:
+        startup_cancelled_by_user = true;
+        return false;
+
+      case SPR_FLY:
+        global_simulator_flag = false;
+        break;
+
+      case SPR_SIMULATOR:
+        global_simulator_flag = true;
+        break;
+      }
+
       break;
     }
   }
@@ -616,7 +664,11 @@ Startup(UI::Display &display)
   backend_components->protected_task_manager =
     std::make_unique<ProtectedTaskManager>(*task_manager, computer_settings.task);
   backend_components->protected_task_manager->SetGotoPersistedHandler(
-    Session::NoteGoto);
+    [](unsigned id, const GeoPoint &location, bool has_elevation,
+       double elevation, std::string_view name) noexcept {
+      if (!is_simulator())
+        Session::NoteGoto(id, location, has_elevation, elevation, name);
+    });
 
   // Read the terrain file
   main_window->LoadTerrain();
@@ -638,15 +690,8 @@ Startup(UI::Display &display)
                              backend_components->igc_logger.get(),
                              *backend_components->protected_task_manager);
 
-#ifdef HAVE_CMDLINE_REPLAY
-  if (CommandLine::replay_path != nullptr) {
-    try {
-      backend_components->replay->Start(Path(CommandLine::replay_path),
-        CommonInterface::GetSystemSettings().devices[0]);
-    } catch (...) {
-      LogError(std::current_exception());
-    }
-  }
+#ifdef HAVE_REPLAY_PATH
+  CommandLine::StartReplay();
 #endif
 
   // Show unified Quick Guide dialog (warranty + guide pages)

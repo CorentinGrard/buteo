@@ -1787,15 +1787,7 @@ msgid "Track on LiveTrack24"
 msgstr ""
 
 #. track_livetrack_detail
-msgid "Or a server using its protocol, like DHV's"
-msgstr ""
-
-#. track_test
-msgid "Test"
-msgstr ""
-
-#. track_server
-msgid "Server: %1$s"
+msgid "Your live track on livetrack24.com"
 msgstr ""
 
 #. track_at_most

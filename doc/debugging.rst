@@ -26,13 +26,32 @@ simulator mode from the command line::
   ./output/UNIX/bin/xcsoar -simulator
   ./output/UNIX/bin/xcsoar -fly -profile=test/data/issue-2661/trail-on.prf
 
-``-replay=PATH`` loads an IGC (or other supported log) at startup.
+``-replay=PATH`` loads an IGC (or other supported log) at startup and
+plays it at 6x. ``-replay-speed=N`` sets another rate (``1`` is real
+time, ``0`` pauses). The replay dialog can change the rate afterwards.
 ``-simulator`` skips the fly/sim prompt and opens simulator mode (manual
 position/speed control — useful for UI testing). ``-profile=FNAME`` loads
 a settings profile; ``-datapath=PATH`` selects an alternate data directory
 (for example a minimal tree under :file:`test/data/`).
 
 See ``./output/UNIX/bin/xcsoar --help`` for all desktop options.
+
+On Android the same choice is an intent extra, read when the native
+code starts. Stop XCSoar first; a process that is already running
+ignores it. The package name below is the one you installed
+(``org.xcsoar`` or ``org.xcsoar.foss``)::
+
+  adb shell am force-stop org.xcsoar.foss
+  adb shell am start -n org.xcsoar.foss/org.xcsoar.XCSoar \
+      --es org.xcsoar.startup simulator
+
+Use ``fly`` instead of ``simulator`` to skip the prompt in fly mode.
+Any other value leaves the prompt in place. The same extras are on
+the launcher icon: hold it and choose Fly or Simulator. That also
+applies only when XCSoar is not already running. Files opens the
+data directory in the system file manager. Opening an IGC file
+starts simulator mode and replays that flight at 6x; a running
+XCSoar replays the new file too.
 
 Replaying NMEA into a running XCSoar
 ------------------------------------

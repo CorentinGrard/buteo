@@ -95,6 +95,12 @@ struct DeviceFlow {
   void Clear() noexcept;
 };
 
+/** Poll spacing when the authorize response omits `interval`. */
+inline constexpr unsigned kDefaultPollIntervalSeconds = 5;
+
+/** Timeout for one authorize or token request. */
+inline constexpr long kHttpTimeoutSeconds = 30;
+
 /** One form field, `name=value`, with the value percent-encoded. */
 [[nodiscard]] std::string
 FormField(std::string_view name, std::string_view value);
@@ -111,5 +117,12 @@ DevicePollForm(std::string_view client_id, std::string_view device_code);
 /** `client_id`, `grant_type=refresh_token`, and `refresh_token`. */
 [[nodiscard]] std::string
 RefreshForm(std::string_view client_id, std::string_view refresh_token);
+
+/**
+ * Text from an error body: a string `error`, or `error.message`,
+ * or `error.code`. Empty when the body is not that shape.
+ */
+[[nodiscard]] std::string
+ErrorText(std::string_view json) noexcept;
 
 } // namespace Net::Client::Auth

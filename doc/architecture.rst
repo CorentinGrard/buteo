@@ -813,8 +813,13 @@ child of the main window on the map.
 
   Two extra margins sit inside the map HUD and are not part of the
   rectangle itself.  ``top_right_margin`` is the overlay-button
-  column; the north arrow and the pan readout move left by it, and
-  the margin goes to zero when those buttons are hidden.  ``bottom_margin``
+  column.  When the menu, QuickMenu and zoom are all shown, zoom
+  sits at the bottom of that column so the final glide bar stays
+  clear, and ``bottom_right_margin`` moves the flight mode icon
+  left by the same width.  The map scale row uses that width too.
+  The north arrow and the pan readout move
+  left by ``top_right_margin``, and both margins go to zero when
+  those buttons are hidden.  ``bottom_margin``
   is the portrait pan menu (and the InfoBox access dialogue).
 
   Edge chrome is laid out once in ``MapHudLayout`` (via
@@ -892,7 +897,15 @@ Murphy; NASA 9.3.3.4.7).  Do not invent a parallel gesture language.
    open the list.
    Escape on the map, with no
    dialogue, menu, or special page open, selects the first InfoBox.
-   Escape on a selected InfoBox returns to the map.  A long press,
+   Escape on a selected InfoBox returns to the map.  While the
+   airspace warning banner or a task question (task advance, MAT)
+   is shown, Escape on the map highlights its first button instead,
+   banner first, then the question, then back to the map; a special
+   page is restored before that.  On the clearance list, Escape
+   highlights Revoke when that button is shown.  The map keeps the
+   keyboard focus: ``InputEvents::processKey()`` offers the keys to
+   ``MainWindow::OverlayKeyPress()`` first, and Left, Right and Enter
+   pick a button.  A long press,
    and the arrange screen, are the same action.  E-paper skips hold
    animation
    (``HasEPaper()`` / ``IsSlowCPU()``).

@@ -65,8 +65,12 @@ Up (see left) zooms in, Down zooms out.\gesturespec{up}
 \end{quote}
 \end{enumerate}
 
+Each step multiplies the distance across the map by the same factor,
+about 1.4. A double step multiplies it by two. Zooming in continues
+past the usual cruise distance, down to about 100\,m across the map.
+
 The map scale is displayed in the lower left corner of the moving map
-display, as a translucent rounded label. The indicated distance is measured from
+display, as black text with a white outline. The indicated distance is measured from
 the left to the right border of the map display. When contour lines
 are drawn, their spacing is a label of the same kind beside the
 scale. Above the scale, each part of the page is its own label of
@@ -79,16 +83,21 @@ Compaq Aero Users. If you enable the Compaq Aero Game Keys (On the
 Q-menu) the centre two front buttons become the up/down keys.
 
 \subsection*{Circling Zoom}
-There is a facility to have two zoom settings; one when the glider is
-in circling mode, and one in the cruise or final mode.  This is the `\emph{Circling zoom}' 
-option in the \config{circlingzoom} configuration settings.  
-By default, the circling zoom is set to about 2.5 km - 5.0 km, depending on the
-display size. When the user zooms in or out, it affects the current
-mode's zoom setting only, so when leaving the mode the previous mode's
-zoom setting is used.  If `\emph{Circling Zoom}' is not enabled,
-there is only a single zoom level.
-This leads to different zoom levels being preserved to be managed manually, 
-independent of the following Auto Zoom settings.
+When \emph{Circling zoom} is on, the map scale follows the phase of
+flight. Entering a climb shows about four diameters of the turn being
+flown, plus the distance the wind carries that circle during one
+turn. The bank is whatever the turn is, not a fixed 30~degrees. Until
+a turn rate is known, the circle is minimum speed at 30~degrees.
+During the climb the scale stays put until the circle roughly doubles
+or halves. Leaving the climb, whether into cruise or final glide,
+shows the distance covered in two minutes at minimum speed. Zooming
+in or out by hand holds until the climb ends, and it may go closer
+than that distance, down to about 100\,m on the short side of the map. With no polar, the last scale used in that
+phase is kept. If \emph{Circling zoom} is off, there is only a single
+zoom level.
+This is the `\emph{Circling zoom}' option in the \config{circlingzoom}
+configuration settings.
+This is independent of the following Auto Zoom settings.
 
 \subsection*{Auto Zoom}
 Auto Zoom automatically zooms in when approaching a waypoint to keep
@@ -392,7 +401,10 @@ Note that in all cases, the label format is configurable in the
 
 An optional `snail trail' is drawn on the map showing the glider's
 path history.  The colour and thickness of the trail depends on the altitude or
-on the variometer value. 
+on the variometer value.  The vario colours span the trail's own range,
+from its sink to its lift without the 5\% strongest readings at
+either end, so a gust spike does not take the brightest colours away
+from the rest.
 
 \begin{center}
 \includegraphics[angle=0,width=0.5\linewidth,keepaspectratio='true']{figures/snail.pdf}
@@ -412,7 +424,9 @@ menu.
 \menulabel{\bmenug{Display 2}\blink\bmenut{Trail}{Full}}
 
 Note that for all of these modes, the snail trail is short in
-circling mode in order to reduce screen clutter.
+circling mode in order to reduce screen clutter.  The trail can also
+fade with its age \config{trailfade}, a step every minute down to 30\%
+opacity, so the last circles stand out.
 
 In order to assist centring thermals in the presence of wind, the
 snail trail can be artificially drifted with the wind as it is

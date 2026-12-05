@@ -18,6 +18,8 @@
 #include "LogFile.hpp"
 #include "DataGlobals.hpp"
 #include "Weather/SkySight/SkySightClient.hpp"
+#include "Logger/ExternalLogger.hpp"
+#include "UIGlobals.hpp"
 
 /* src/Input/InputQueue.cpp */
 bool
@@ -120,3 +122,31 @@ DataGlobals::GetSkySight() noexcept
 {
   return {};
 }
+
+/* src/Logger/ExternalLogger.cpp: declaring a task to a logger shows
+   dialogs, and no external device is supported yet (PLAN M5).
+   WeGlide's declared task at startup (never started) refers to these */
+bool
+ExternalLogger::LoggerHasFix([[maybe_unused]] const NMEAInfo &info) noexcept
+{
+  return false;
+}
+
+bool
+ExternalLogger::Declare([[maybe_unused]] const Declaration &decl,
+                        [[maybe_unused]] const Waypoint *home,
+                        [[maybe_unused]] bool confirm,
+                        [[maybe_unused]] unsigned *attempted)
+{
+  return false;
+}
+
+#ifndef ANDROID
+/* src/UIGlobals.cpp: the host has no map (core/map/MapSeams.cpp on
+   Android).  The cloud's traffic request then asks around the glider */
+GlueMapWindow *
+UIGlobals::GetMapIfActive()
+{
+  return nullptr;
+}
+#endif

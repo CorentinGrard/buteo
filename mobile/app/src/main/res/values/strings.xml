@@ -636,9 +636,7 @@
     <string name="track_nearby">Nearby pilots</string>
     <string name="track_nearby_detail">SkyLines users near you on the map</string>
     <string name="track_livetrack">Track on LiveTrack24</string>
-    <string name="track_livetrack_detail">Or a server using its protocol, like DHV\'s</string>
-    <string name="track_test">Test</string>
-    <string name="track_server">Server: %1$s</string>
+    <string name="track_livetrack_detail">Your live track on livetrack24.com</string>
     <string name="track_username">Username</string>
     <string name="track_password">Password</string>
     <string name="track_at_most">At most %1$d characters</string>

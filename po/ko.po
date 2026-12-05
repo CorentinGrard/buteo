@@ -3635,9 +3635,10 @@ msgid "Circling zoom"
 msgstr "써클링 확대/축소"
 
 msgid ""
-"If enabled, then the map will zoom in automatically when entering circling "
-"mode and zoom out automatically when leaving circling mode."
-msgstr "써클링할때, 지도가 자동으로 확대/축소된다."
+"In a climb the map follows the turn being flown. Zooming by hand holds "
+"until the climb ends. Cruise and final glide show two minutes at minimum "
+"speed."
+msgstr ""
 
 msgid "Map shift reference"
 msgstr "지도 중심 보정"
@@ -5294,11 +5295,17 @@ msgstr "이 기기에서 사용할 수 없는 기능."
 msgid "Maximum start speed exceeded"
 msgstr "최대스타트속도에 도달"
 
-msgid "In sector, arm advance when ready"
-msgstr "섹터 내, 활동준비"
+msgid "In area, arm turn when ready"
+msgstr "구역 내, 준비되면 턴포인트 활성화"
+
+msgid "Area reached, arm turn when ready"
+msgstr "구역 도달, 준비되면 턴포인트 활성화"
+
+msgid "In start area, arm start when ready"
+msgstr "스타트 구역 내, 준비되면 스타트 활성화"
 
 msgid "Arm"
-msgstr "활동준비"
+msgstr "활성화"
 
 msgid "Dismiss"
 msgstr "무시"
@@ -10012,13 +10019,6 @@ msgid "Spd"
 msgstr "Spd"
 
 #, c-format
-msgid "REPLAY %.0fx "
-msgstr "REPLAY %.0fx "
-
-msgid "REPLAY "
-msgstr "REPLAY "
-
-#, c-format
 msgid "%s is not available in this build."
 msgstr "%s nije 사용 가능 u ovoj verziji."
 
@@ -12555,4 +12555,113 @@ msgid "Enter three to five ASCII letters or digits. Leave the code empty to clea
 msgstr ""
 
 msgid "[DEL]"
+msgstr ""
+
+msgid "Spoken climb rate"
+msgstr ""
+
+msgid "While circling, speak the average climb of the last 30 seconds every 30 seconds: \"one point five\"."
+msgstr ""
+
+msgid "Trail fade"
+msgstr ""
+
+msgid "Fades the snail trail with its age, a step every minute, so its most recent part stands out."
+msgstr ""
+
+msgid "The whole trail is drawn at full strength."
+msgstr ""
+
+msgid "In circling mode, the trail fades with its age, so the last circles stand out."
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "The trail fades with its age, also in cruise."
+msgstr ""
+
+msgid "Seek"
+msgstr ""
+
+msgid "Flight min"
+msgstr ""
+
+msgid "Position in the flight to jump to, in minutes since the recording started."
+msgstr ""
+
+msgid "Replay is not active."
+msgstr ""
+
+msgid "Could not seek replay."
+msgstr ""
+
+msgid "No further circling phase found."
+msgstr ""
+
+msgid "No further cruise phase found."
+msgstr ""
+
+msgid "+10'"
+msgstr ""
+
+msgid "Sim"
+msgstr ""
+
+#, no-c-format
+msgid "Public"
+msgstr "공개"
+#, no-c-format
+msgid "Everybody can see the track."
+msgstr "모든 사람이 항적을 볼 수 있습니다."
+#, no-c-format
+msgid "Friends only"
+msgstr "친구만"
+#, no-c-format
+msgid "Only your LiveTrack24 friends can see the track."
+msgstr "LiveTrack24 친구만 항적을 볼 수 있습니다."
+#, no-c-format
+msgid "Private"
+msgstr "비공개"
+#, no-c-format
+msgid "Only you can see the track."
+msgstr "나만 항적을 볼 수 있습니다."
+msgid "Your LiveTrack24 account.  Without an account, no position is sent."
+msgstr "LiveTrack24 계정입니다. 계정이 없으면 위치가 전송되지 않습니다."
+msgid "Who can see your track on LiveTrack24."
+msgstr "LiveTrack24에서 항적을 볼 수 있는 사람."
+msgid "Everything OK"
+msgstr ""
+msgid "Need retrieve"
+msgstr ""
+msgid "HELP needed"
+msgstr ""
+msgid "HELP needed, maybe something broken"
+msgstr ""
+msgid "HELP, SERIOUS INJURY"
+msgstr ""
+msgid "How did the flight end?"
+msgstr ""
+msgid "Ask for the end-of-flight status"
+msgstr ""
+msgid "After landing, ask how the flight ended and report the answer to LiveTrack24 (as the LiveTracker24 trackers do with their buttons).  When disabled, \"Everything OK\" is reported without asking."
+msgstr ""
+#, c-format
+msgid "When XCSoar starts, download the task declared on %s and set it as the active task. The task file stored on this device is kept."
+msgstr ""
+
+#, c-format
+msgid "Downloaded the task declared on %s."
+msgstr ""
+
+#, c-format
+msgid "Downloaded task \"%s\" declared on %s."
+msgstr ""
+
+msgid "Auto declare"
+msgstr ""
+
+msgid "When XCSoar starts, declare the active task to each logger once that logger is connected and has a GPS fix. XCSoar waits until a Download Declaration has finished."
+msgstr ""
+msgid "Could not activate the downloaded task."
 msgstr ""

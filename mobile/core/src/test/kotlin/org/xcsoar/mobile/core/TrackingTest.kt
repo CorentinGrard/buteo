@@ -15,7 +15,7 @@ class TrackingTest {
     private val core = """
         {"skylines":{"enabled":true,"roaming":true,"interval":10,"traffic":false,
                      "near_traffic":true,"key":"ABCDEF0123"},
-         "livetrack24":{"enabled":false,"server":"livexc.dhv.de","username":"pilot",
+         "livetrack24":{"enabled":false,"username":"pilot",
                         "password":"secret","interval":60,"vehicle_type":0,
                         "vehicle_name":"LS 4"},
          "cloud":{"enabled":null,"show_traffic":true,"show_thermals":false,"roaming":true}}"""
@@ -25,7 +25,7 @@ class TrackingTest {
         val s = TrackingSettings.parse(core)
         assertEquals(TrackingSettings.SkyLines(true, true, 10, false, true, "ABCDEF0123"),
                      s.skylines)
-        assertEquals("livexc.dhv.de", s.livetrack24.server)
+        assertEquals("pilot", s.livetrack24.username)
         assertEquals("LS 4", s.livetrack24.vehicleName)
         assertNull(s.cloud.enabled)
         assertFalse(s.cloud.showThermals)

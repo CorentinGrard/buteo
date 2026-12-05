@@ -201,6 +201,12 @@ def po_quote(s):
 def write_pot(args):
     xcsoar = {(e.get('msgctxt'), e['msgid']) for e in
               read_catalogue(pathlib.Path(args.po_dir, 'xcsoar.pot'))}
+    # XCSoar's translations in Buteo's languages: a text XCSoar has but
+    # has not translated in one of them yet stays Buteo's
+    app_langs = [p.stem for p in pathlib.Path(args.app_po_dir).glob('*.po')]
+    xcsoar_po = [read_po(pathlib.Path(args.po_dir, f'{lang}.po'))
+                 if pathlib.Path(args.po_dir, f'{lang}.po').exists() else {}
+                 for lang in app_langs]
     seen = set()
     parts = ['# Buteo\'s own texts: those XCSoar has too are translated in\n'
              '# po/ (mobile/docs/DECISIONS.md D28).\n'
@@ -211,7 +217,8 @@ def write_pot(args):
              '"Content-Transfer-Encoding: 8bit\\n"\n']
     for name, context, text in read_english(args.strings):
         key = (context, text)
-        if (from_xcsoar(context, text) and key in xcsoar) or key in seen:
+        if (from_xcsoar(context, text) and key in xcsoar and
+                all(key in po for po in xcsoar_po)) or key in seen:
             continue
         seen.add(key)
         entry = f'#. {name}\n'

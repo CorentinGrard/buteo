@@ -39,7 +39,6 @@ data class TrackingSettings(
     @Serializable
     data class LiveTrack24(
         val enabled: Boolean = false,
-        val server: String = SERVERS.first(),
         val username: String = "",
         val password: String = "",
         /** s, one of [INTERVALS] */
@@ -65,9 +64,6 @@ data class TrackingSettings(
         /** XCSoar's tracking intervals, s (TrackingConfigPanel). */
         val INTERVALS = listOf(1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 120, 180, 300, 600, 900,
                                1200, 1800, 2400, 3000, 3600)
-
-        /** XCSoar's LiveTrack24 servers. */
-        val SERVERS = listOf("www.livetrack24.com", "test.livetrack24.com", "livexc.dhv.de")
 
         /** Strings the core takes: at most 63 bytes of UTF-8. */
         const val MAX_TEXT_BYTES = 63

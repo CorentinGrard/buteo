@@ -3,6 +3,8 @@
 Buteo's own texts, in gettext catalogues (mobile/docs/DECISIONS.md D28).
 Texts XCSoar has too (the same English) are translated in XCSoar's
 `po/`; the build takes both into Android's `values-<lang>/strings.xml`.
+A text XCSoar has but has not translated yet, in one of the languages
+here, stays in `buteo.pot` until it has.
 
 - `buteo.pot`: the template, generated from
   `mobile/app/src/main/res/values/strings.xml`

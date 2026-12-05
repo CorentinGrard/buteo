@@ -85,6 +85,12 @@ PNG_SPLASH_320_RGBA = $(patsubst Data/graphics/%.svg,$(DATA)/graphics2/%_320_rgb
 PNG_SPLASH_160_RGBA = $(patsubst Data/graphics/%.svg,$(DATA)/graphics2/%_160_rgba.png,$(SVG_SPLASH))
 PNG_SPLASH_80_RGBA = $(patsubst Data/graphics/%.svg,$(DATA)/graphics2/%_80_rgba.png,$(SVG_SPLASH))
 
+ifeq ($(USE_RESVG_FOR_SPLASH),y)
+$(PNG_SPLASH_320) $(PNG_SPLASH_160) $(PNG_SPLASH_80) \
+$(PNG_SPLASH_320_RGBA) $(PNG_SPLASH_160_RGBA) $(PNG_SPLASH_80_RGBA): \
+  private SVG_RENDERER = resvg
+endif
+
 # render from SVG to PNG
 $(eval $(call rsvg-convert,$(PNG_SPLASH_320),$(DATA)/graphics/%_320.png,Data/graphics/%.svg,--width=320))
 $(eval $(call rsvg-convert,$(PNG_SPLASH_160),$(DATA)/graphics/%_160.png,Data/graphics/%.svg,--width=160))
@@ -319,7 +325,7 @@ ifneq ($(TARGET),IOS)
 
 ####### permission disclosure graphics
 
-SVG_DISCLOSURE = Data/graphics/location_pin.svg Data/graphics/notification_bell.svg Data/graphics/bluetooth.svg Data/graphics/warning_triangle.svg Data/graphics/rotate.svg
+SVG_DISCLOSURE = Data/graphics/location_pin.svg Data/graphics/notification_bell.svg Data/graphics/bluetooth.svg Data/graphics/warning_triangle.svg
 PNG_DISCLOSURE_DST = $(patsubst Data/graphics/%.svg,$(DATA)/graphics2/%.png,$(SVG_DISCLOSURE))
 
 GESTURES_DST = $(addprefix $(DATA)/graphics2/gesture_, \

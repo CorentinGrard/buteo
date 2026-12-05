@@ -4,6 +4,7 @@
 #include "Restore.hpp"
 #include "SessionState.hpp"
 #include "Interface.hpp"
+#include "Simulator.hpp"
 #include "Engine/GlideSolvers/GlidePolar.hpp"
 #include "Engine/Task/TaskManager.hpp"
 #include "Waypoint/Waypoints.hpp"
@@ -17,7 +18,7 @@ void
 Session::RestoreComputer(GlidePolar &gp) noexcept
 {
   const SessionState &state = Session::State();
-  if (!state.flying)
+  if (!state.flying || is_simulator())
     return;
 
   auto &settings = CommonInterface::SetComputerSettings();
@@ -51,7 +52,7 @@ void
 Session::RestoreGoto(TaskManager &task_manager, Waypoints &waypoints) noexcept
 {
   const SessionState &state = Session::State();
-  if (!state.flying || !state.have_goto)
+  if (!state.flying || is_simulator() || !state.have_goto)
     return;
 
   if (!state.ShouldRestoreGoto() ||

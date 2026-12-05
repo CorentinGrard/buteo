@@ -68,6 +68,7 @@ constexpr std::string_view SafteySpeed = "SafteySpeed";
 constexpr std::string_view DryMass = "DryMass";
 constexpr std::string_view SnailTrail = "SnailTrail";
 constexpr std::string_view TrailDrift = "TrailDrift";
+constexpr std::string_view TrailFade = "TrailFade";
 constexpr std::string_view DetourCostMarker = "DetourCostMarker";
 constexpr std::string_view DisplayTrackBearing = "DisplayTrackBearing";
 constexpr std::string_view TurnBackMarkerEnabled = "TurnBackMarkerEnabled";
@@ -89,16 +90,23 @@ constexpr std::string_view UserRepositoriesList = "UserRepositoriesList";
 constexpr std::string_view RepositoryAutoUpdate = "RepositoryAutoUpdate";
 constexpr std::string_view PilotName = "PilotName";
 constexpr std::string_view WeGlideEnabled = "WeGlideEnabled";
-constexpr std::string_view WeGlidePilotID = "WeGlidePilotID";
-constexpr std::string_view WeGlidePilotBirthDate = "WeGlidePilotBirthDate";
 constexpr std::string_view WeGlideAircraftType = "WeGlideAircraftType";
 constexpr std::string_view WeGlideAutomaticUpload = "WeGlideAutomaticUpload";
+constexpr std::string_view WeGlidePilotID = "WeGlidePilotID";
+constexpr std::string_view WeGlidePilotBirthDate = "WeGlidePilotBirthDate";
+constexpr std::string_view WeGlideDownloadDeclared =
+  "WeGlideDownloadDeclared";
+constexpr std::string_view WeGlideDeclareLogger = "WeGlideDeclareLogger";
 constexpr std::string_view SoaringScoringAccessToken =
   "SoaringScoringAccessToken";
 constexpr std::string_view SoaringScoringAccessExpiry =
   "SoaringScoringAccessExpiry";
 constexpr std::string_view SoaringScoringAutomaticUpload =
   "SoaringScoringAutomaticUpload";
+constexpr std::string_view WeGlideAccessToken = "WeGlideAccessToken";
+constexpr std::string_view WeGlideRefreshToken = "WeGlideRefreshToken";
+constexpr std::string_view WeGlideAccessExpiry = "WeGlideAccessExpiry";
+constexpr std::string_view WeGlideUserId = "WeGlideUserId";
 constexpr std::string_view CoPilotName = "CoPilotName";
 constexpr std::string_view CrewWeightTemplate = "CrewWeightTemplate";
 constexpr std::string_view AircraftType = "AircraftType";
@@ -288,6 +296,7 @@ constexpr std::string_view SkyLinesTrackingKey = "SkyLinesTrackingKey";
 constexpr std::string_view CloudEnabled = "CloudEnabled";
 constexpr std::string_view CloudShowTraffic = "CloudShowTraffic";
 constexpr std::string_view CloudShowThermals = "CloudShowThermals";
+constexpr std::string_view CloudForwardToOGN = "CloudForwardToOGN";
 constexpr std::string_view CloudRoaming = "CloudRoaming";
 constexpr std::string_view CloudHost = "CloudHost";
 constexpr std::string_view CloudPort = "CloudPort";
@@ -304,6 +313,9 @@ constexpr std::string_view LiveTrack24Password = "LiveTrack24Password";
 constexpr std::string_view LiveTrack24TrackingInterval = "TrackingInterval";
 constexpr std::string_view LiveTrack24TrackingVehicleType = "TrackingVehicleType";
 constexpr std::string_view LiveTrack24TrackingVehicleName = "TrackingVehicleName";
+constexpr std::string_view LiveTrack24Privacy = "LiveTrack24Privacy";
+constexpr std::string_view LiveTrack24AskStatus = "LiveTrack24AskStatus";
+constexpr std::string_view LiveTrack24DeviceID = "LiveTrack24DeviceID";
 
 constexpr std::string_view PCMetUsername = "PCMetUsername";
 constexpr std::string_view PCMetPassword = "PCMetPassword";
@@ -349,6 +361,7 @@ constexpr std::string_view PagesDistinctZoom = "PagesDistinctZoom";
 constexpr std::string_view WaveAssistant = "WaveAssistant";
 
 constexpr std::string_view MasterAudioVolume = "MasterAudioVolume";
+constexpr std::string_view SpokenClimbRate = "SpokenClimbRate";
 
 constexpr std::string_view RaspFile = "RaspFile";
 constexpr std::string_view RaspAutoUpdate = "RaspAutoUpdate";

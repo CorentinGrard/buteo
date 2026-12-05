@@ -3700,11 +3700,10 @@ msgid "Circling zoom"
 msgstr "Масштаб в спирали"
 
 msgid ""
-"If enabled, then the map will zoom in automatically when entering circling "
-"mode and zoom out automatically when leaving circling mode."
+"In a climb the map follows the turn being flown. Zooming by hand holds "
+"until the climb ends. Cruise and final glide show two minutes at minimum "
+"speed."
 msgstr ""
-"Если включено, то масштаб карты будет увеличиваться автоматически при входе "
-"в спираль и автоматически уменьшаться при выходе из спирали."
 
 msgid "Map shift reference"
 msgstr "Основания для сдвига карты"
@@ -5395,11 +5394,17 @@ msgstr "Эта функция ещэ не доступна на Вашей пл�
 msgid "Maximum start speed exceeded"
 msgstr "Максимальная начальная скорость превышена"
 
-msgid "In sector, arm advance when ready"
-msgstr "В секторе отметки, укажите когда будете готовы"
+msgid "In area, arm turn when ready"
+msgstr "В зоне, активируйте поворот, когда будете готовы"
+
+msgid "Area reached, arm turn when ready"
+msgstr "Зона достигнута, активируйте поворот, когда будете готовы"
+
+msgid "In start area, arm start when ready"
+msgstr "В стартовой зоне, активируйте старт, когда будете готовы"
 
 msgid "Arm"
-msgstr "Армирование"
+msgstr "Активировать"
 
 msgid "Dismiss"
 msgstr "Отмена"
@@ -10296,13 +10301,6 @@ msgid "Spd"
 msgstr "Spd"
 
 #, c-format
-msgid "REPLAY %.0fx "
-msgstr "REPLAY %.0fx "
-
-msgid "REPLAY "
-msgstr "REPLAY "
-
-#, c-format
 msgid "%s is not available in this build."
 msgstr "%s недоступно в этой сборке."
 
@@ -12941,4 +12939,113 @@ msgid "Enter three to five ASCII letters or digits. Leave the code empty to clea
 msgstr ""
 
 msgid "[DEL]"
+msgstr ""
+
+msgid "Spoken climb rate"
+msgstr ""
+
+msgid "While circling, speak the average climb of the last 30 seconds every 30 seconds: \"one point five\"."
+msgstr ""
+
+msgid "Trail fade"
+msgstr ""
+
+msgid "Fades the snail trail with its age, a step every minute, so its most recent part stands out."
+msgstr ""
+
+msgid "The whole trail is drawn at full strength."
+msgstr ""
+
+msgid "In circling mode, the trail fades with its age, so the last circles stand out."
+msgstr ""
+
+msgid "Always"
+msgstr ""
+
+msgid "The trail fades with its age, also in cruise."
+msgstr ""
+
+msgid "Seek"
+msgstr ""
+
+msgid "Flight min"
+msgstr ""
+
+msgid "Position in the flight to jump to, in minutes since the recording started."
+msgstr ""
+
+msgid "Replay is not active."
+msgstr ""
+
+msgid "Could not seek replay."
+msgstr ""
+
+msgid "No further circling phase found."
+msgstr ""
+
+msgid "No further cruise phase found."
+msgstr ""
+
+msgid "+10'"
+msgstr ""
+
+msgid "Sim"
+msgstr ""
+
+#, no-c-format
+msgid "Public"
+msgstr "Публичный"
+#, no-c-format
+msgid "Everybody can see the track."
+msgstr "Трек виден всем."
+#, no-c-format
+msgid "Friends only"
+msgstr "Только друзья"
+#, no-c-format
+msgid "Only your LiveTrack24 friends can see the track."
+msgstr "Трек виден только вашим друзьям в LiveTrack24."
+#, no-c-format
+msgid "Private"
+msgstr "Личный"
+#, no-c-format
+msgid "Only you can see the track."
+msgstr "Трек виден только вам."
+msgid "Your LiveTrack24 account.  Without an account, no position is sent."
+msgstr "Ваша учётная запись LiveTrack24. Без неё положение не отправляется."
+msgid "Who can see your track on LiveTrack24."
+msgstr "Кто может видеть ваш трек на LiveTrack24."
+msgid "Everything OK"
+msgstr ""
+msgid "Need retrieve"
+msgstr ""
+msgid "HELP needed"
+msgstr ""
+msgid "HELP needed, maybe something broken"
+msgstr ""
+msgid "HELP, SERIOUS INJURY"
+msgstr ""
+msgid "How did the flight end?"
+msgstr ""
+msgid "Ask for the end-of-flight status"
+msgstr ""
+msgid "After landing, ask how the flight ended and report the answer to LiveTrack24 (as the LiveTracker24 trackers do with their buttons).  When disabled, \"Everything OK\" is reported without asking."
+msgstr ""
+#, c-format
+msgid "When XCSoar starts, download the task declared on %s and set it as the active task. The task file stored on this device is kept."
+msgstr ""
+
+#, c-format
+msgid "Downloaded the task declared on %s."
+msgstr ""
+
+#, c-format
+msgid "Downloaded task \"%s\" declared on %s."
+msgstr ""
+
+msgid "Auto declare"
+msgstr ""
+
+msgid "When XCSoar starts, declare the active task to each logger once that logger is connected and has a GPS fix. XCSoar waits until a Download Declaration has finished."
+msgstr ""
+msgid "Could not activate the downloaded task."
 msgstr ""
