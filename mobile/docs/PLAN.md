@@ -702,9 +702,9 @@ the core already links but that has never run in this app:
 
 ### Not done: aircraft, crew and WeGlide
 
-- WeGlide sign-in: done 2026-12-05 (see the log), not yet tried with
-  a real account: the code, its confirmation on weglide.org, an
-  upload and a token refresh.  It uses XCSoar's client ID (`xcsoar`)
+- WeGlide sign-in: done 2026-12-05 (see the log).  The pilot signed
+  in on the test app the same day (the code, its confirmation on
+  weglide.org); an upload and a token refresh are not tried yet.  It uses XCSoar's client ID (`xcsoar`)
   and User-Agent, which WeGlide registered for XCSoar: the pilot
   decides before the release whether to ask WeGlide for Buteo's own.
   Next with the sign-in: the co-pilot, the declared task at startup
@@ -1037,8 +1037,8 @@ page, checklists, a widget, a message after landing away).
   they still work as before.  A profile copied from another does not
   take its sign-in.  Core: `xcs_weglide_signin_start/_poll/_cancel`,
   `xcs_weglide_signout`, "signed_in" in `xcs_weglide_get`.  Checked:
-  core-check, the app's tests and screenshots; not with WeGlide itself
-  (no account here, and no network from the build machine).
+  core-check, the app's tests and screenshots, and the pilot's own
+  sign-in on the test app (OnePlus 6).
 
 - 2026-12-05 — The pilot: delete the packaging, the process files and the
   frontends Buteo does not use.  Gone: Kobo, OpenVario, the macOS and
