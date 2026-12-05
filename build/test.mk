@@ -122,9 +122,6 @@ TEST_NAMES = \
 	TestAirspaceWarningManager \
 	TestAirspaceParser \
 	TestAirspaceLabelPlacement \
-	TestOGNAprsParser \
-	TestTrafficCookie \
-	TestCloudTimeOfDay \
 	TestAirspaceIntervalMath \
 	TestObservationStore \
 	TestAirspaceClearance \
@@ -537,27 +534,6 @@ TEST_SKYLINES_FIX_SOURCES = \
 TEST_SKYLINES_FIX_DEPENDS = LIBNMEA GEO MATH UTIL TIME
 $(eval $(call link-program,TestSkyLinesFix,TEST_SKYLINES_FIX))
 
-TEST_OGN_APRS_PARSER_SOURCES = \
-	$(SRC)/Cloud/OGNAprs.cpp \
-	$(SRC)/Cloud/OGNTraffic.cpp \
-	$(SRC)/Cloud/OGNDeviceDatabase.cpp \
-	$(TEST_SRC_DIR)/tap.c \
-	$(TEST_SRC_DIR)/TestOGNAprsParser.cpp
-TEST_OGN_APRS_PARSER_DEPENDS = IO OS GEO MATH UTIL UNITS
-$(eval $(call link-program,TestOGNAprsParser,TEST_OGN_APRS_PARSER))
-
-TEST_TRAFFIC_COOKIE_SOURCES = \
-	$(SRC)/Cloud/TrafficCookie.cpp \
-	$(TEST_SRC_DIR)/tap.c \
-	$(TEST_SRC_DIR)/TestTrafficCookie.cpp
-TEST_TRAFFIC_COOKIE_DEPENDS = LIBSODIUM IO OS UTIL
-$(eval $(call link-program,TestTrafficCookie,TEST_TRAFFIC_COOKIE))
-
-TEST_CLOUD_TIME_OF_DAY_SOURCES = \
-	$(TEST_SRC_DIR)/tap.c \
-	$(TEST_SRC_DIR)/TestCloudTimeOfDay.cpp
-TEST_CLOUD_TIME_OF_DAY_DEPENDS = MATH
-$(eval $(call link-program,TestCloudTimeOfDay,TEST_CLOUD_TIME_OF_DAY))
 
 TEST_OBSERVATION_STORE_SOURCES = \
 	$(SRC)/Engine/Observation/Store.cpp \
@@ -1681,9 +1657,6 @@ check: $(TESTS) | $(OUT)/test/dirstamp
 
 check-no-build: $(OUT)/test/dirstamp
 	$(PERL) $(TEST_SRC_DIR)/testall.pl $(TESTS)
-
-check-ios-sim:
-	$(Q)/usr/bin/env python3 $(topdir)/darwin/check-ios-sim.py
 
 DEBUG_PROGRAM_NAMES = \
 	test_reach \

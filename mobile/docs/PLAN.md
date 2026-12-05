@@ -702,6 +702,13 @@ the core already links but that has never run in this app:
 
 ### Not done: aircraft, crew and WeGlide
 
+- WeGlide sign-in (next, the pilot 2026-12-05): upstream's device
+  sign-in (`net/client/WeGlide/Account.cpp`, a code to enter on
+  weglide.com, a token kept in the profile) in place of the pilot ID
+  and date of birth, which stay as a fallback until it works.  It
+  opens the co-pilot, the declared task at startup and WeGlide's
+  Copilot tiles (all in the core since the last merge, D51)
+
 - Co-pilot on WeGlide: the upload form has no co-pilot; WeGlide's
   `PATCH /v1/flightdetail/{id}` (`co_user_id`, `co_user_name`) needs a
   logged-in WeGlide account (OAuth), which XCSoar does not have.  The
@@ -1019,6 +1026,17 @@ page, checklists, a widget, a message after landing away).
 ---
 
 ## Log
+
+- 2026-12-05 — The pilot: delete the packaging, the process files and the
+  frontends Buteo does not use.  Gone: Kobo, OpenVario, the macOS and
+  iOS app bundles (the Apple targets and `src/Apple` stay, for M8),
+  Windows, the Linux desktop packaging, XCSoar's cloud server and its
+  tests, the XCSoar manual, fastlane, Debian/RPM packaging, 12 of
+  XCSoar's CI workflows and its bots' configs.  XCSoar's Linux program
+  stays: the core and the upstream tests are built from its source
+  lists.  Checked: core-check, upstream's check (164 programs),
+  XCSoar's Linux program, the APK and the app's tests.  Next: WeGlide
+  sign-in.
 
 - 2026-12-05 — The pilot: "go hard fork", then "do a last merge of
   upstream".  Buteo stops merging XCSoar (D51) after a last merge, up

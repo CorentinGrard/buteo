@@ -154,7 +154,6 @@ include $(topdir)/build/ios.mk
 include $(topdir)/build/osx.mk
 include $(topdir)/build/generate.mk
 include $(topdir)/build/doxygen.mk
-include $(topdir)/build/manual.mk
 include $(topdir)/build/sphinx.mk
 
 include $(topdir)/build/libboost.mk
@@ -210,7 +209,6 @@ include $(topdir)/build/udev.mk
 include $(topdir)/build/libevent.mk
 include $(topdir)/build/freetype.mk
 include $(topdir)/build/fonts.mk
-include $(topdir)/build/nsis.mk
 include $(topdir)/build/libpng.mk
 include $(topdir)/build/libjpeg.mk
 include $(topdir)/build/libsqlite.mk
@@ -246,14 +244,6 @@ include $(topdir)/build/core.mk
 include $(topdir)/build/test.mk
 endif
 
-ifeq ($(TARGET_IS_LINUX),y)
-include $(topdir)/build/cloud.mk
-include $(topdir)/build/kobo.mk
-ifeq ($(USE_POLL_EVENT)$(TARGET_IS_KOBO),yn)
-include $(topdir)/build/ov.mk
-endif
-endif
-
 include $(topdir)/build/hot.mk
 include $(topdir)/build/nolto.mk
 
@@ -269,7 +259,6 @@ endif
 
 ifeq ($(FUZZER),n)
 include $(topdir)/build/dist.mk
-include $(topdir)/build/install.mk
 endif
 
 ######## compiler flags
@@ -289,10 +278,6 @@ endif
 ifeq ($(TARGET),ANDROID)
 OUTPUTS += $(ANDROID_BIN)/XCSoar-debug.apk
 OUTPUTS += $(ANDROID_BIN)/XCSoar-debug.aab
-endif
-
-ifeq ($(TARGET_IS_KOBO),y)
-OUTPUTS += $(KOBO_MENU_BIN) $(KOBO_POWER_OFF_BIN)
 endif
 
 ifeq ($(HAVE_WIN32),y)

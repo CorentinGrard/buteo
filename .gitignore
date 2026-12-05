@@ -16,7 +16,6 @@
 Doc/html/*
 output
 # Android build writes this for F-Droid (build/android.mk).
-fastlane/metadata/android/en-US/images/icon.png
 perf.data
 perf.data.old
 rasp/data
